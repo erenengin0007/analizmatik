@@ -1547,6 +1547,237 @@ export default function App() {
       </section>
 
       {/* =====================================================================
+          4. KURUM & EĞİTİM KOÇU PANELİ (YALNIZCA KURUM / KOÇ GİRİŞİNDE AÇILIR)
+      ===================================================================== */}
+      {isCoachOrInstitution && (
+        <section id="koc-paneli" className="py-14 bg-white border-y border-slate-200 no-print">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md">
+                  Yetkili Kurum & Koç Görünümü
+                </span>
+                <h2 className="text-2xl font-bold text-slate-900 mt-1">
+                  {currentUser?.institutionName || 'Kurum & Eğitim Koçu'} Öğrenci Takip Paneli
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Öğrencilerinizin son netlerini ve 1–5–15–30 gün tekrar durumlarını buradan yönetebilirsiniz.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowAddStudentForm(!showAddStudentForm)}
+                className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors"
+              >
+                <UserPlus className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Yeni Öğrenci Ekle</span>
+              </button>
+            </div>
+
+            {showAddStudentForm && (
+              <form
+                onSubmit={handleAddCoachStudent}
+                className="p-4 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 items-end"
+              >
+                <input
+                  type="text"
+                  required
+                  value={newStudentForm.name}
+                  onChange={(e) => setNewStudentForm({ ...newStudentForm, name: e.target.value })}
+                  placeholder="Öğrenci Ad Soyad *"
+                  className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs"
+                />
+                <select
+                  value={newStudentForm.grade}
+                  onChange={(e) => setNewStudentForm({ ...newStudentForm, grade: e.target.value })}
+                  className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs"
+                >
+                  <option value="8. Sınıf (LGS)">8. Sınıf (LGS)</option>
+                  <option value="YKS (TYT - AYT)">YKS (TYT - AYT)</option>
+                  <option value="9. Sınıf (MEBİ 2026)">9. Sınıf (MEBİ 2026)</option>
+                </select>
+                <input
+                  type="text"
+                  value={newStudentForm.lastNet}
+                  onChange={(e) => setNewStudentForm({ ...newStudentForm, lastNet: e.target.value })}
+                  placeholder="Son Net (Örn: 78,5)"
+                  className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs"
+                />
+                <input
+                  type="text"
+                  value={newStudentForm.weakTopics}
+                  onChange={(e) => setNewStudentForm({ ...newStudentForm, weakTopics: e.target.value })}
+                  placeholder="Eksik Konular"
+                  className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs"
+                />
+                <button
+                  type="submit"
+                  className="py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
+                >
+                  Listeye Ekle
+                </button>
+              </form>
+            )}
+
+            <div className="overflow-x-auto rounded-2xl border border-slate-200">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-slate-900 text-slate-200">
+                    <th className="p-3.5 font-semibold">Öğrenci</th>
+                    <th className="p-3.5 font-semibold">Son Net</th>
+                    <th className="p-3.5 font-semibold">Tekrar Aşaması</th>
+                    <th className="p-3.5 font-semibold">Öncelikli Eksikler</th>
+                    <th className="p-3.5 font-semibold text-right">İşlem</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 bg-white">
+                  {coachStudents.map((stu) => (
+                    <tr key={stu.id} className="hover:bg-slate-50">
+                      <td className="p-3.5">
+                        <div className="font-bold text-slate-900">{stu.name}</div>
+                        <div className="text-slate-500 text-[11px]">{stu.grade} • {stu.target}</div>
+                      </td>
+                      <td className="p-3.5 font-bold text-emerald-700">{stu.lastNet}</td>
+                      <td className="p-3.5 text-slate-600">{stu.spacedReviewStatus}</td>
+                      <td className="p-3.5 text-slate-700 max-w-xs">{stu.weakTopics}</td>
+                      <td className="p-3.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => loadStudentToAnalyzer(stu)}
+                          className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-emerald-600 text-white font-bold transition-colors"
+                        >
+                          Fasikül Üret
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* =====================================================================
+          5. ÜYELİK & ÖZEL DERS PAKETLERİ
+      ===================================================================== */}
+      <section id="paketler" className="py-16 bg-white border-t border-slate-200 no-print">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+          <div className="text-center max-w-xl mx-auto space-y-2">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">Üyelik ve Koçluk Paketleri</h2>
+            <p className="text-xs sm:text-sm text-slate-500">
+              Günlük reçete testleri, 1–5–15–30 gün tekrar sistemi ve profesyonel hocalardan canlı destek seçenekleri.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 flex flex-col justify-between space-y-6">
+              <div className="space-y-2">
+                <div className="text-xs font-bold text-slate-500 uppercase">Başlangıç</div>
+                <div className="text-2xl font-extrabold text-slate-900">Ücretsiz</div>
+                <ul className="space-y-2 text-xs text-slate-600 pt-3">
+                  <li>• Günlük Hata Odaklı İkiz Test</li>
+                  <li>• A4 Çift Sütunlu PDF İndirme</li>
+                  <li>• Ekranda Çözüm & Otomatik Net Hesabı</li>
+                </ul>
+              </div>
+              <button
+                type="button"
+                onClick={() => scrollToSection('canli-analiz')}
+                className="w-full py-2.5 rounded-xl border border-slate-300 hover:border-slate-900 text-slate-800 text-xs font-bold transition-colors"
+              >
+                Hemen Kullan
+              </button>
+            </div>
+
+            <div className="p-6 rounded-2xl border-2 border-emerald-500 bg-slate-950 text-white flex flex-col justify-between space-y-6 shadow-xl">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-emerald-400 uppercase">Bireysel Koçluk</span>
+                  <span className="text-[10px] font-bold bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded">
+                    En Çok Tercih Edilen
+                  </span>
+                </div>
+                <div className="text-2xl font-extrabold">
+                  1.490 ₺ <span className="text-xs font-normal text-slate-400">/ Ay</span>
+                </div>
+                <ul className="space-y-2 text-xs text-slate-300 pt-3">
+                  <li>• Sınırsız Günlük Reçete Test & A4 Fasikül</li>
+                  <li>• 1–5–15–30 Gün 4 Aşamalı Tekrar Takibi</li>
+                  <li>• 7/24 Çözüm Koçu + Canlı Hoca Desteği</li>
+                  <li>• Haftalık WhatsApp Veli Gelişim Karnesi</li>
+                </ul>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedPlanName('Bireysel Koçluk Paketi (1.490 ₺/Ay)');
+                  setOrderSubmitted(false);
+                  setOrderModalOpen(true);
+                }}
+                className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition-colors"
+              >
+                Üyeliği Başlat
+              </button>
+            </div>
+
+            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 flex flex-col justify-between space-y-6">
+              <div className="space-y-2">
+                <div className="text-xs font-bold text-slate-500 uppercase">Kurum & Özel Ders</div>
+                <div className="text-2xl font-extrabold text-slate-900">
+                  4.900 ₺ <span className="text-xs font-normal text-slate-500">/ Ay</span>
+                </div>
+                <ul className="space-y-2 text-xs text-slate-600 pt-3">
+                  <li>• 30 Öğrenciye Kadar Kurum Takip Paneli</li>
+                  <li>• Kurum Logolu / Başlıklı A4 PDF Baskısı</li>
+                  <li>• Profesyonel Hocalardan Online Özel Ders</li>
+                </ul>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedPlanName('Kurum & Profesyonel Online Özel Ders Paketi (4.900 ₺/Ay)');
+                  setOrderSubmitted(false);
+                  setOrderModalOpen(true);
+                }}
+                className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors"
+              >
+                Kurumsal / Özel Ders Başvurusu
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          6. ALT BİLGİ (FOOTER)
+      ===================================================================== */}
+      <footer className="bg-slate-950 text-slate-400 py-8 border-t border-slate-800 text-xs no-print">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2 font-bold text-white">
+            <Compass className="w-4 h-4 text-emerald-400" />
+            <span>AnalizMatik</span>
+            <span className="text-slate-500 font-normal ml-1">© 2026 Tüm Hakları Saklıdır.</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-5">
+            <button onClick={() => setAboutModalOpen(true)} className="hover:text-emerald-400 transition-colors">
+              Biz Ne İş Yapıyoruz?
+            </button>
+            <button onClick={() => scrollToSection('canli-analiz')} className="hover:text-emerald-400 transition-colors">
+              Test Oluştur
+            </button>
+            <button onClick={() => setWeeklyCardModalOpen(true)} className="hover:text-emerald-400 transition-colors">
+              Haftalık Veli Karnesi
+            </button>
+            <button onClick={() => scrollToSection('paketler')} className="hover:text-emerald-400 transition-colors">
+              Paketler
+            </button>
+          </div>
+        </div>
+      </footer>
+
+      {/* =====================================================================
           YENİ ÖZELLİK 9: HAFTALIK VELİ & ÖĞRENCİ GELİŞİM KARNESİ MODALI
       ===================================================================== */}
       {weeklyCardModalOpen && (
