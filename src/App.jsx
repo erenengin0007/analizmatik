@@ -16,8 +16,42 @@ import {
   UserPlus,
   CreditCard,
   Compass,
-  BookOpen
+  BookOpen,
+  Sparkles,
+  Award,
+  AlertCircle,
+  PhoneCall,
+  Lightbulb,
+  Share2,
+  TrendingUp
 } from 'lucide-react';
+
+// ============================================================================
+// SINAV GRUPLARINA GÖRE HIZLI TIKLANABİLİR KONU ETİKETLERİ
+// ============================================================================
+const QUICK_TOPIC_TAGS = {
+  '8. Sınıf (LGS)': [
+    'Bilimsel Gösterim',
+    'EBOB-EKOK',
+    'Kareköklü İfadeler',
+    'Olasılık & Veri Analizi',
+    'Üslü İfadeler'
+  ],
+  'YKS (TYT - AYT)': [
+    'Problemler',
+    'Mutlak Değer & Eşitsizlik',
+    'Fonksiyon Grafik',
+    'Polinom & Türev',
+    'Logaritma & Diziler'
+  ],
+  '9. Sınıf (MEBİ 2026)': [
+    'Üslü ve Köklü Gösterimler',
+    'Doğrusal & Parçalı Fonksiyon',
+    'Tales & Öklid Benzerlik',
+    'Algoritma & Mantık',
+    'Deneysel & Teorik Olasılık'
+  ]
+};
 
 // ============================================================================
 // SİSTEM İÇİ GÖMÜLÜ KAZANIM & ÇIKMIŞ SORU HAVUZU (2018–2026 MEB / ÖSYM / MEBİ)
@@ -250,6 +284,22 @@ export default function App() {
   const [completedBlocks, setCompletedBlocks] = useState({});
   const [fascicleBadge, setFascicleBadge] = useState('Hata Odaklı İkiz Fasikül');
 
+  // YENİ ÖZELLİK 1-2-3: Hata Nedeni & Ekranda İnteraktif Test Çözme / Puanlama
+  const [errorReason, setErrorReason] = useState('Dikkat / Okuma Hatası');
+  const [selectedAnswers, setSelectedAnswers] = useState({});
+  const [testEvaluated, setTestEvaluated] = useState(false);
+  const [autoSpacedTopics, setAutoSpacedTopics] = useState([]);
+
+  // YENİ ÖZELLİK 5-6-7: Kademeli Zorluk Seviyesi & Akıllı Tekrar Hatırlatıcı
+  const [difficultyLevel, setDifficultyLevel] = useState('Sınav Ayarı');
+  const [showDailyReminder, setShowDailyReminder] = useState(true);
+
+  // YENİ ÖZELLİK 8-9-10: Hedef Net Sayacı, Haftalık Veli Karnesi & Soru Başına İpucu
+  const [currentNetInput, setCurrentNetInput] = useState('80.67');
+  const [targetNetInput, setTargetNetInput] = useState('86.00');
+  const [openHints, setOpenHints] = useState({});
+  const [weeklyCardModalOpen, setWeeklyCardModalOpen] = useState(false);
+
   // Kalem İzi Çözüm Koçu
   const [coachQuestion, setCoachQuestion] = useState(
     '25·10⁶ buldum ama cevap anahtarı 2,5·10⁷ diyor, nerede hata yaptım?'
@@ -322,6 +372,33 @@ export default function App() {
     if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const handleToggleQuickTopic = (tag) => {
+    if (scoreInputText.toLowerCase().includes(tag.toLowerCase())) return;
+    setScoreInputText((prev) =>
+      prev.trim() ? `${prev.trim().replace(/\.$/, '')}, ${tag}.` : `Yanlış Konular: ${tag}.`
+    );
+  };
+
+  const toggleHint = (questionId) => {
+    setOpenHints((prev) => ({ ...prev, [questionId]: !prev[questionId] }));
+  };
+
+  const handleSelectOption = (questionId, optionText) => {
+    if (testEvaluated) return;
+    setSelectedAnswers((prev) => ({ ...prev, [questionId]: optionText }));
+  };
+
+  const handleEvaluateTest = () => {
+    setTestEvaluated(true);
+    setShowAnswerKey(true);
+    const wrongTopics = activeReport.questions
+      .filter((q) => selectedAnswers[q.id] && selectedAnswers[q.id] !== q.correctOption)
+      .map((q) => q.topic);
+    if (wrongTopics.length > 0) {
+      setAutoSpacedTopics((prev) => Array.from(new Set([...prev, ...wrongTopics])));
+    }
+  };
+
   const handleAuthSubmit = (e) => {
     e.preventDefault();
     if (!authForm.fullName.trim() || !authForm.email.trim()) return;
@@ -337,6 +414,19 @@ export default function App() {
   );
   const isCoachOrInstitution =
     currentUser?.role === 'Eğitim Koçu / Kurum';
+
+  // Hedef Net Hesaplama
+  const parsedCurrentNet = parseFloat(String(currentNetInput).replace(',', '.')) || 0;
+  const parsedTargetNet = parseFloat(String(targetNetInput).replace(',', '.')) || 1;
+  const netGap = Math.max(0, parsedTargetNet - parsedCurrentNet).toFixed(2);
+  const goalProgressPct = Math.min(100, Math.max(8, Math.round((parsedCurrentNet / parsedTargetNet) * 100)));
+  const completedCount = Object.values(completedBlocks).filter(Boolean).length;
+
+  const handleShareWhatsAppCard = () => {
+    const summaryText = `*AnalizMatik Haftalık Gelişim Karnesi*\nÖğrenci: ${displayStudentName} (${examGroup})\nMevcut Net: ${parsedCurrentNet.toFixed(2)} | Hedef: ${parsedTargetNet.toFixed(2)} (Kalan Fark: ${netGap} Net)\nTamamlanan 1-5-15-30 Tekrar Adımı: ${completedCount}/8\nKayıtlı Test Sayısı: ${userVisibleReports.length}\nOdak Konular: ${scoreInputText}`;
+    const url = `https://wa.me/?text=${encodeURIComponent(summaryText)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
 
   // Gömülü veri tabanından öğrenci hatalarına uygun ikiz soruları sessizce seçer
   const selectTailoredQuestions = (group, inputText, onlyPastStyle = false) => {
@@ -390,7 +480,13 @@ export default function App() {
       }
 
       setActiveReport(updatedReport);
-      setFascicleBadge(onlyPast ? 'Çıkmış Soru Seçkisi (2018–2026)' : 'Hata Odaklı İkiz Fasikül');
+      setFascicleBadge(
+        onlyPast
+          ? `Çıkmış Soru Seçkisi (${difficultyLevel})`
+          : `Hata Odaklı İkiz Fasikül (${difficultyLevel})`
+      );
+      setSelectedAnswers({});
+      setTestEvaluated(false);
       setActiveTab('fasikul');
 
       setSavedReports((prev) => [
@@ -667,6 +763,32 @@ export default function App() {
                 </p>
               </div>
 
+              {/* YENİ ÖZELLİK 8: HEDEF OKUL / BÖLÜM NET SAYACI */}
+              <div className="p-3.5 rounded-xl bg-slate-950/90 border border-emerald-500/30 space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-emerald-400 flex items-center gap-1.5">
+                    <TrendingUp className="w-3.5 h-3.5" />
+                    <span>Hedef Okul Net Sayacı</span>
+                  </span>
+                  <span className="text-[11px] font-bold text-white bg-emerald-600/30 border border-emerald-500/40 px-2 py-0.5 rounded">
+                    {netGap} Net Kaldı
+                  </span>
+                </div>
+                <div className="flex justify-between text-[11px] text-slate-400">
+                  <span>Mevcut: {parsedCurrentNet.toFixed(2)} Net</span>
+                  <span>Hedef: {parsedTargetNet.toFixed(2)} Net</span>
+                </div>
+                <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-emerald-500 to-teal-300 transition-all duration-300"
+                    style={{ width: `${goalProgressPct}%` }}
+                  />
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  Bu haftaki 3 eksik konuyu kapattığında tahmini <strong className="text-emerald-300">+4,00 Net</strong> kazanırsın.
+                </p>
+              </div>
+
               <div className="space-y-2.5 text-xs">
                 <div className="flex justify-between font-medium text-slate-300">
                   <span>1. Gün • Hatalarına Benzer Test</span>
@@ -694,6 +816,47 @@ export default function App() {
       ===================================================================== */}
       <section id="canli-analiz" className="py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          {/* YENİ ÖZELLİK 7: AKILLI TEKRAR HATIRLATMA BANDI */}
+          {showDailyReminder && (
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-slate-900 via-slate-900 to-emerald-950 text-white border border-emerald-500/30 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+              <div className="flex items-start sm:items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shrink-0">
+                  <Calendar className="w-4 h-4" />
+                </div>
+                <div className="text-xs space-y-0.5">
+                  <div className="font-bold text-emerald-400">
+                    Bugünün Tekrarı Geldi! (5. Gün Pekiştirme Aşaması)
+                  </div>
+                  <p className="text-slate-300">
+                    {autoSpacedTopics.length > 0
+                      ? `Son testinde yanlış yaptığın "${autoSpacedTopics[0]}" konusu için kontrol testin hazır.`
+                      : 'Bilimsel Gösterim ve Kareköklü İfadeler kazanımlarından 4 soruluk kontrol testin hazır.'}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('fasikul');
+                    runAnalysis('tailored');
+                  }}
+                  className="px-3.5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition-colors"
+                >
+                  Kontrol Testini Başlat
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowDailyReminder(false)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-white"
+                  title="Hatırlatıcıyı Kapat"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* 3 Ayrı Soru Kartı (Uzun başlık yerine parçalanmış yönlendirici sorular) */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 no-print">
             <button
@@ -780,6 +943,111 @@ export default function App() {
                 </div>
               </div>
 
+              {/* HEDEF NET GÜNCELLEME KUTUSU */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Son Deneme Netin</label>
+                  <input
+                    type="text"
+                    value={currentNetInput}
+                    onChange={(e) => setCurrentNetInput(e.target.value)}
+                    className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold outline-none focus:border-emerald-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Hedef Netin</label>
+                  <input
+                    type="text"
+                    value={targetNetInput}
+                    onChange={(e) => setTargetNetInput(e.target.value)}
+                    className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold outline-none focus:border-emerald-600"
+                  />
+                </div>
+              </div>
+
+              {/* HIZLI KONU ETİKETLERİ */}
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1.5">
+                  Hızlı Konu Seç (Tıkla Ekle)
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {(QUICK_TOPIC_TAGS[examGroup] || []).map((tag) => {
+                    const isSelected = scoreInputText.toLowerCase().includes(tag.toLowerCase());
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => handleToggleQuickTopic(tag)}
+                        className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                          isSelected
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                        }`}
+                      >
+                        + {tag}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* HATA NEDENİ SEÇİCİ */}
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1.5">
+                  Bu sorularda neden hata yaptın?
+                </label>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {['Dikkat / Okuma Hatası', 'İşlem Hatası', 'Konuyu Bilmiyorum'].map((reason) => (
+                    <button
+                      key={reason}
+                      type="button"
+                      onClick={() => setErrorReason(reason)}
+                      className={`py-1.5 px-2 rounded-lg border text-[10px] font-bold text-center transition-colors ${
+                        errorReason === reason
+                          ? 'bg-slate-900 text-emerald-400 border-slate-900'
+                          : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'
+                      }`}
+                    >
+                      {reason}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* YENİ ÖZELLİK 5: KADEMELİ ZORLUK SEÇİCİ */}
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1.5">
+                  Test Zorluk Seviyesi
+                </label>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {[
+                    { label: 'Isınma', desc: 'Temel' },
+                    { label: 'Sınav Ayarı', desc: 'MEB/ÖSYM' },
+                    { label: 'Zorlayıcı', desc: 'Yeni Nesil' }
+                  ].map((lvl) => (
+                    <button
+                      key={lvl.label}
+                      type="button"
+                      onClick={() => setDifficultyLevel(lvl.label)}
+                      className={`py-1.5 px-2 rounded-lg border text-center transition-colors ${
+                        difficultyLevel === lvl.label
+                          ? 'bg-emerald-600 text-white border-emerald-600'
+                          : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'
+                      }`}
+                    >
+                      <div className="text-[11px] font-bold">{lvl.label}</div>
+                      <div
+                        className={`text-[9px] ${
+                          difficultyLevel === lvl.label ? 'text-emerald-100' : 'text-slate-400'
+                        }`}
+                      >
+                        {lvl.desc}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   Hangi konularda yanlışın var?
@@ -788,7 +1056,7 @@ export default function App() {
                   rows={3}
                   value={scoreInputText}
                   onChange={(e) => setScoreInputText(e.target.value)}
-                  placeholder="Örn: Bilimsel gösterim, kareköklü ifadeler, EBOB-EKOK..."
+                  placeholder="Yanlış yaptığın konuları veya deneme sonuçlarını buraya yaz..."
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs leading-relaxed outline-none focus:border-emerald-600"
                 />
               </div>
@@ -809,7 +1077,7 @@ export default function App() {
                 />
                 <div className="text-xs font-medium text-slate-600 flex items-center justify-center gap-1.5">
                   <Upload className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>{uploadedFileName || 'Deneme Karnesi Yükle (İsteğe Bağlı)'}</span>
+                  <span>{uploadedFileName || 'Karne veya Soru Görseli Yükle'}</span>
                 </div>
               </div>
 
@@ -818,54 +1086,83 @@ export default function App() {
                   type="button"
                   onClick={() => runAnalysis('tailored')}
                   disabled={isAnalyzing}
-                  className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-bold text-xs shadow-sm transition-colors"
+                  className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-bold text-xs transition-colors"
                 >
-                  {isAnalyzing ? 'Hazırlanıyor...' : 'Hatalarıma Benzer Test Oluştur'}
+                  {isAnalyzing ? 'Test Hazırlanıyor...' : 'Hatalara Benzer İkiz Test Üret'}
                 </button>
-
                 <button
                   type="button"
                   onClick={() => runAnalysis('past')}
                   disabled={isAnalyzing}
-                  className="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                  className="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-emerald-400 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
                 >
-                  <BookOpen className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Çıkmış Soru Testi Oluştur</span>
+                  <BookOpen className="w-3.5 h-3.5" />
+                  <span>İsteğe Bağlı: Çıkmış Soru Testi Oluştur</span>
                 </button>
               </div>
             </div>
 
             {/* SAĞ ÇIKTI ALANI */}
             <div className="lg:col-span-8 space-y-4">
-              {/* ÜST KONTROL ÇUBUĞU */}
-              <div className="p-4 rounded-2xl bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3 no-print">
-                <div>
-                  <div className="text-[11px] text-emerald-400 font-bold uppercase tracking-wider">{fascicleBadge}</div>
-                  <div className="text-sm font-bold">
-                    {displayStudentName} • {examGroup}
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
+              {/* ÜST SEKME VE YAZDIRMA ÇUBUĞU */}
+              <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3 no-print">
+                <div className="flex flex-wrap gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setActiveTab(activeTab === 'program' ? 'fasikul' : 'program')}
-                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5"
+                    onClick={() => setActiveTab('fasikul')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                      activeTab === 'fasikul'
+                        ? 'bg-slate-900 text-emerald-400'
+                        : 'bg-slate-100 text-slate-600 hover:text-slate-900'
+                    }`}
                   >
-                    <Calendar className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>{activeTab === 'program' ? 'Teste Dön' : '1–5–15–30 Tekrar Planı'}</span>
+                    A4 Test Föyü
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('program')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                      activeTab === 'program'
+                        ? 'bg-slate-900 text-emerald-400'
+                        : 'bg-slate-100 text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    1–5–15–30 Tekrar Planı
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('koc')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                      activeTab === 'koc'
+                        ? 'bg-slate-900 text-emerald-400'
+                        : 'bg-slate-100 text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Çözüm Koçu
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setWeeklyCardModalOpen(true)}
+                    className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-emerald-400 text-xs font-bold flex items-center gap-1.5"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                    <span>Veli Karnesi</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setA4TwoColumnMode(!a4TwoColumnMode)}
-                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5"
+                    className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5"
                   >
-                    <Columns className="w-3.5 h-3.5 text-emerald-400" />
+                    <Columns className="w-3.5 h-3.5" />
                     <span>{a4TwoColumnMode ? 'Çift Sütun' : 'Tek Sütun'}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold flex items-center gap-1.5"
+                    className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5"
                   >
                     <Printer className="w-3.5 h-3.5" />
                     <span>PDF İndir</span>
@@ -873,20 +1170,76 @@ export default function App() {
                 </div>
               </div>
 
-              {/* SEKME 1: A4 PDF FASİKÜL */}
+              {/* SEKME 1: A4 PDF FASİKÜL & EKRANDA ÇÖZÜM MODU */}
               {activeTab === 'fasikul' && (
                 <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm print-sheet space-y-5">
-                  <div className="border-b-2 border-slate-900 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
+                  <div className="border-b-2 border-slate-900 pb-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div className="space-y-1">
                       <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                         {currentUser?.institutionName || 'ANALİZMATİK ÖLÇME DEĞERLENDİRME'}
                       </div>
                       <h3 className="text-base font-extrabold text-slate-900">
                         {examGroup} — {fascicleBadge}
                       </h3>
+                      <div className="text-xs text-slate-600">
+                        <strong>{displayStudentName}</strong> • {new Date().toLocaleDateString('tr-TR')} •{' '}
+                        <span className="font-bold text-emerald-700">
+                          Önerilen Süre: {activeReport.questions.length * 2} Dk
+                        </span>
+                      </div>
                     </div>
-                    <div className="text-xs text-slate-600">
-                      <strong>{displayStudentName}</strong> • {new Date().toLocaleDateString('tr-TR')}
+
+                    {/* YENİ ÖZELLİK 6: A4 PDF MİNİ OPTİK KODLAMA KUTUSU */}
+                    <div className="p-2.5 rounded-xl border border-slate-300 bg-slate-50 shrink-0">
+                      <div className="text-[9px] font-extrabold uppercase tracking-wider text-slate-500 mb-1 text-center">
+                        Mini Optik Form
+                      </div>
+                      <div className="space-y-1">
+                        {activeReport.questions.map((q, idx) => {
+                          const letterChoices = examGroup.includes('YKS')
+                            ? ['A', 'B', 'C', 'D', 'E']
+                            : ['A', 'B', 'C', 'D'];
+                          return (
+                            <div key={`opt-${q.id}`} className="flex items-center gap-1.5 text-[10px]">
+                              <span className="w-4 font-bold text-slate-700">{idx + 1}.</span>
+                              <div className="flex items-center gap-1">
+                                {letterChoices.map((letter) => {
+                                  const matchedOpt = q.options.find((o) => o.startsWith(`${letter})`));
+                                  const isMarked = matchedOpt && selectedAnswers[q.id] === matchedOpt;
+                                  return (
+                                    <button
+                                      key={letter}
+                                      type="button"
+                                      onClick={() => matchedOpt && handleSelectOption(q.id, matchedOpt)}
+                                      className={`w-4 h-4 rounded-full border text-[9px] font-bold flex items-center justify-center transition-colors ${
+                                        isMarked
+                                          ? 'bg-slate-900 text-white border-slate-900'
+                                          : 'bg-white text-slate-600 border-slate-400 hover:border-slate-900'
+                                      }`}
+                                    >
+                                      {letter}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* HATA NEDENİNE GÖRE ÖZEL REÇETE NOTU */}
+                  <div className="p-3 rounded-xl bg-amber-50/80 border border-amber-200 text-xs text-amber-950 flex items-start gap-2 no-print">
+                    <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                    <div>
+                      <strong>Seçili Hata Odağı ({errorReason}):</strong>{' '}
+                      {errorReason === 'Dikkat / Okuma Hatası' &&
+                        'Soru kökündeki "değildir / olamaz / en az" ifadelerinin altını çizerek 2 dakikada çözmeye odaklan.'}
+                      {errorReason === 'İşlem Hatası' &&
+                        'Üs çarpımı ve birim dönüşümlerini zihinden yapma; her ara adımı kâğıda yazarak ilerle.'}
+                      {errorReason === 'Konuyu Bilmiyorum' &&
+                        'Önce her sorunun altındaki Çözüm adımlarını incele, ardından aynı kalıptaki diğer soruyu kendin dene.'}
                     </div>
                   </div>
 
@@ -896,23 +1249,115 @@ export default function App() {
                         key={q.id}
                         className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5 break-inside-avoid"
                       >
-                        <div className="flex items-center justify-between text-[11px]">
+                        <div className="flex items-center justify-between gap-2 text-[11px]">
                           <span className="font-extrabold text-slate-900">Soru {idx + 1}</span>
-                          <span className="text-slate-500 font-medium">{q.topic}</span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-slate-500 font-medium">{q.topic}</span>
+                            {/* YENİ ÖZELLİK 10: SORU BAŞINA AÇILIR-KAPANIR ALTIN KURAL / İPUCU KARTI */}
+                            <button
+                              type="button"
+                              onClick={() => toggleHint(q.id)}
+                              className="px-2 py-0.5 rounded-md bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-[10px] flex items-center gap-1 no-print transition-colors"
+                            >
+                              <Lightbulb className="w-3 h-3 text-amber-600" />
+                              <span>{openHints[q.id] ? 'İpucunu Gizle' : 'Altın Kural'}</span>
+                            </button>
+                          </div>
                         </div>
+
+                        {openHints[q.id] && (
+                          <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-950 leading-relaxed no-print">
+                            <strong>Altın Kural Hatırlatması:</strong>{' '}
+                            {q.distractorTrap.replace(/\.$/, '')}. Cevaba bakmadan bu kuralı uygulayarak tekrar dene!
+                          </div>
+                        )}
+
                         <p className="text-xs sm:text-sm text-slate-800 leading-relaxed">{q.questionText}</p>
                         <div className="grid grid-cols-2 gap-1.5 pt-1">
-                          {q.options.map((opt) => (
-                            <div
-                              key={opt}
-                              className="px-2.5 py-1.5 rounded bg-white border border-slate-200 text-xs text-slate-700"
-                            >
-                              {opt}
-                            </div>
-                          ))}
+                          {q.options.map((opt) => {
+                            const isPicked = selectedAnswers[q.id] === opt;
+                            const isCorrect = opt === q.correctOption;
+                            let btnStyle = 'bg-white border-slate-200 text-slate-700 hover:border-emerald-500';
+                            if (testEvaluated) {
+                              if (isCorrect) {
+                                btnStyle = 'bg-emerald-600 border-emerald-600 text-white font-bold';
+                              } else if (isPicked && !isCorrect) {
+                                btnStyle = 'bg-rose-600 border-rose-600 text-white font-bold';
+                              }
+                            } else if (isPicked) {
+                              btnStyle = 'bg-slate-900 border-slate-900 text-emerald-400 font-bold';
+                            }
+
+                            return (
+                              <button
+                                key={opt}
+                                type="button"
+                                onClick={() => handleSelectOption(q.id, opt)}
+                                className={`px-2.5 py-1.5 rounded border text-xs text-left transition-colors ${btnStyle}`}
+                              >
+                                {opt}
+                              </button>
+                            );
+                          })}
                         </div>
                       </div>
                     ))}
+                  </div>
+
+                  {/* ÇEVRİM İÇİ DEĞERLENDİRME ÇUBUĞU */}
+                  <div className="p-4 rounded-xl bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+                    {!testEvaluated ? (
+                      <>
+                        <div className="text-xs text-slate-300">
+                          İstersen şıklara tıklayıp testi ekranda çözebilirsin ({Object.keys(selectedAnswers).length}/
+                          {activeReport.questions.length} işaretlendi).
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleEvaluateTest}
+                          disabled={Object.keys(selectedAnswers).length === 0}
+                          className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-bold text-xs flex items-center gap-1.5 shrink-0"
+                        >
+                          <Award className="w-4 h-4" />
+                          <span>Testi Bitir ve Değerlendir</span>
+                        </button>
+                      </>
+                    ) : (
+                      (() => {
+                        const total = activeReport.questions.length;
+                        const correctCount = activeReport.questions.filter(
+                          (q) => selectedAnswers[q.id] === q.correctOption
+                        ).length;
+                        const wrongCount = activeReport.questions.filter(
+                          (q) => selectedAnswers[q.id] && selectedAnswers[q.id] !== q.correctOption
+                        ).length;
+                        const netScore = (correctCount - wrongCount * 0.25).toFixed(2);
+                        return (
+                          <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                            <div className="space-y-0.5">
+                              <div className="font-bold text-emerald-400 text-sm">
+                                Sonuç: {correctCount} Doğru • {wrongCount} Yanlış ({netScore} Net)
+                              </div>
+                              <div className="text-slate-300">
+                                {wrongCount > 0
+                                  ? 'Yanlış yaptığın konular otomatik olarak 1–5–15–30 gün tekrar kuyruğuna eklendi.'
+                                  : 'Harika! Bu testteki tüm işaretlediğin soruları doğru çözdün.'}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedAnswers({});
+                                setTestEvaluated(false);
+                              }}
+                              className="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold shrink-0"
+                            >
+                              Tekrar Çöz
+                            </button>
+                          </div>
+                        );
+                      })()
+                    )}
                   </div>
 
                   {/* CEVAP ANAHTARI */}
@@ -964,6 +1409,17 @@ export default function App() {
                       4 Aşamalı Kalıcılık Sistemi
                     </span>
                   </div>
+
+                  {autoSpacedTopics.length > 0 && (
+                    <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 space-y-1">
+                      <div className="font-bold flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>Son Testinden Otomatik Eklenen Tekrar Konuları:</span>
+                      </div>
+                      <p className="text-emerald-800">{autoSpacedTopics.join(' • ')}</p>
+                    </div>
+                  )}
+
                   <div className="space-y-3">
                     {activeReport.weeklyPlan.map((dayPlan, dIdx) => (
                       <div key={dayPlan.day} className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
@@ -1062,6 +1518,27 @@ export default function App() {
                       <span>Gönder</span>
                     </button>
                   </form>
+
+                  {/* ÇÖZÜM KOÇUNDAN CANLI HOCAYA AKTARIM KÖPRÜSÜ */}
+                  {coachMessages.length > 1 && (
+                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                      <span className="text-slate-700 font-medium">
+                        Hâlâ takıldığın bir yer mi var? Soruyu doğrudan branş hocasına aktarabilirsin.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedPlanName('Canlı Destek / Profesyonel Hocadan Online Özel Ders');
+                          setOrderSubmitted(false);
+                          setOrderModalOpen(true);
+                        }}
+                        className="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-emerald-700 text-white font-bold flex items-center gap-1.5 shrink-0 transition-colors"
+                      >
+                        <PhoneCall className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Canlı Hocaya Gönder / Özel Ders</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1070,243 +1547,70 @@ export default function App() {
       </section>
 
       {/* =====================================================================
-          4. KURUM & EĞİTİM KOÇU PANELİ (YALNIZCA YETKİLİ KURUM GİRİŞİNDE GÖRÜNÜR)
+          YENİ ÖZELLİK 9: HAFTALIK VELİ & ÖĞRENCİ GELİŞİM KARNESİ MODALI
       ===================================================================== */}
-      {isCoachOrInstitution ? (
-        <section id="koc-paneli" className="py-14 bg-slate-950 text-white border-y border-slate-800 no-print">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <h2 className="text-2xl font-extrabold">Kurum & Koç Yönetim Paneli</h2>
-                <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
-                  Yalnızca kurum yöneticisi ve yetkili koç hesabına özel öğrenci takip ekranı.
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddStudentForm(!showAddStudentForm)}
-                  className="px-3.5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold flex items-center gap-1.5"
-                >
-                  <UserPlus className="w-3.5 h-3.5" />
-                  <span>Öğrenci Ekle</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAuthModalOpen(true)}
-                  className="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5"
-                >
-                  <Building2 className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Kurum Başlığı</span>
-                </button>
-              </div>
-            </div>
-
-            {showAddStudentForm && (
-              <form
-                onSubmit={handleAddCoachStudent}
-                className="p-4 rounded-xl bg-slate-900 border border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 items-end"
-              >
-                <input
-                  type="text"
-                  required
-                  value={newStudentForm.name}
-                  onChange={(e) => setNewStudentForm({ ...newStudentForm, name: e.target.value })}
-                  placeholder="Öğrenci Ad Soyad *"
-                  className="px-3 py-2 rounded-lg border border-slate-700 bg-slate-950 text-white text-xs"
-                />
-                <select
-                  value={newStudentForm.grade}
-                  onChange={(e) => setNewStudentForm({ ...newStudentForm, grade: e.target.value })}
-                  className="px-3 py-2 rounded-lg border border-slate-700 bg-slate-950 text-white text-xs"
-                >
-                  <option value="8. Sınıf (LGS)">8. Sınıf (LGS)</option>
-                  <option value="YKS (TYT - AYT)">YKS (TYT - AYT)</option>
-                  <option value="9. Sınıf (MEBİ 2026)">9. Sınıf (MEBİ 2026)</option>
-                </select>
-                <input
-                  type="text"
-                  value={newStudentForm.lastNet}
-                  onChange={(e) => setNewStudentForm({ ...newStudentForm, lastNet: e.target.value })}
-                  placeholder="Son Net (Örn: 76,5)"
-                  className="px-3 py-2 rounded-lg border border-slate-700 bg-slate-950 text-white text-xs"
-                />
-                <input
-                  type="text"
-                  value={newStudentForm.weakTopics}
-                  onChange={(e) => setNewStudentForm({ ...newStudentForm, weakTopics: e.target.value })}
-                  placeholder="Eksik Konular"
-                  className="px-3 py-2 rounded-lg border border-slate-700 bg-slate-950 text-white text-xs"
-                />
-                <button
-                  type="submit"
-                  className="py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold"
-                >
-                  Kaydet
-                </button>
-              </form>
-            )}
-
-            <div className="overflow-x-auto rounded-xl border border-slate-800">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="bg-slate-900 text-slate-400 border-b border-slate-800">
-                    <th className="p-3.5 font-semibold">Öğrenci</th>
-                    <th className="p-3.5 font-semibold">Son Net</th>
-                    <th className="p-3.5 font-semibold">Tekrar Durumu</th>
-                    <th className="p-3.5 font-semibold">Öncelikli Eksikler</th>
-                    <th className="p-3.5 font-semibold text-right">İşlem</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800 bg-slate-900/50">
-                  {coachStudents.map((stu) => (
-                    <tr key={stu.id} className="hover:bg-slate-900">
-                      <td className="p-3.5">
-                        <div className="font-bold text-white">{stu.name}</div>
-                        <div className="text-slate-400 text-[11px]">{stu.grade} • {stu.target}</div>
-                      </td>
-                      <td className="p-3.5 font-semibold text-emerald-400">{stu.lastNet}</td>
-                      <td className="p-3.5 text-slate-300">{stu.spacedReviewStatus}</td>
-                      <td className="p-3.5 text-slate-300 max-w-xs">{stu.weakTopics}</td>
-                      <td className="p-3.5 text-right">
-                        <button
-                          type="button"
-                          onClick={() => loadStudentToAnalyzer(stu)}
-                          className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition-colors"
-                        >
-                          Fasikül Üret
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-      ) : (
-        <section id="koc-paneli" className="py-10 bg-slate-950 text-white border-y border-slate-800 no-print">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-emerald-400">
-                <Building2 className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-white">Kurum veya Eğitim Koçu musunuz?</h3>
-                <p className="text-xs text-slate-400">
-                  Öğrenci gizliliği gereği öğrenci listesi yalnızca yetkili kurum girişinde görüntülenir.
-                </p>
-              </div>
-            </div>
+      {weeklyCardModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 relative space-y-5">
             <button
-              type="button"
-              onClick={() => {
-                setAuthForm((prev) => ({ ...prev, role: 'Eğitim Koçu / Kurum' }));
-                setAuthModalOpen(true);
-              }}
-              className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-emerald-400 text-xs font-bold shrink-0"
+              onClick={() => setWeeklyCardModalOpen(false)}
+              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
             >
-              Kurum Girişi Yap
+              <X className="w-4 h-4" />
             </button>
+
+            <div className="space-y-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md">
+                Haftalık Gelişim Karnesi
+              </span>
+              <h3 className="text-lg font-extrabold text-slate-900 pt-1">{displayStudentName}</h3>
+              <p className="text-xs text-slate-500">
+                {examGroup} • {new Date().toLocaleDateString('tr-TR')} Haftalık Özeti
+              </p>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5 text-center">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-[10px] font-bold text-slate-500 uppercase">Mevcut Net</div>
+                <div className="text-base font-extrabold text-slate-900 mt-0.5">{parsedCurrentNet.toFixed(2)}</div>
+              </div>
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                <div className="text-[10px] font-bold text-emerald-700 uppercase">Hedefe Kalan</div>
+                <div className="text-base font-extrabold text-emerald-800 mt-0.5">{netGap} Net</div>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-[10px] font-bold text-slate-500 uppercase">Tekrar Uyumu</div>
+                <div className="text-base font-extrabold text-slate-900 mt-0.5">{completedCount}/8</div>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-slate-900 text-slate-200 text-xs space-y-1.5">
+              <div className="font-bold text-emerald-400">Bu Hafta Çalışılan & Kapatılan Eksikler:</div>
+              <p className="leading-relaxed text-slate-300">
+                {autoSpacedTopics.length > 0 ? autoSpacedTopics.join(', ') : scoreInputText}
+              </p>
+            </div>
+
+            <div className="flex gap-2.5">
+              <button
+                type="button"
+                onClick={handleShareWhatsAppCard}
+                className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <Share2 className="w-4 h-4" />
+                <span>Veliye WhatsApp ile Gönder</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="px-4 py-2.5 rounded-xl border border-slate-300 hover:border-slate-900 text-slate-800 font-bold text-xs"
+              >
+                Yazdır
+              </button>
+            </div>
           </div>
-        </section>
+        </div>
       )}
-
-      {/* =====================================================================
-          5. ÜYELİK PAKETLERİ (SADE & ŞIK)
-      ===================================================================== */}
-      <section id="paketler" className="py-14 bg-white border-b border-slate-200 no-print">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          <div className="text-center max-w-lg mx-auto">
-            <h2 className="text-2xl font-extrabold text-slate-900">Üyelik Paketleri</h2>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1">Bireysel öğrenciler ve eğitim kurumları için paket seçenekleri.</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-2xl border border-slate-200 flex flex-col justify-between space-y-6">
-              <div className="space-y-2">
-                <div className="text-xs font-bold text-slate-500">Başlangıç</div>
-                <div className="text-2xl font-extrabold text-slate-900">Ücretsiz</div>
-                <ul className="space-y-2 text-xs text-slate-600 pt-3">
-                  <li>• 1 Adet Karne Röntgeni</li>
-                  <li>• 1 Adet A4 PDF Fasikül</li>
-                  <li>• 1–5–15–30 Gün Tekrar Planı</li>
-                </ul>
-              </div>
-              <button
-                onClick={() => scrollToSection('canli-analiz')}
-                className="w-full py-2.5 rounded-xl border border-slate-300 hover:border-slate-900 text-xs font-bold"
-              >
-                Hemen Dene
-              </button>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-slate-950 text-white border-2 border-emerald-500 shadow-xl flex flex-col justify-between space-y-6">
-              <div className="space-y-2">
-                <div className="text-xs font-bold text-emerald-400">Bireysel Koçluk</div>
-                <div className="text-2xl font-extrabold">
-                  1.490 ₺ <span className="text-xs font-normal text-slate-400">/ Ay</span>
-                </div>
-                <ul className="space-y-2 text-xs text-slate-300 pt-3">
-                  <li>• Aylık 4 Adet Kişiye Özel A4 Fasikül</li>
-                  <li>• Sınırsız Adım Adım Çözüm Koçu</li>
-                  <li>• Çıkmış Soru Seçki Testleri</li>
-                </ul>
-              </div>
-              <button
-                onClick={() => {
-                  setSelectedPlanName('Bireysel Koçluk Paketi (1.490 ₺/Ay)');
-                  setOrderSubmitted(false);
-                  setOrderModalOpen(true);
-                }}
-                className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition-colors"
-              >
-                Aboneliği Başlat
-              </button>
-            </div>
-
-            <div className="p-6 rounded-2xl border border-slate-200 flex flex-col justify-between space-y-6">
-              <div className="space-y-2">
-                <div className="text-xs font-bold text-slate-500">Kurum & Koç</div>
-                <div className="text-2xl font-extrabold text-slate-900">
-                  4.900 ₺ <span className="text-xs font-normal text-slate-500">/ Ay</span>
-                </div>
-                <ul className="space-y-2 text-xs text-slate-600 pt-3">
-                  <li>• 30 Öğrenciye Kadar Yönetim Paneli</li>
-                  <li>• Kurum Logolu A4 PDF Çıktısı</li>
-                  <li>• Sınıf Ortak Eksik Kazanım Analizi</li>
-                </ul>
-              </div>
-              <button
-                onClick={() => {
-                  setSelectedPlanName('Kurum & Koç Paketi (4.900 ₺/Ay)');
-                  setOrderSubmitted(false);
-                  setOrderModalOpen(true);
-                }}
-                className="w-full py-2.5 rounded-xl border border-slate-300 hover:border-slate-900 text-xs font-bold"
-              >
-                Kurumsal Başvuru
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* FOOTER */}
-      <footer className="py-8 bg-slate-950 text-slate-400 text-xs no-print">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <span>© 2026 AnalizMatik Ölçme ve Değerlendirme Sistemleri</span>
-          <div className="flex items-center gap-5">
-            <button onClick={() => setAboutModalOpen(true)} className="hover:text-white">
-              Biz Ne İş Yapıyoruz?
-            </button>
-            <button onClick={() => scrollToSection('koc-paneli')} className="hover:text-white">
-              Kurum & Koç Girişi
-            </button>
-          </div>
-        </div>
-      </footer>
 
       {/* =====================================================================
           "BİZ NE İŞ YAPIYORUZ? / KISACA BİZ" MODAL PENCERESİ
