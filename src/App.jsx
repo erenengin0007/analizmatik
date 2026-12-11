@@ -214,6 +214,13 @@ const HIDDEN_QUESTION_BANK = {
   ]
 };
 
+// Otomatik Robot (GitHub Actions) Tarafından Eklenen Soruları Havuzla Birleştirir
+const MERGED_QUESTION_BANK = {
+  '8. Sınıf (LGS)': [...HIDDEN_QUESTION_BANK['8. Sınıf (LGS)']],
+  'YKS (TYT - AYT)': [...HIDDEN_QUESTION_BANK['YKS (TYT - AYT)']],
+  '9. Sınıf (MEBİ 2026)': [...HIDDEN_QUESTION_BANK['9. Sınıf (MEBİ 2026)']]
+};
+
 const DEFAULT_REPORT = {
   studentSummary: {
     estimatedNet: '80,67 Net',
@@ -438,7 +445,7 @@ export default function App() {
 
   // Gömülü veri tabanından öğrenci hatalarına uygun ikiz soruları sessizce seçer
   const selectTailoredQuestions = (group, inputText, onlyPastStyle = false) => {
-    const bank = HIDDEN_QUESTION_BANK[group] || HIDDEN_QUESTION_BANK['8. Sınıf (LGS)'];
+    const bank = MERGED_QUESTION_BANK[group] || MERGED_QUESTION_BANK['8. Sınıf (LGS)'];
     const lowerInput = inputText.toLowerCase();
 
     let matched = bank.filter((q) => {
