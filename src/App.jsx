@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Upload,
   Calendar,
@@ -214,13 +214,6 @@ const HIDDEN_QUESTION_BANK = {
   ]
 };
 
-// Otomatik Robot (GitHub Actions) Tarafından Eklenen Soruları Havuzla Birleştirir
-const MERGED_QUESTION_BANK = {
-  '8. Sınıf (LGS)': [...HIDDEN_QUESTION_BANK['8. Sınıf (LGS)']],
-  'YKS (TYT - AYT)': [...HIDDEN_QUESTION_BANK['YKS (TYT - AYT)']],
-  '9. Sınıf (MEBİ 2026)': [...HIDDEN_QUESTION_BANK['9. Sınıf (MEBİ 2026)']]
-};
-
 const DEFAULT_REPORT = {
   studentSummary: {
     estimatedNet: '80,67 Net',
@@ -379,6 +372,26 @@ export default function App() {
   // YENİ GÜVEN & KURUCU YÖNETİMİ (İleride kolayca güncellenebilir)
   const [whatsappNumber, setWhatsappNumber] = useState('905550000000');
 
+  // Otomatik Robot (GitHub Actions) Tarafından Eklenen Harici Sorular
+  const [externalBank, setExternalBank] = useState({
+    '8. Sınıf (LGS)': [],
+    'YKS (TYT - AYT)': [],
+    '9. Sınıf (MEBİ 2026)': []
+  });
+
+  useEffect(() => {
+    fetch('/questions.json')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && typeof data === 'object') {
+          setExternalBank((prev) => ({ ...prev, ...data }));
+        }
+      })
+      .catch(() => {
+        // Önizleme ortamında veya henüz dosya oluşturulmadığında sessizce devam eder
+      });
+  }, []);
+
   const fileInputRef = useRef(null);
   const scratchInputRef = useRef(null);
 
@@ -445,7 +458,9 @@ export default function App() {
 
   // Gömülü veri tabanından öğrenci hatalarına uygun ikiz soruları sessizce seçer
   const selectTailoredQuestions = (group, inputText, onlyPastStyle = false) => {
-    const bank = MERGED_QUESTION_BANK[group] || MERGED_QUESTION_BANK['8. Sınıf (LGS)'];
+    const baseBank = HIDDEN_QUESTION_BANK[group] || HIDDEN_QUESTION_BANK['8. Sınıf (LGS)'];
+    const autoAdded = externalBank[group] || [];
+    const bank = [...baseBank, ...autoAdded];
     const lowerInput = inputText.toLowerCase();
 
     let matched = bank.filter((q) => {
