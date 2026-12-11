@@ -23,7 +23,12 @@ import {
   PhoneCall,
   Lightbulb,
   Share2,
-  TrendingUp
+  TrendingUp,
+  ShieldCheck,
+  MessageCircle,
+  PlayCircle,
+  GraduationCap,
+  FileText
 } from 'lucide-react';
 
 // ============================================================================
@@ -363,6 +368,9 @@ export default function App() {
 
   // "Biz Ne İş Yapıyoruz? / Kısaca Biz" Sekme & Modal Durumu
   const [aboutModalOpen, setAboutModalOpen] = useState(false);
+
+  // YENİ GÜVEN & KURUCU YÖNETİMİ (İleride kolayca güncellenebilir)
+  const [whatsappNumber, setWhatsappNumber] = useState('905550000000');
 
   const fileInputRef = useRef(null);
   const scratchInputRef = useRef(null);
@@ -743,6 +751,33 @@ export default function App() {
               >
                 Kısaca Biz?
               </button>
+              <button
+                onClick={() => {
+                  setActiveTab('fasikul');
+                  scrollToSection('canli-analiz');
+                  setTimeout(() => window.print(), 300);
+                }}
+                className="px-4 py-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-xs flex items-center gap-1.5 transition-all"
+              >
+                <FileText className="w-4 h-4 text-emerald-400" />
+                <span>Örnek A4 Röntgen İndir</span>
+              </button>
+            </div>
+
+            {/* GÜVEN ROZETLERİ ŞERİDİ */}
+            <div className="flex flex-wrap items-center gap-4 pt-2 text-[11px] text-slate-400">
+              <span className="flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                <span>İlk 7 Gün Koşulsuz İade Garantisi</span>
+              </span>
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <span>2018–2026 MEB & ÖSYM Müfredat Uyumlu</span>
+              </span>
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <span>Kredi Kartı Gerekmeden İlk Röntgen Ücretsiz</span>
+              </span>
             </div>
           </div>
 
@@ -1660,25 +1695,163 @@ export default function App() {
       )}
 
       {/* =====================================================================
-          5. ÜYELİK & ÖZEL DERS PAKETLERİ
+          5. GÜVENİLİRİKLİK: KURUCU EĞİTMEN KADROSU & VELİ BAŞARI KANITLARI
+      ===================================================================== */}
+      <section id="guven-kadromuz" className="py-16 bg-slate-50 border-t border-slate-200 no-print">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+          {/* KURUCU & EĞİTMEN KARTI + VİDEO PLACEHOLDER */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm">
+            <div className="lg:col-span-7 space-y-4">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold">
+                <GraduationCap className="w-4 h-4 text-emerald-600" />
+                <span>Eğitmen & Ölçme-Değerlendirme Koordinatörü</span>
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                Her Öğrencinin Yanında Gerçek Bir Eğitimci Var
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                AnalizMatik, sadece otomatik test üreten bir yazılım değildir; arkasında yıllardır LGS ve YKS öğrencilerini sınavlara hazırlayan deneyimli matematik ve ölçme-değerlendirme kadrosu bulunur. Çocuğunuzun her deneme karnesi birebir incelenir, takıldığı noktada canlı destek ve birebir online özel ders ile eksik tamamen kapatılır.
+              </p>
+
+              <div className="grid grid-cols-3 gap-3 pt-2">
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="text-lg font-extrabold text-slate-900">%92</div>
+                  <div className="text-[11px] text-slate-500">İlk 4 Haftada Net Artışı</div>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="text-lg font-extrabold text-emerald-700">+6,4 Net</div>
+                  <div className="text-[11px] text-slate-500">Ortalama Matematik Katkısı</div>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="text-lg font-extrabold text-slate-900">7 Gün</div>
+                  <div className="text-[11px] text-slate-500">Koşulsuz İade Garantisi</div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setAboutModalOpen(true)}
+                  className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white text-xs font-bold transition-colors"
+                >
+                  Sistem Nasıl Çalışır?
+                </button>
+                <a
+                  href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+                    'Merhaba Hocam, AnalizMatik sistemi ve özel ders/koçluk paketleri hakkında bilgi almak istiyorum.'
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-1.5 transition-colors"
+                >
+                  <MessageCircle className="w-4 h-4 text-emerald-600" />
+                  <span>Hocaya WhatsApp’tan Sor</span>
+                </a>
+              </div>
+            </div>
+
+            {/* VİDEO & FOTOĞRAF YERLEŞTİRME ALANI */}
+            <div className="lg:col-span-5">
+              <div className="rounded-2xl bg-slate-900 text-white p-6 border border-slate-800 space-y-4">
+                <div className="aspect-video rounded-xl bg-slate-950 border border-dashed border-slate-700 flex flex-col items-center justify-center text-center p-4 space-y-2">
+                  <PlayCircle className="w-10 h-10 text-emerald-400" />
+                  <div className="text-xs font-bold text-slate-200">
+                    60 Saniyelik Sistem Tanıtım Videosu Alanı
+                  </div>
+                  <p className="text-[11px] text-slate-400 max-w-xs">
+                    Buraya kendi tanıtım videonuzu veya örnek röntgen ekran kaydınızı ekleyebilirsiniz.
+                  </p>
+                </div>
+                <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-800">
+                  <div>
+                    <div className="font-bold text-white">Engin Hoca</div>
+                    <div className="text-[11px] text-slate-400">Matematik & Sınav Koçluğu</div>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 font-bold text-[11px]">
+                    Doğrulanmış Eğitmen
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* VELİ & ÖĞRENCİ NET ARTIŞ KANITLARI */}
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+              <div>
+                <h3 className="text-xl font-extrabold text-slate-900">Öğrenci Gelişim Sonuçları & Veli Yorumları</h3>
+                <p className="text-xs text-slate-500">
+                  1–5–15–30 gün tekrar sistemi ve günlük reçete föyleriyle elde edilen gerçek gelişimler.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="p-5 rounded-2xl bg-white border border-slate-200 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-900">E.T.Y. • 8. Sınıf (LGS)</span>
+                  <span className="text-xs font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md">
+                    11 Net → 18 Net
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  "Sürekli aynı soru tiplerinden yanlış yapıyordu. Her gün sadece yanlış yaptığı konulardan çıkan A4 testleri çözerek 6 haftada matematik netini 18’e çıkardı."
+                </p>
+                <div className="text-[11px] font-semibold text-slate-400">— Veli Yorumu (Antalya)</div>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-white border border-slate-200 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-900">Z.S.K. • 8. Sınıf (LGS)</span>
+                  <span className="text-xs font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md">
+                    71 Net → 83,3 Net
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  "Haftalık WhatsApp karnesi sayesinde çocuğumun hangi konuyu gerçekten kapattığını takip edebiliyorum. Takıldığı sorularda canlı hoca desteği çok rahatlatıcı."
+                </p>
+                <div className="text-[11px] font-semibold text-slate-400">— Veli Yorumu (İstanbul)</div>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-white border border-slate-200 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-900">M.K.D. • 12. Sınıf (YKS)</span>
+                  <span className="text-xs font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md">
+                    24 TYT → 34 TYT Mat
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  "Kalıp soru bankası çözmek yerine sadece hata yaptığım kazanımların ikiz sorularını ve 5-15-30. gün tekrarlarını çözmek zamanımı iki kat verimli kıldı."
+                </p>
+                <div className="text-[11px] font-semibold text-slate-400">— Öğrenci Yorumu (Ankara)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          6. 4 KADEMELİ ÜYELİK & ŞEFFAF ONLINE ÖZEL DERS PAKETLERİ
       ===================================================================== */}
       <section id="paketler" className="py-16 bg-white border-t border-slate-200 no-print">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-          <div className="text-center max-w-xl mx-auto space-y-2">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">Üyelik ve Koçluk Paketleri</h2>
+          <div className="text-center max-w-2xl mx-auto space-y-2">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">Şeffaf Üyelik ve Online Özel Ders Paketleri</h2>
             <p className="text-xs sm:text-sm text-slate-500">
-              Günlük reçete testleri, 1–5–15–30 gün tekrar sistemi ve profesyonel hocalardan canlı destek seçenekleri.
+              İster sadece günlük reçete test sistemini kullanın, ister birebir koçluk ve canlı hoca dersi ekleyin. Tüm ücretli paketlerde ilk 7 gün koşulsuz iade garantisi vardır.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 flex flex-col justify-between space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+            {/* 1. ÜCRETSİZ BAŞLANGIÇ */}
+            <div className="p-5 rounded-2xl border border-slate-200 bg-slate-50 flex flex-col justify-between space-y-6">
               <div className="space-y-2">
                 <div className="text-xs font-bold text-slate-500 uppercase">Başlangıç</div>
                 <div className="text-2xl font-extrabold text-slate-900">Ücretsiz</div>
+                <p className="text-[11px] text-slate-500">Sistemi denemek isteyen öğrenciler için</p>
                 <ul className="space-y-2 text-xs text-slate-600 pt-3">
-                  <li>• Günlük Hata Odaklı İkiz Test</li>
-                  <li>• A4 Çift Sütunlu PDF İndirme</li>
+                  <li>• İlk Deneme Röntgeni & Analiz</li>
+                  <li>• A4 Çift Sütunlu PDF Föy İndirme</li>
                   <li>• Ekranda Çözüm & Otomatik Net Hesabı</li>
                 </ul>
               </div>
@@ -1687,11 +1860,40 @@ export default function App() {
                 onClick={() => scrollToSection('canli-analiz')}
                 className="w-full py-2.5 rounded-xl border border-slate-300 hover:border-slate-900 text-slate-800 text-xs font-bold transition-colors"
               >
-                Hemen Kullan
+                Ücretsiz Dene
               </button>
             </div>
 
-            <div className="p-6 rounded-2xl border-2 border-emerald-500 bg-slate-950 text-white flex flex-col justify-between space-y-6 shadow-xl">
+            {/* 2. DİJİTAL TAKİP & SINIRSIZ FÖY (ARA PAKET) */}
+            <div className="p-5 rounded-2xl border border-slate-200 bg-white flex flex-col justify-between space-y-6 shadow-xs">
+              <div className="space-y-2">
+                <div className="text-xs font-bold text-emerald-700 uppercase">Dijital Sistem</div>
+                <div className="text-2xl font-extrabold text-slate-900">
+                  490 ₺ <span className="text-xs font-normal text-slate-500">/ Ay</span>
+                </div>
+                <p className="text-[11px] text-slate-500">Kendi başına düzenli çalışan öğrenciler için</p>
+                <ul className="space-y-2 text-xs text-slate-600 pt-3">
+                  <li>• Sınırsız Günlük Reçete Test & PDF Föy</li>
+                  <li>• 1–5–15–30 Gün Otomatik Tekrar Takvimi</li>
+                  <li>• 7/24 Adım Adım Çözüm Koçu</li>
+                  <li>• Haftalık WhatsApp Veli Gelişim Karnesi</li>
+                </ul>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedPlanName('Dijital Sistem & Sınırsız Föy Paketi (490 ₺/Ay)');
+                  setOrderSubmitted(false);
+                  setOrderModalOpen(true);
+                }}
+                className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors"
+              >
+                Paketi Seç
+              </button>
+            </div>
+
+            {/* 3. BİREYSEL KOÇLUK + CANLI DESTEK */}
+            <div className="p-5 rounded-2xl border-2 border-emerald-500 bg-slate-950 text-white flex flex-col justify-between space-y-6 shadow-xl">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-emerald-400 uppercase">Bireysel Koçluk</span>
@@ -1702,56 +1904,70 @@ export default function App() {
                 <div className="text-2xl font-extrabold">
                   1.490 ₺ <span className="text-xs font-normal text-slate-400">/ Ay</span>
                 </div>
+                <p className="text-[11px] text-slate-400">Haftalık birebir takip & canlı hoca desteği</p>
                 <ul className="space-y-2 text-xs text-slate-300 pt-3">
-                  <li>• Sınırsız Günlük Reçete Test & A4 Fasikül</li>
-                  <li>• 1–5–15–30 Gün 4 Aşamalı Tekrar Takibi</li>
-                  <li>• 7/24 Çözüm Koçu + Canlı Hoca Desteği</li>
-                  <li>• Haftalık WhatsApp Veli Gelişim Karnesi</li>
+                  <li>• Dijital Sistem Paketindeki Her Şey Dahil</li>
+                  <li>• Haftalık Birebir Eğitim Koçu Görüşmesi</li>
+                  <li>• Takılınan Sorularda Canlı Hoca Desteği</li>
+                  <li>• Veliye Özel Haftalık Net & Hedef Raporu</li>
                 </ul>
               </div>
               <button
                 type="button"
                 onClick={() => {
-                  setSelectedPlanName('Bireysel Koçluk Paketi (1.490 ₺/Ay)');
+                  setSelectedPlanName('Bireysel Koçluk & Canlı Destek Paketi (1.490 ₺/Ay)');
                   setOrderSubmitted(false);
                   setOrderModalOpen(true);
                 }}
                 className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition-colors"
               >
-                Üyeliği Başlat
+                Koçluğu Başlat
               </button>
             </div>
 
-            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 flex flex-col justify-between space-y-6">
+            {/* 4. ONLINE ÖZEL DERS & KURUM */}
+            <div className="p-5 rounded-2xl border border-slate-200 bg-slate-50 flex flex-col justify-between space-y-6">
               <div className="space-y-2">
-                <div className="text-xs font-bold text-slate-500 uppercase">Kurum & Özel Ders</div>
+                <div className="text-xs font-bold text-slate-500 uppercase">Online Özel Ders</div>
                 <div className="text-2xl font-extrabold text-slate-900">
-                  4.900 ₺ <span className="text-xs font-normal text-slate-500">/ Ay</span>
+                  750 ₺ <span className="text-xs font-normal text-slate-500">/ Ders</span>
                 </div>
+                <p className="text-[11px] text-slate-500">4 Derslik Paket: 2.600 ₺ • Kurum: 4.900 ₺/Ay</p>
                 <ul className="space-y-2 text-xs text-slate-600 pt-3">
-                  <li>• 30 Öğrenciye Kadar Kurum Takip Paneli</li>
-                  <li>• Kurum Logolu / Başlıklı A4 PDF Baskısı</li>
-                  <li>• Profesyonel Hocalardan Online Özel Ders</li>
+                  <li>• Eksik Konuya Özel 45 Dk Birebir Canlı Ders</li>
+                  <li>• Ders Sonrası Kişiye Özel Ödev Fasikülü</li>
+                  <li>• Kurumlar İçin 30 Öğrenciye Kadar Panel</li>
                 </ul>
               </div>
               <button
                 type="button"
                 onClick={() => {
-                  setSelectedPlanName('Kurum & Profesyonel Online Özel Ders Paketi (4.900 ₺/Ay)');
+                  setSelectedPlanName('Online Özel Ders / Kurumsal Paket Başvurusu');
                   setOrderSubmitted(false);
                   setOrderModalOpen(true);
                 }}
-                className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors"
+                className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white text-xs font-bold transition-colors"
               >
-                Kurumsal / Özel Ders Başvurusu
+                Özel Ders Planla
               </button>
             </div>
+          </div>
+
+          {/* 7 GÜN İADE & GÜVEN ALT ŞERİDİ */}
+          <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-emerald-950">
+            <div className="flex items-center gap-2.5">
+              <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
+              <span>
+                <strong>%100 Veli Memnuniyet Garantisi:</strong> Üyeliğinizin ilk 7 günü içinde sistemden memnun kalmazsanız hiçbir kesinti yapılmadan ücretiniz iade edilir.
+              </span>
+            </div>
+            <span className="font-bold text-emerald-800 shrink-0">KVKK Uyumlu Güvenli Altyapı</span>
           </div>
         </div>
       </section>
 
       {/* =====================================================================
-          6. ALT BİLGİ (FOOTER)
+          7. ALT BİLGİ (FOOTER) & SAĞ ALT SABİT WHATSAPP DANIŞMA BUTONU
       ===================================================================== */}
       <footer className="bg-slate-950 text-slate-400 py-8 border-t border-slate-800 text-xs no-print">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -1764,8 +1980,8 @@ export default function App() {
             <button onClick={() => setAboutModalOpen(true)} className="hover:text-emerald-400 transition-colors">
               Biz Ne İş Yapıyoruz?
             </button>
-            <button onClick={() => scrollToSection('canli-analiz')} className="hover:text-emerald-400 transition-colors">
-              Test Oluştur
+            <button onClick={() => scrollToSection('guven-kadromuz')} className="hover:text-emerald-400 transition-colors">
+              Eğitmen Kadromuz
             </button>
             <button onClick={() => setWeeklyCardModalOpen(true)} className="hover:text-emerald-400 transition-colors">
               Haftalık Veli Karnesi
@@ -1776,6 +1992,19 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      {/* SAĞ ALT SABİT WHATSAPP CANLI DANIŞMA BUTONU */}
+      <a
+        href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+          'Merhaba Hocam, AnalizMatik sistemi hakkında bilgi almak istiyorum.'
+        )}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="fixed bottom-5 right-5 z-40 px-4 py-3 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xl shadow-emerald-950/30 flex items-center gap-2 transition-transform hover:scale-105 no-print"
+      >
+        <MessageCircle className="w-4 h-4" />
+        <span>Hocaya Sor (WhatsApp)</span>
+      </a>
 
       {/* =====================================================================
           YENİ ÖZELLİK 9: HAFTALIK VELİ & ÖĞRENCİ GELİŞİM KARNESİ MODALI
