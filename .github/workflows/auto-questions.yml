@@ -1,0 +1,34 @@
+name: 5 Saatte Bir Otomatik Soru Ekleme
+
+on:
+  schedule:
+    - cron: '0 */5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-questions:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu Çek
+        uses: actions/checkout@v4
+
+      - name: Node.js Kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Yeni Soru Bankasını İşle
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node scripts/process_questions.mjs
+
+      - name: Yeni Soruları Otomatik Commit Et
+        run: |
+          git config user.name "AnalizMatik Bot"
+          git config user.email "bot@analizmatik.local"
+          git add src/questions.json scripts/processed_files.json
+          git diff --staged --quiet || git commit -m "Otomatik yeni soru paketi eklendi"
+          git push
