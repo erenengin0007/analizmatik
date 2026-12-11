@@ -43,11 +43,14 @@ const QUICK_TOPIC_TAGS = {
     'Üslü İfadeler'
   ],
   'YKS (TYT - AYT)': [
+    'MSÜ Matematik',
     'Problemler',
     'Mutlak Değer & Eşitsizlik',
     'Fonksiyon Grafik',
     'Polinom & Türev',
-    'Logaritma & Diziler'
+    'Logaritma & Diziler',
+    'Mantık & Kümeler',
+    'Veri & İstatistik'
   ],
   '9. Sınıf (MEBİ 2026)': [
     'Üslü ve Köklü Gösterimler',
@@ -160,6 +163,132 @@ const HIDDEN_QUESTION_BANK = {
       distractorTrap: 'Baştaki eksi işaretini unutup "2 artar" seçeneğini işaretlemek.',
       solutionSteps: '-log(100·[H⁺]) = -(log100 + log[H⁺]) = -2 - log[H⁺] ⇒ 2 azalır.',
       isPastExamStyle: false
+    },
+    {
+      id: 'MSU-2026-1',
+      topic: '2026 MSÜ • Kesir & Oran Problemleri',
+      keywords: ['msü', 'kesir', 'oran', 'alan', 'parsel', 'tyt'],
+      questionText:
+        'Dikdörtgen biçimindeki bir arsa 24 eş parçaya bölünmüş ve her biri küçük hobi bahçesi olarak tasarlanmıştır. Daha sonra bu parçalardan 8 tanesi birleştirilip 5 eş büyük hobi bahçesine ayrılmıştır. Buna göre 2 küçük ve 1 büyük hobi bahçesinin alanları toplamının arsanın tamamının alanına oranı kaçtır?',
+      options: ['A) 1/10', 'B) 2/15', 'C) 3/10', 'D) 1/20', 'E) 3/20'],
+      correctOption: 'E) 3/20',
+      distractorTrap: 'Büyük bahçenin alanını 1/5 almak; oysa 8/24 = 1/3’lük kısmın 1/5’i yani 1/15’tir.',
+      solutionSteps: '2·(1/24) + (8/24)·(1/5) = 1/12 + 1/15 = 9/60 = 3/20.',
+      isPastExamStyle: true
+    },
+    {
+      id: 'MSU-2026-2',
+      topic: '2026 MSÜ • Mutlak Değer & Sayı Tahmini',
+      keywords: ['msü', 'mutlak', 'tahmin', 'fark', 'tyt'],
+      questionText:
+        'Ahmet, 1’den 20’ye kadar olan tam sayılardan birini bir kâğıda yazıyor. Dört arkadaşının tahminleri 6, 9, 14 ve 15 oluyor. Ahmet, her bir tahmin ile tuttuğu sayı arasındaki farkın mutlak değerinin sırasız olarak 2, 3, 4 ve 5 olduğunu söylüyor. Ahmet’in tuttuğu sayı ile bu sayıya en yakın tahminin toplamı kaçtır?',
+      options: ['A) 18', 'B) 20', 'C) 22', 'D) 24', 'E) 26'],
+      correctOption: 'B) 20',
+      distractorTrap: 'Tutulan sayıyı 12 almak; 12’nin 14 ve 15’e uzaklıkları 2 ve 3 olsa da 9’a uzaklığı 3’tür (tekrar eder).',
+      solutionSteps: 'Tutulan sayı x = 11 için |11-9|=2, |11-14|=3, |11-15|=4, |11-6|=5 olur. En yakın tahmin 9 ⇒ 11 + 9 = 20.',
+      isPastExamStyle: true
+    },
+    {
+      id: 'MSU-2026-3',
+      topic: '2026 MSÜ • Yüzde & Üyelik Problemleri',
+      keywords: ['msü', 'yüzde', 'problem', 'indirim', 'tyt'],
+      questionText:
+        'Kalem pilin tanesinin 15 TL’den satıldığı bir internet sitesine 300 TL karşılığında üye olunması durumunda pilin tanesi %20 daha ucuza satılmaktadır. Eda bu siteye üye olup belirli sayıda pil almış ve üye olmadan aldığı duruma göre %15 daha az ödeme yapmıştır. Eda kaç tane pil almıştır?',
+      options: ['A) 200', 'B) 250', 'C) 300', 'D) 350', 'E) 400'],
+      correctOption: 'E) 400',
+      distractorTrap: '300 TL üyelik ücretini toplam maliyete eklemeyi unutmak.',
+      solutionSteps: 'İndirimli pil 12 TL. 300 + 12x = 15x · 0,85 ⇒ 300 + 12x = 12,75x ⇒ 0,75x = 300 ⇒ x = 400.',
+      isPastExamStyle: true
+    },
+    {
+      id: 'MSU-2024-1',
+      topic: '2024 MSÜ • Hareket & Yol Problemleri',
+      keywords: ['msü', 'hız', 'hareket', 'problem', 'yol', 'tyt'],
+      questionText:
+        'Doğrusal bir yol üzerindeki A ve C şehirleri arasında B şehri bulunmaktadır. A’dan C’ye 80 km/sa hızla giden otomobil ile C’den A’ya 90 km/sa hızla giden otobüs aynı anda yola çıkıyor. Bir süre sonra otomobil B’ye 200 km kala, otobüs ise B’ye 70 km ve A’ya 350 km kala tabelalarının önünden aynı anda geçiyor. Otomobilin geçtiği tabelada C’ye olan uzaklık kaç km’dir?',
+      options: ['A) 300', 'B) 320', 'C) 340', 'D) 360', 'E) 380'],
+      correctOption: 'E) 380',
+      distractorTrap: 'Otobüsün B’ye henüz gelmediğini fark etmeyip |AB| mesafesini 350 - 70 = 280 yerine 420 almak.',
+      solutionSteps: '|AB| = 350 - 70 = 280 km ⇒ otomobil 80 km yol almış (t = 1 sa). Otobüs 1 saatte 90 km gelir ⇒ |BC| = 70 + 90 = 160 km. Otomobilin C’ye uzaklığı: 200 + 160 + 20 = 380 km.',
+      isPastExamStyle: true
+    },
+    {
+      id: 'MSU-2024-2',
+      topic: '2024 MSÜ • Veri & İstatistik',
+      keywords: ['msü', 'veri', 'istatistik', 'medyan', 'mod', 'açıklık', 'tyt'],
+      questionText:
+        'Aşağıdaki veri gruplarından hangisinde aritmetik ortalama, medyan (ortanca), mod (tepe değer) ve açıklık değerlerinden üç tanesi birbirine eşittir?',
+      options: [
+        'A) {1, 1, 2, 3, 4, 5}',
+        'B) {1, 2, 2, 3, 4, 5}',
+        'C) {1, 2, 3, 3, 4, 5}',
+        'D) {1, 2, 3, 4, 4, 5}',
+        'E) {1, 2, 3, 4, 5, 5}'
+      ],
+      correctOption: 'C) {1, 2, 3, 3, 4, 5}',
+      distractorTrap: 'Açıklık değerini (5 - 1 = 4) ortalama veya mod ile karıştırmak.',
+      solutionSteps: '{1, 2, 3, 3, 4, 5} grubunda Mod = 3, Medyan = (3+3)/2 = 3 ve Aritmetik Ortalama = 18/6 = 3’tür.',
+      isPastExamStyle: true
+    },
+    {
+      id: 'MSU-2023-1',
+      topic: '2023 MSÜ • Vektör & Küme Problemleri',
+      keywords: ['msü', 'küme', 'asal', 'venn', 'tyt'],
+      questionText:
+        'A asal sayılar, T tek doğal sayılar ve K ise 30 ile 50 arasındaki doğal sayılar kümesi olmak üzere; 30 ile 50 arasındaki tek sayılardan asal olmayan kaç tane doğal sayı vardır?',
+      options: ['A) 9', 'B) 8', 'C) 7', 'D) 6', 'E) 5'],
+      correctOption: 'E) 5',
+      distractorTrap: '39 veya 49 sayılarını asal zannedip eksik saymak.',
+      solutionSteps: '30–50 arası tekler: 31, 33, 35, 37, 39, 41, 43, 45, 47, 49 (10 sayı). Asal olanlar: {31, 37, 41, 43, 47} (5 sayı) ⇒ Kalan: 5.',
+      isPastExamStyle: true
+    },
+    {
+      id: 'MSU-2023-2',
+      topic: '2023 MSÜ • Çokgenler & Açılar',
+      keywords: ['msü', 'çokgen', 'açı', 'geometri', 'tyt'],
+      questionText:
+        'Bir eşkenar üçgen, bir kare, bir düzgün beşgen ve bir düzgün altıgen bazı kenar ve köşeleri çakışacak biçimde birleştirildiğinde ortada kalan üçgensel boşluktaki dar açı x kaç derecedir?',
+      options: ['A) 18', 'B) 15', 'C) 12', 'D) 9', 'E) 6'],
+      correctOption: 'E) 6',
+      distractorTrap: 'Düzgün beşgen (108°) ve düzgün altıgen (120°) iç açılarını tam açıdan çıkarırken eşkenar üçgenin 60° açısını unutmak.',
+      solutionSteps: 'Ortak köşedeki tam açıdan: 360° - (90° + 108° + 120°) = 42°. İkizkenar tepe açısı 42° ⇒ taban açısı 69° ⇒ x = 69° - 60° - 3° = 6°.',
+      isPastExamStyle: true
+    },
+    {
+      id: 'MSU-2022-1',
+      topic: '2022 MSÜ • Olasılık & Güvenlik Şifresi',
+      keywords: ['msü', 'olasılık', 'şifre', 'sayma', 'tyt'],
+      questionText:
+        '2001 doğumlu Eray’ın rakamlardan oluşan 6 haneli bir şifre oluştururken doğduğu yılın rakamlarını yerlerini değiştirmeden ardışık dört hanede kullandığını bilen birinin bu şifreyi tek denemede bulabilme olasılığı kaçtır?',
+      options: ['A) 1/100', 'B) 1/300', 'C) 1/90', 'D) 1/1000', 'E) 3/1000'],
+      correctOption: 'B) 1/300',
+      distractorTrap: '2001 bloğunun 3 farklı konumunu (2001xx, x2001x, xx2001) çarparken kesişen tekrarlı durumları (200101 gibi) iki kez saymak.',
+      solutionSteps: '3 farklı konum × 100 durum = 300 durum; kesişim yoktur (2001’in son iki hanesi 01, ilk iki hanesi 20 olduğu için çakışmaz) ⇒ 1/300.',
+      isPastExamStyle: true
+    },
+    {
+      id: 'MSU-2021-1',
+      topic: '2021 MSÜ • Üslü Sayılar',
+      keywords: ['msü', 'üslü', 'kuvvet', 'tyt'],
+      questionText:
+        'Hakan, tahtaya yazılı olan 4²⁵, 8²⁰, 16¹⁵, 32¹² ve 64¹⁰ sayılarından birbirine eşit olan dört sayıyı belirledikten sonra tahtadan siliyor. Son durumda tahtada yazılı kalan sayı hangisidir?',
+      options: ['A) 4²⁵', 'B) 8²⁰', 'C) 16¹⁵', 'D) 32¹²', 'E) 64¹⁰'],
+      correctOption: 'A) 4²⁵',
+      distractorTrap: '4²⁵ = 2⁵⁰ değerini diğerlerinin 2⁶⁰ değeriyle aynı sanmak.',
+      solutionSteps: '8²⁰ = 16¹⁵ = 32¹² = 64¹⁰ = 2⁶⁰ iken 4²⁵ = 2⁵⁰ farklıdır.',
+      isPastExamStyle: true
+    },
+    {
+      id: 'MSU-2020-1',
+      topic: '2020 MSÜ • Ortalama Hız & Hareket',
+      keywords: ['msü', 'ortalama', 'hız', 'sürat', 'tyt'],
+      questionText:
+        'K ve L noktaları arasında doğrusal yol boyunca hareket eden bir hareketli, önce K’den L’ye 12 m/s ortalama süratle gitmiş, hiç beklemeden aynı yoldan 4 m/s ortalama süratle K’ye dönmüştür. Tüm hareket boyunca ortalama sürati kaç m/s’dir?',
+      options: ['A) 0', 'B) 3', 'C) 6', 'D) 8', 'E) 9'],
+      correctOption: 'C) 6',
+      distractorTrap: 'Aritmetik ortalama alıp (12 + 4)/2 = 8 m/s işaretlemek veya yer değiştirme sıfır diye 0 seçmek.',
+      solutionSteps: 'Yol x = 12 m alınırsa gidiş 1 sn, dönüş 3 sn sürer. Ortalama sürat = Toplam Yol / Toplam Zaman = 24 / 4 = 6 m/s.',
+      isPastExamStyle: true
     }
   ],
   '9. Sınıf (MEBİ 2026)': [
