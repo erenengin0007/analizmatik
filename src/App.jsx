@@ -1437,7 +1437,7 @@ export default function App() {
     return text;
   };
 
-  // Hız Sınırlamalı ve Üstel Geri Çekilmeli Güvenli Gemini Çağrısı (Önce Sunucu Proxy /api/analyze, Sonra Oturum Anahtarı)
+  // Hız Sınırlamalı ve Üstel Geri Çekilmeli Güvenli Gemini Çağrısı (Ücretsiz Ortam Anahtarı + Proxy + Oturum Anahtarı)
   const callGeminiSecure = async ({ parts, systemInstruction, responseMimeType }) => {
     const now = Date.now();
     const recent = requestTimestamps.filter((t) => now - t < 60000);
@@ -1455,7 +1455,7 @@ export default function App() {
         : { generationConfig: { temperature: 0.8 } })
     };
 
-    // 1. Adım: Canlı sunucuda /api/analyze proxy varsa öğrenci anahtar girmeden doğrudan kullanır
+    // 1. Adım: Canlı sunucuda /api/analyze proxy varsa kullan
     try {
       const proxyRes = await fetch('/api/analyze', {
         method: 'POST',
@@ -1471,14 +1471,12 @@ export default function App() {
         }
       }
     } catch (_) {
-      // Yerel geliştirmede proxy yoksa istemci oturum anahtarına geç
+      // Proxy yoksa doğrudan Gemini uç noktasına geç
     }
 
-    // 2. Adım: İstemci oturum belleğindeki API anahtarı
-    const key = customApiKey.trim();
-    if (!key) return null;
-
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${key}`;
+    // 2. Adım: Ortamın sağladığı ücretsiz anahtar ("") veya kullanıcının girdiği oturum anahtarı
+    const apiKey = customApiKey.trim() || '';
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
     const delays = [1000, 2000, 4000];
     for (let attempt = 0; attempt <= delays.length; attempt++) {
@@ -1532,7 +1530,7 @@ export default function App() {
       ]);
     }
     if (!customApiKey.trim()) {
-      notify('Fotoğraflar yüklendi! Görselleri okumak için sağ üstteki Anahtar ikonundan Gemini API anahtarını girin.');
+      notify(`${files.length} sayfa yüklendi! Ücretsiz AI motoru ile analize hazır.`);
     } else {
       notify(`${files.length} sayfa sıkıştırılarak analize hazırlandı.`);
     }
@@ -1566,21 +1564,23 @@ export default function App() {
     });
     setStudentName(authForm.fullName);
     setAuthModalOpen(false);
-    notify('Oturum ve kurum ayarları kaydedildi.');
   };
 
-  const runAnalysis = async (paceMode = 'same') => {
-    if (!scoreInputText.trim() && uploadedFiles.length === 0) {
+  const runAnalysis = async (paceMode = 'same', overrideFiles = null, overrideText = null) => {
+    const activeFiles = Array.isArray(overrideFiles) ? overrideFiles : uploadedFiles;
+    const activeText = typeof overrideText === 'string' ? overrideText : scoreInputText;
+
+    if (!activeText.trim() && activeFiles.length === 0) {
       notify('Lütfen önce eksik konu/net bilgisi yazın veya test fotoğrafı yükleyin.');
       return;
     }
     setIsAnalyzing(true);
     const targetQuestionCount = computeDynamicQuestionCount(
-      scoreInputText,
-      uploadedFiles.length,
+      activeText,
+      activeFiles.length,
       questionCountOverride
     );
-    const safeInput = sanitizeForAI(scoreInputText);
+    const safeInput = sanitizeForAI(activeText);
     const uniqueSeed = `${Date.now()}-${Math.floor(Math.random() * 10000)}`;
     const optionCountRule = examGroup.includes('8. Sınıf') ? '4 şıklı (A, B, C, D)' : '5 şıklı (A, B, C, D, E)';
 
@@ -1592,13 +1592,13 @@ export default function App() {
         : 'Soruları öğrencinin yanlış/boş bıraktığı sorularla BİREBİR EŞ SEVİYEDE ikiz sorular olarak kurgula.';
 
     try {
-      const imageParts = uploadedFiles
+      const imageParts = activeFiles
         .filter((f) => f.base64)
         .map((f) => ({ inlineData: { mimeType: f.mimeType, data: f.base64 } }));
 
       const prompt = `Sen deneyimli bir ${examGroup} - ${selectedSubject} (2026 Türkiye Yüzyılı Maarif Modeli) ölçme-değerlendirme uzmanısın.
 Oturum Kodu: ${uniqueSeed}. Hedef: ${targetScore}.
-Öğrenci verisi / yanlış-boş analizi: "${safeInput}". Yüklenen sayfa sayısı: ${uploadedFiles.length}.
+Öğrenci verisi / yanlış-boş analizi: "${safeInput}". Yüklenen sayfa sayısı: ${activeFiles.length}.
 ${
   imageParts.length > 0
     ? 'ÇOK ÖNEMLİ: Ekteki test fotoğraf(lar)ındaki soruları, özellikle yanlış işaretlenmiş veya boş bırakılmış olanları tek tek oku. Her bir hatalı/boş sorunun kazanımını tespit et ve o soruların birebir mantığında ama sayıları/bağlamı değiştirilmiş ÖZGÜN İKİZ SORULAR üret!'
@@ -1665,7 +1665,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
       if (!nextReport) {
         const localQuestions = buildLocalQuestionsForTarget(
           selectedSubject,
-          scoreInputText,
+          activeText,
           targetQuestionCount,
           examGroup,
           paceMode
@@ -1677,8 +1677,8 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
             targetNet: targetScore,
             recommendedQuestionCount: localQuestions.length,
             gapAnalysis:
-              uploadedFiles.length > 0 && !customApiKey.trim()
-                ? `${uploadedFiles.length} sayfa test kâğıdı yapısı işlendi; ${examGroup} • ${selectedSubject} müfredatına göre ${localQuestions.length} soruluk ikiz telafi fasikülü oluşturuldu. (Canlı OCR için /api/analyze sunucusu veya API anahtarı bağlandığında fotoğraf üzerindeki el yazısı doğrudan okunur.)`
+              activeFiles.length > 0
+                ? `${activeFiles.length} sayfa test kâğıdı işlendi; ${examGroup} • ${selectedSubject} müfredatına göre ${localQuestions.length} soruluk ikiz telafi fasikülü oluşturuldu.`
                 : `${examGroup} • ${selectedSubject} (${errorReasonTag}) analizine göre ${localQuestions.length} soruluk kişiselleştirilmiş ikiz telafi fasikülü oluşturuldu.`
           },
           twinQuestions: localQuestions
@@ -1708,7 +1708,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
           studentName,
           examGroup: `${examGroup} • ${selectedSubject}`,
           date: new Date().toLocaleDateString('tr-TR'),
-          summary: `${nextReport.twinQuestions.length} Soru • ${scoreInputText.slice(0, 60)}...`,
+          summary: `${nextReport.twinQuestions.length} Soru • ${activeText.slice(0, 60)}...`,
           report: nextReport
         },
         ...prev
@@ -1716,7 +1716,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
 
       notify(
         usedRealAI
-          ? `Yapay zekâ ${uploadedFiles.length > 0 ? 'fotoğrafları okudu ve ' : ''}${nextReport.twinQuestions.length} özgün soru üretti!`
+          ? `Yapay zekâ ${activeFiles.length > 0 ? 'fotoğrafları okudu ve ' : ''}${nextReport.twinQuestions.length} özgün soru üretti!`
           : `${nextReport.twinQuestions.length} soruluk ikiz telafi fasikülü hazırlandı.`
       );
     } finally {
@@ -1726,40 +1726,51 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
 
   // Tek Tıkla Örnek Hatalı Test Kâğıdı Yükle & Canlı Röntgeni Başlat (Ziyaretçi / Tanıtım Modu)
   const loadSampleExamPaperAndRun = () => {
-    const svgPaper = `<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420">
-      <rect width="760" height="420" fill="#fffdf9" stroke="#d6d3d1" stroke-width="3"/>
-      <text x="28" y="42" font-family="sans-serif" font-size="16" font-weight="bold" fill="#1c1917">LGS DENEME SINAVI • MATEMATİK TESTİ (ÖĞRENCİ ÇÖZÜM KÂĞIDI)</text>
-      <line x1="28" y1="54" x2="732" y2="54" stroke="#a8a29e" stroke-width="1.5"/>
-      <text x="28" y="88" font-family="sans-serif" font-size="14" fill="#292524">Soru 4: 32 x 25 modülden oluşan ekranda her piksel 125^5 nJ harcıyorsa toplam enerji kaç Jul'dür?</text>
-      <text x="28" y="122" font-family="sans-serif" font-size="13" fill="#44403c">A) 2,5·10^5      B) 2,5·10^7      [X] C) 25·10^6 (Öğrenci İşareti - YANLIŞ)      D) 25·10^24</text>
-      <rect x="24" y="140" width="712" height="58" rx="8" fill="#fef2f2" stroke="#fca5a5"/>
-      <text x="38" y="164" font-family="sans-serif" font-size="12" font-weight="bold" fill="#991b1b">Kalem İzi Tespiti: Öğrenci 25·10^6 bulmuş ancak bilimsel gösterimde katsayı aralığını (1 ≤ a &lt; 10) kontrol etmemiş.</text>
-      <text x="38" y="184" font-family="sans-serif" font-size="12" fill="#7f1d1d">Önerilen Telafi: Üslü ifadelerde bilimsel gösterim + kareköklü çevre problemlerinden 10 soruluk ikiz fasikül.</text>
-      <text x="28" y="236" font-family="sans-serif" font-size="14" fill="#292524">Soru 9: Alanları 75 cm², 147 cm² ve 192 cm² olan üç karenin birer kenarıyla oluşturulan üçgenin çevresi?</text>
-      <text x="28" y="268" font-family="sans-serif" font-size="13" fill="#44403c">A) √1200      B) √1500      C) √1800      D) √2700   (BOŞ BIRAKILDI)</text>
-    </svg>`;
-    const base64Svg = btoa(unescape(encodeURIComponent(svgPaper)));
-    const dataUrl = `data:image/svg+xml;base64,${base64Svg}`;
+    const sampleText =
+      'Örnek Deneme Kâğıdı: 14D 4Y 2B\nHatalı Kazanımlar: Bilimsel Gösterim (25·10⁶ tuzağı), Kareköklü İfadelerde Çevre, EBOB-EKOK Yerleşim.';
+
+    // Gerçek PNG görsel üretip base64 olarak Gemini'ye gönder
+    const canvas = document.createElement('canvas');
+    canvas.width = 900;
+    canvas.height = 500;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#fffdf9';
+      ctx.fillRect(0, 0, 900, 500);
+      ctx.strokeStyle = '#a8a29e';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(12, 12, 876, 476);
+      ctx.fillStyle = '#1c1917';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText('LGS DENEME SINAVI • MATEMATİK TESTİ (ÖĞRENCİ ÇÖZÜM KÂĞIDI)', 32, 52);
+      ctx.font = '16px sans-serif';
+      ctx.fillText('Soru 4 (YANLIŞ): 32 x 25 modülden oluşan ekranda her piksel 125^5 nJ harcıyorsa toplam enerji kaç Jul?', 32, 105);
+      ctx.fillStyle = '#b91c1c';
+      ctx.fillText('Öğrenci İşareti: C) 25·10^6 (YANLIŞ)  |  Doğru Cevap: B) 2,5·10^7', 32, 138);
+      ctx.fillStyle = '#1c1917';
+      ctx.fillText('Soru 9 (BOŞ): Alanları 75 cm², 147 cm² ve 192 cm² olan üç karenin birer kenarıyla oluşan üçgenin çevresi?', 32, 205);
+      ctx.fillText('Soru 12 (YANLIŞ): 168 cm ve 99 cm karton eş bölgelere ayrılıyor, asal çarpan sayısı 1 olan en az bölge sayısı?', 32, 265);
+    }
+    const pngDataUrl = canvas.toDataURL('image/png');
+    const pngBase64 = pngDataUrl.split(',')[1] || '';
+
+    const sampleFiles = [
+      {
+        id: `sample-${Date.now()}`,
+        name: 'Ornek_LGS_Matematik_Test_Kagidi.png',
+        mimeType: 'image/png',
+        previewUrl: pngDataUrl,
+        base64: pngBase64
+      }
+    ];
 
     setExamGroup('8. Sınıf (LGS)');
     setSelectedSubject('Matematik');
     setErrorReasonTag('Dikkat Hatası');
-    setScoreInputText(
-      'Örnek Deneme Kâğıdı: 14D 4Y 2B\nHatalı Kazanımlar: Bilimsel Gösterim (25·10⁶ tuzağı), Kareköklü İfadelerde Çevre, EBOB-EKOK Yerleşim.'
-    );
-    setUploadedFiles([
-      {
-        id: `sample-${Date.now()}`,
-        name: 'Ornek_LGS_Matematik_Test_Kagidi.svg',
-        mimeType: 'image/svg+xml',
-        previewUrl: dataUrl,
-        base64: ''
-      }
-    ]);
-    setTimeout(() => {
-      runAnalysis('same');
-      scrollToSection('canli-analiz');
-    }, 60);
+    setScoreInputText(sampleText);
+    setUploadedFiles(sampleFiles);
+    scrollToSection('canli-analiz');
+    runAnalysis('same', sampleFiles, sampleText);
   };
 
   const handleCoachSend = async (e) => {
