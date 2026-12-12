@@ -804,7 +804,7 @@ function buildParametricVariant(base, index, isFiveOptionGrade) {
   } else if (index > 0 && base.id === 'MAT-11-3') {
     const mLow = 4.2;
     const mHigh = 7.2;
-    qText = `Richter ölçeğine göre bir depremin büyüklüğü M = log(I / I₀) bağıntısı ile modellenmektedir. Büyüklüğü 7,2 olan bir depremin sismik dalga şiddeti, büyüklüğü 4,2 olan bir depremin sismik dalga şiddetinin kaç katıdır?`;
+    qText = `Richter ölçeğine göre bir depremin büyüklüğü M = log(I / I₀) bağıntısı ile modellenmektedir. Büyüklüğü ${mHigh.toString().replace('.', ',')} olan bir depremin sismik dalga şiddeti, büyüklüğü ${mLow.toString().replace('.', ',')} olan bir depremin sismik dalga şiddetinin kaç katıdır?`;
     opts = ['A) 1000', 'B) 30', 'C) 3', 'D) 100'];
     correct = opts[0];
   } else if (index > 0 && base.id === 'MAT-12-4') {
@@ -814,6 +814,10 @@ function buildParametricVariant(base, index, isFiveOptionGrade) {
     qText = `Gerçel sayılar kümesi üzerinde tanımlı f(x) = (x² - ${sq}) / (x - ${a}) (x ≠ ${a}) fonksiyonunun x = ${a} noktasında sürekli olabilmesi için f(${a}) değeri kaç olarak tanımlanmalıdır?`;
     opts = [`A) ${limVal}`, `B) ${a}`, 'C) 0', `D) ${sq}`];
     correct = opts[0];
+  } else if (index > 0 && base.id === 'FIZ-9-3') {
+    const speeds = ['v₁ ve v₂', '2 m/s ve 6 m/s', '3 m/s ve 9 m/s'];
+    const pair = speeds[index % speeds.length];
+    qText = `Yatay konumda bulunan ve kesit alanı daralan bir borudan sıkıştırılamayan ideal bir sıvı akmaktadır. Geniş ve dar kesitlerdeki akış süratleri (${pair}) olduğuna göre dar kesitteki akışkanın boru çeperine uyguladığı statik basınç için aşağıdakilerden hangisi doğrudur?`;
   }
 
   // 9-12. sınıflar için 5. şık (E) adaptörü
@@ -1056,6 +1060,26 @@ export default function App() {
   const [userAnswers, setUserAnswers] = useState({});
   const [isGraded, setIsGraded] = useState(false);
   const [openHints, setOpenHints] = useState({});
+  const [scratchNotes, setScratchNotes] = useState({});
+  const [copiedReportNotice, setCopiedReportNotice] = useState(false);
+
+  // 3 Günlük Ücretsiz Deneme Takibi
+  const [trialRemainingText] = useState(() => {
+    try {
+      let start = parseInt(localStorage.getItem('am_trial_start') || '0', 10);
+      if (!start) {
+        start = Date.now();
+        localStorage.setItem('am_trial_start', String(start));
+      }
+      const totalMs = 3 * 24 * 60 * 60 * 1000;
+      const leftMs = Math.max(0, start + totalMs - Date.now());
+      const days = Math.floor(leftMs / (24 * 60 * 60 * 1000));
+      const hours = Math.floor((leftMs % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
+      return leftMs > 0 ? `Deneme: ${days}g ${hours}s` : 'Deneme Süresi Doldu';
+    } catch (_) {
+      return '3 Gün Ücretsiz Deneme';
+    }
+  });
 
   // 1-5-15-30 Gün Aralıklı Tekrar Kuyruğu (localStorage kalıcı)
   const [spacedQueue, setSpacedQueue] = useState(() => {
@@ -1134,16 +1158,20 @@ export default function App() {
       .catch(() => {});
   }, []);
 
-  useEffect(() => {
-    const initialPool = HIDDEN_QUESTION_BANK['Matematik'] || [];
-    setGeneratedQuestions(expandQuestionsToTarget(initialPool, 10, '-INIT', true));
-  }, []);
-
-  // Klavye kısayolları (A-E şık seçimi)
+  // Klavye kısayolları (A-E şık seçimi & Sağ/Sol ok tuşları ile soru geçişi)
   useEffect(() => {
     const onKeyDown = (e) => {
-      if (activeTab !== 'worksheet' || isGraded) return;
+      if (activeTab !== 'worksheet') return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (e.key === 'ArrowRight') {
+        setFocusedQuestionIdx((prev) => Math.min(generatedQuestions.length - 1, prev + 1));
+        return;
+      }
+      if (e.key === 'ArrowLeft') {
+        setFocusedQuestionIdx((prev) => Math.max(0, prev - 1));
+        return;
+      }
+      if (isGraded) return;
       const key = e.key.toUpperCase();
       if (optionLetters.includes(key) && generatedQuestions[focusedQuestionIdx]) {
         handleSelectOption(generatedQuestions[focusedQuestionIdx].id, key);
@@ -1249,7 +1277,8 @@ SADECE aşağıdaki şemaya uygun geçerli JSON döndür:
 
       if (raw) {
         try {
-          const match = raw.match(/\{[\s\S]*\}/);
+          const cleanedRaw = raw.replace(/```json|```/gi, '').trim();
+          const match = cleanedRaw.match(/\{[\s\S]*\}/);
           if (match) {
             const parsed = JSON.parse(match[0]);
             const penalty = examGroup.includes('YKS') ? 0.25 : 0.33;
@@ -1392,7 +1421,8 @@ SADECE geçerli JSON dizisi döndür:
 
     if (raw) {
       try {
-        const match = raw.match(/\[[\s\S]*\]/);
+        const cleanedRaw = raw.replace(/```json|```/gi, '').trim();
+        const match = cleanedRaw.match(/\[[\s\S]*\]/);
         if (match) {
           const parsedList = JSON.parse(match[0]);
           if (Array.isArray(parsedList) && parsedList.length > 0) {
@@ -1430,10 +1460,17 @@ SADECE geçerli JSON dizisi döndür:
     ];
 
     const expanded = expandQuestionsToTarget(prioritized, dynamicCount, '-GEN', isFiveOptionGrade);
+    const diffPrefix =
+      difficulty === 'isinma'
+        ? '[Temel Kavrama] '
+        : difficulty === 'zorlayici'
+        ? '[İleri Düzey Muhakeme] '
+        : '';
 
     setGeneratedQuestions(
       expanded.map((q) => ({
         ...q,
+        questionText: `${diffPrefix}${q.questionText}`,
         cognitiveLevel: `${selectedDiff?.label} • ${selectedQual?.label}`
       }))
     );
@@ -1561,6 +1598,10 @@ SADECE geçerli JSON dizisi döndür:
     setCoachStudents((prev) => prev.filter((s) => s.id !== id));
   };
 
+  const handleUpdateCoachStudentNet = (id, newNetVal) => {
+    setCoachStudents((prev) => prev.map((s) => (s.id === id ? { ...s, net: newNetVal } : s)));
+  };
+
   // Yanlış yapılan sorulardan anında yeni telafi ikiz testi üret
   const generateRetestFromWrongQuestions = () => {
     const wrongTopics = generatedQuestions
@@ -1656,6 +1697,7 @@ SADECE geçerli JSON dizisi döndür:
             padding: 0 !important;
           }
           .no-print { display: none !important; }
+          .print-break-avoid { break-inside: avoid; page-break-inside: avoid; }
         }
       `}</style>
 
@@ -1689,6 +1731,10 @@ SADECE geçerli JSON dizisi döndür:
           </nav>
 
           <div className="flex items-center gap-2">
+            <span className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-100 border border-stone-200 text-stone-700 text-[11px] font-semibold">
+              <Clock className="w-3 h-3 text-emerald-700" />
+              <span>{trialRemainingText}</span>
+            </span>
             <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>{engineBadge}</span>
@@ -2127,14 +2173,20 @@ SADECE geçerli JSON dizisi döndür:
               <div className="space-y-2 pt-1">
                 <button
                   onClick={() => generateCustomTest(false)}
-                  className="w-full py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs flex items-center justify-center gap-2 transition shadow-xs"
+                  disabled={isAnalyzing}
+                  className="w-full py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white font-semibold text-xs flex items-center justify-center gap-2 transition shadow-xs"
                 >
                   <Sparkles className="w-4 h-4" />
-                  <span>İkiz Test Föyü Oluştur (~{estimatedQuestionCount} Soru)</span>
+                  <span>
+                    {isAnalyzing
+                      ? 'Föy Hazırlanıyor...'
+                      : `İkiz Test Föyü Oluştur (~${estimatedQuestionCount} Soru)`}
+                  </span>
                 </button>
                 <button
                   onClick={() => generateCustomTest(true)}
-                  className="w-full py-2.5 px-4 rounded-xl bg-emerald-50 border border-emerald-200 hover:border-emerald-600 text-emerald-900 font-semibold text-xs flex items-center justify-center gap-1.5 transition"
+                  disabled={isAnalyzing}
+                  className="w-full py-2.5 px-4 rounded-xl bg-emerald-50 border border-emerald-200 hover:border-emerald-600 disabled:opacity-60 text-emerald-900 font-semibold text-xs flex items-center justify-center gap-1.5 transition"
                 >
                   <Award className="w-3.5 h-3.5 text-emerald-700" />
                   <span>Çıkmış Soru Testi Üret (~{estimatedQuestionCount} Soru)</span>
@@ -2309,7 +2361,10 @@ SADECE geçerli JSON dizisi döndür:
           {/* Süre Doldu Uyarısı */}
           {!isUntimedMode && timerSecondsLeft === 0 && !isGraded && activeTab === 'worksheet' && (
             <div className="bg-rose-50 border border-rose-300 text-rose-900 px-4 py-3 rounded-xl text-xs flex items-center justify-between gap-2 no-print">
-              <span className="font-semibold">⏰ Sınav süreniz doldu! Cevaplarınızı değerlendirip netinizi görebilirsiniz.</span>
+              <span className="font-semibold flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>Sınav süreniz doldu! Cevaplarınızı değerlendirip netinizi görebilirsiniz.</span>
+              </span>
               <button
                 onClick={handleGradeTest}
                 className="px-3 py-1.5 rounded-lg bg-rose-700 text-white font-semibold shrink-0"
@@ -2430,7 +2485,7 @@ SADECE geçerli JSON dizisi döndür:
                       key={q.id}
                       id={`q-card-${q.id}`}
                       onClick={() => setFocusedQuestionIdx(idx)}
-                      className={`p-4 rounded-xl border space-y-3 transition ${
+                      className={`p-4 rounded-xl border space-y-3 transition print-break-avoid ${
                         focusedQuestionIdx === idx
                           ? 'border-emerald-600 bg-[#FAF9F6]'
                           : 'border-stone-200 bg-[#FAF9F6]'
@@ -2493,6 +2548,21 @@ SADECE geçerli JSON dizisi döndür:
                         })}
                       </div>
 
+                      {errorReason === 'islem' && (
+                        <div className="pt-1 no-print">
+                          <input
+                            type="text"
+                            value={scratchNotes[q.id] || ''}
+                            onChange={(e) =>
+                              setScratchNotes((prev) => ({ ...prev, [q.id]: e.target.value }))
+                            }
+                            onClick={(e) => e.stopPropagation()}
+                            placeholder="Ara işlem / karalama notun (İşlem hatasını önlemek için adımını yaz)..."
+                            className="w-full rounded-lg border border-dashed border-stone-300 bg-white px-2.5 py-1.5 text-[11px] text-stone-700 outline-none focus:border-emerald-700"
+                          />
+                        </div>
+                      )}
+
                       {(isGraded || showPrintAnswerKey) && (
                         <div className="pt-2 border-t border-stone-200 text-[11px] text-stone-700 space-y-1">
                           <div>
@@ -2534,6 +2604,12 @@ SADECE geçerli JSON dizisi döndür:
                       </strong>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        onClick={() => setCurrentNet(parseFloat(scoreStats.net) || currentNet)}
+                        className="px-3 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 text-white font-semibold"
+                      >
+                        Bu Neti Mevcut Netime İşle
+                      </button>
                       {scoreStats.wrong + scoreStats.blank > 0 && (
                         <button
                           onClick={generateRetestFromWrongQuestions}
@@ -2569,7 +2645,7 @@ SADECE geçerli JSON dizisi döndür:
                     Yanlış ve boş sorular unutma eğrisine göre otomatik tekrar sırasına alınır.
                   </p>
                 </div>
-                <div className="flex items-center gap-1.5 text-xs">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
                   <button
                     onClick={() => setSpacedFilter('all')}
                     className={`px-2.5 py-1 rounded-lg font-semibold ${
@@ -2586,6 +2662,16 @@ SADECE geçerli JSON dizisi döndür:
                   >
                     Bugün Çözülecekler
                   </button>
+                  {spacedQueue.some((i) => i.dayStep === 'Tamamlandı') && (
+                    <button
+                      onClick={() =>
+                        setSpacedQueue((prev) => prev.filter((i) => i.dayStep !== 'Tamamlandı'))
+                      }
+                      className="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-rose-50 text-stone-600 hover:text-rose-700 font-semibold"
+                    >
+                      Tamamlananları Temizle
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -2637,6 +2723,17 @@ SADECE geçerli JSON dizisi döndür:
                   Takıldığın adımı yaz; cevabı doğrudan söylemeden ipucuyla yönlendirelim.
                 </p>
               </div>
+
+              {generatedQuestions[focusedQuestionIdx] && (
+                <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs space-y-1">
+                  <div className="font-bold text-emerald-900">
+                    Aktif Soru #{focusedQuestionIdx + 1} • {generatedQuestions[focusedQuestionIdx].topic}
+                  </div>
+                  <p className="text-stone-700 line-clamp-2">
+                    {generatedQuestions[focusedQuestionIdx].questionText}
+                  </p>
+                </div>
+              )}
 
               <div className="flex flex-wrap gap-1.5 text-[11px]">
                 <button
@@ -2767,7 +2864,14 @@ SADECE geçerli JSON dizisi döndür:
                       <td className="py-2.5 font-bold text-stone-900">{st.name}</td>
                       <td className="py-2.5 text-stone-600">{st.grade}</td>
                       <td className="py-2.5 text-stone-700">{st.weakTopic}</td>
-                      <td className="py-2.5 font-semibold text-emerald-700">{st.net}</td>
+                      <td className="py-2.5">
+                        <input
+                          type="text"
+                          value={st.net}
+                          onChange={(e) => handleUpdateCoachStudentNet(st.id, e.target.value)}
+                          className="w-28 px-2 py-0.5 rounded border border-stone-200 font-semibold text-emerald-700 bg-stone-50 text-xs"
+                        />
+                      </td>
                       <td className="py-2.5 text-right space-x-1.5">
                         <button
                           onClick={() => {
@@ -3007,25 +3111,47 @@ SADECE geçerli JSON dizisi döndür:
         <span>Hocaya Sor</span>
       </a>
 
-      {/* MODAL 1: BİZ NE İŞ YAPIYORUZ? */}
+      {/* MODAL 1: SİSTEM NASIL ÇALIŞIR & BİZ NE İŞ YAPIYORUZ? */}
       {showAboutModal && (
         <div className="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-base text-stone-900">Biz Ne İş Yapıyoruz?</h3>
+              <h3 className="font-bold text-base text-stone-900">AnalizMatik Nasıl Çalışır?</h3>
               <button onClick={() => setShowAboutModal(false)} className="text-stone-400 hover:text-stone-700">
                 <XCircle className="w-5 h-5" />
               </button>
             </div>
-            <p className="text-xs text-stone-600 leading-relaxed">
-              AnalizMatik, öğrencilerin çözdüğü test kağıtlarındaki doğru-yanlışları, boş soruları ve el yazısı işlem adımlarını birleştirir. Çözdüğü testle aynı tarzda A4 ikiz soru föyü ve 1–5–15–30 gün aralıklı tekrar programı oluşturur.
-            </p>
-            <button
-              onClick={() => setShowAboutModal(false)}
-              className="w-full py-2.5 rounded-xl bg-stone-900 text-white font-semibold text-xs"
-            >
-              Kapat
-            </button>
+            <div className="space-y-2.5 text-xs text-stone-600 leading-relaxed">
+              <p>
+                <strong>1. Çözülmüş Test Röntgeni:</strong> Öğrenci çözdüğü 1–5 sayfa testin fotoğrafını yükler; sistem işaretli şıkları, boşları ve el yazısı işlem adımlarını analiz eder.
+              </p>
+              <p>
+                <strong>2. Aynı Tarzda ~10 Soruluk İkiz Föy:</strong> Eksik kazanımlara özel A4 çift sütunlu PDF ikiz soru föyü üretilir; öğrenci isterse aynı soru tarzını kolaylaştırabilir veya zorlaştırabilir.
+              </p>
+              <p>
+                <strong>3. 1–5–15–30 Gün Aralıklı Tekrar & Veli Karnesi:</strong> Yanlış yapılan konular otomatik tekrar takvimine eklenir ve haftalık gelişim özeti tek tıkla veliye iletilir.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button
+                onClick={shareParentReportWhatsApp}
+                className="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs flex items-center justify-center gap-2"
+              >
+                <Share2 className="w-4 h-4" />
+                <span>WhatsApp ile Gönder</span>
+              </button>
+              <button
+                onClick={() => {
+                  const summaryText = `${userName} (${examGroup} - ${selectedSubject}) | Mevcut: ${currentNet} → Hedef: ${targetNet} | Odak Konular: ${mistakeInput}`;
+                  if (navigator.clipboard) navigator.clipboard.writeText(summaryText);
+                  setCopiedReportNotice(true);
+                  setTimeout(() => setCopiedReportNotice(false), 2000);
+                }}
+                className="w-full py-3 rounded-xl border border-stone-300 hover:border-stone-900 text-stone-800 font-semibold text-xs"
+              >
+                {copiedReportNotice ? '✓ Panoya Kopyalandı' : 'Metni Panoya Kopyala'}
+              </button>
+            </div>
           </div>
         </div>
       )}
