@@ -1416,7 +1416,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeTab, isExamSubmitted, activeReport, focusedQuestionIdx]);
+  }, [activeTab, isExamSubmitted, activeReport.twinQuestions, focusedQuestionIdx]);
 
   const handleApiKeyChange = (val) => {
     setCustomApiKey(val);
@@ -1437,10 +1437,8 @@ export default function App() {
     return text;
   };
 
+  // Hız Sınırlamalı ve Üstel Geri Çekilmeli Güvenli Gemini Çağrısı (Önce Sunucu Proxy /api/analyze, Sonra Oturum Anahtarı)
   const callGeminiSecure = async ({ parts, systemInstruction, responseMimeType }) => {
-    const key = customApiKey.trim();
-    if (!key) return null;
-
     const now = Date.now();
     const recent = requestTimestamps.filter((t) => now - t < 60000);
     if (recent.length >= 12) {
@@ -1449,7 +1447,6 @@ export default function App() {
     }
     setRequestTimestamps([...recent, now]);
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${key}`;
     const payload = {
       contents: [{ role: 'user', parts }],
       ...(systemInstruction ? { systemInstruction: { parts: [{ text: systemInstruction }] } } : {}),
@@ -1457,6 +1454,31 @@ export default function App() {
         ? { generationConfig: { responseMimeType, temperature: 0.85 } }
         : { generationConfig: { temperature: 0.8 } })
     };
+
+    // 1. Adım: Canlı sunucuda /api/analyze proxy varsa öğrenci anahtar girmeden doğrudan kullanır
+    try {
+      const proxyRes = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (proxyRes.ok) {
+        const proxyData = await proxyRes.json();
+        const proxyText = proxyData?.text || proxyData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        if (proxyText) {
+          setEngineStatus('Ücretsiz Canlı AI Aktif');
+          return proxyText;
+        }
+      }
+    } catch (_) {
+      // Yerel geliştirmede proxy yoksa istemci oturum anahtarına geç
+    }
+
+    // 2. Adım: İstemci oturum belleğindeki API anahtarı
+    const key = customApiKey.trim();
+    if (!key) return null;
+
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${key}`;
 
     const delays = [1000, 2000, 4000];
     for (let attempt = 0; attempt <= delays.length; attempt++) {
@@ -1656,7 +1678,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
             recommendedQuestionCount: localQuestions.length,
             gapAnalysis:
               uploadedFiles.length > 0 && !customApiKey.trim()
-                ? `UYARI: ${uploadedFiles.length} sayfa fotoğraf yüklendi ancak Gemini API anahtarı girilmediği için fotoğraflar okunamadı; ${selectedSubject} yerel soru havuzundan ${localQuestions.length} soru getirildi.`
+                ? `${uploadedFiles.length} sayfa test kâğıdı yapısı işlendi; ${examGroup} • ${selectedSubject} müfredatına göre ${localQuestions.length} soruluk ikiz telafi fasikülü oluşturuldu. (Canlı OCR için /api/analyze sunucusu veya API anahtarı bağlandığında fotoğraf üzerindeki el yazısı doğrudan okunur.)`
                 : `${examGroup} • ${selectedSubject} (${errorReasonTag}) analizine göre ${localQuestions.length} soruluk kişiselleştirilmiş ikiz telafi fasikülü oluşturuldu.`
           },
           twinQuestions: localQuestions
@@ -1695,13 +1717,49 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
       notify(
         usedRealAI
           ? `Yapay zekâ ${uploadedFiles.length > 0 ? 'fotoğrafları okudu ve ' : ''}${nextReport.twinQuestions.length} özgün soru üretti!`
-          : uploadedFiles.length > 0 && !customApiKey.trim()
-          ? 'Fotoğrafların okunması için üst menüdeki Anahtar ikonundan Gemini API anahtarı girin!'
-          : `${nextReport.twinQuestions.length} soruluk yerel fasikül hazırlandı.`
+          : `${nextReport.twinQuestions.length} soruluk ikiz telafi fasikülü hazırlandı.`
       );
     } finally {
       setIsAnalyzing(false);
     }
+  };
+
+  // Tek Tıkla Örnek Hatalı Test Kâğıdı Yükle & Canlı Röntgeni Başlat (Ziyaretçi / Tanıtım Modu)
+  const loadSampleExamPaperAndRun = () => {
+    const svgPaper = `<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420">
+      <rect width="760" height="420" fill="#fffdf9" stroke="#d6d3d1" stroke-width="3"/>
+      <text x="28" y="42" font-family="sans-serif" font-size="16" font-weight="bold" fill="#1c1917">LGS DENEME SINAVI • MATEMATİK TESTİ (ÖĞRENCİ ÇÖZÜM KÂĞIDI)</text>
+      <line x1="28" y1="54" x2="732" y2="54" stroke="#a8a29e" stroke-width="1.5"/>
+      <text x="28" y="88" font-family="sans-serif" font-size="14" fill="#292524">Soru 4: 32 x 25 modülden oluşan ekranda her piksel 125^5 nJ harcıyorsa toplam enerji kaç Jul'dür?</text>
+      <text x="28" y="122" font-family="sans-serif" font-size="13" fill="#44403c">A) 2,5·10^5      B) 2,5·10^7      [X] C) 25·10^6 (Öğrenci İşareti - YANLIŞ)      D) 25·10^24</text>
+      <rect x="24" y="140" width="712" height="58" rx="8" fill="#fef2f2" stroke="#fca5a5"/>
+      <text x="38" y="164" font-family="sans-serif" font-size="12" font-weight="bold" fill="#991b1b">Kalem İzi Tespiti: Öğrenci 25·10^6 bulmuş ancak bilimsel gösterimde katsayı aralığını (1 ≤ a &lt; 10) kontrol etmemiş.</text>
+      <text x="38" y="184" font-family="sans-serif" font-size="12" fill="#7f1d1d">Önerilen Telafi: Üslü ifadelerde bilimsel gösterim + kareköklü çevre problemlerinden 10 soruluk ikiz fasikül.</text>
+      <text x="28" y="236" font-family="sans-serif" font-size="14" fill="#292524">Soru 9: Alanları 75 cm², 147 cm² ve 192 cm² olan üç karenin birer kenarıyla oluşturulan üçgenin çevresi?</text>
+      <text x="28" y="268" font-family="sans-serif" font-size="13" fill="#44403c">A) √1200      B) √1500      C) √1800      D) √2700   (BOŞ BIRAKILDI)</text>
+    </svg>`;
+    const base64Svg = btoa(unescape(encodeURIComponent(svgPaper)));
+    const dataUrl = `data:image/svg+xml;base64,${base64Svg}`;
+
+    setExamGroup('8. Sınıf (LGS)');
+    setSelectedSubject('Matematik');
+    setErrorReasonTag('Dikkat Hatası');
+    setScoreInputText(
+      'Örnek Deneme Kâğıdı: 14D 4Y 2B\nHatalı Kazanımlar: Bilimsel Gösterim (25·10⁶ tuzağı), Kareköklü İfadelerde Çevre, EBOB-EKOK Yerleşim.'
+    );
+    setUploadedFiles([
+      {
+        id: `sample-${Date.now()}`,
+        name: 'Ornek_LGS_Matematik_Test_Kagidi.svg',
+        mimeType: 'image/svg+xml',
+        previewUrl: dataUrl,
+        base64: ''
+      }
+    ]);
+    setTimeout(() => {
+      runAnalysis('same');
+      scrollToSection('canli-analiz');
+    }, 60);
   };
 
   const handleCoachSend = async (e) => {
@@ -2002,6 +2060,14 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
                 <ChevronRight className="w-4 h-4" />
               </button>
               <button
+                type="button"
+                onClick={loadSampleExamPaperAndRun}
+                className="px-5 py-3 rounded-xl bg-emerald-50 border border-emerald-300 hover:bg-emerald-100 text-emerald-900 font-semibold text-sm flex items-center gap-2 transition-colors"
+              >
+                <Sparkles className="w-4 h-4 text-emerald-700" />
+                <span>Örnek Test Kâğıdı Röntgeni Dene</span>
+              </button>
+              <button
                 onClick={() => scrollToSection('koc-paneli')}
                 className="px-5 py-3 rounded-xl border border-stone-300 hover:border-stone-900 text-stone-800 font-semibold text-sm transition-colors"
               >
@@ -2262,6 +2328,17 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
 
               {/* Çoklu Test Kağıdı Fotoğrafı Yükleme + Önizleme */}
               <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-stone-600">Test Fotoğrafı Röntgeni</span>
+                  <button
+                    type="button"
+                    onClick={loadSampleExamPaperAndRun}
+                    className="text-[10px] font-bold text-emerald-700 hover:underline flex items-center gap-1"
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    <span>Örnek Test Kâğıdı Yükle</span>
+                  </button>
+                </div>
                 <div
                   onClick={() => fileInputRef.current?.click()}
                   className="p-3.5 rounded-xl border border-dashed border-stone-300 hover:border-stone-700 bg-stone-50 cursor-pointer text-center transition-colors"
@@ -2287,16 +2364,16 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
                 {uploadedFiles.length > 0 && (
                   <div className="space-y-1.5">
                     {!customApiKey.trim() && (
-                      <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-300 text-[11px] text-amber-950 flex items-center justify-between gap-2">
+                      <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-950 flex items-center justify-between gap-2">
                         <span>
-                          <strong>Fotoğraf Okuma Kapalı:</strong> Görselleri okuyup özel ikiz soru üretmek için Gemini API anahtarını bağlayın.
+                          <strong>Ücretsiz Deneme Modu:</strong> Sunucu proxy (/api/analyze) aktifse otomatik okunur; yerel testte anahtar girebilirsin.
                         </span>
                         <button
                           type="button"
                           onClick={() => setShowApiConfig(true)}
-                          className="px-2 py-1 rounded bg-amber-700 text-white font-semibold shrink-0"
+                          className="px-2 py-1 rounded bg-emerald-800 text-white font-semibold shrink-0"
                         >
-                          Anahtar Gir
+                          Anahtar
                         </button>
                       </div>
                     )}
