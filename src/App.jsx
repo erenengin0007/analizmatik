@@ -964,6 +964,52 @@ function computeDynamicQuestionCount(rawText, uploadedCount, manualOverride = 'a
   return Math.max(6, Math.min(14, count));
 }
 
+function compressImageFile(file, maxWidth = 1280, quality = 0.78) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      if (!file.type?.startsWith('image/')) {
+        const base64 = result.includes(',') ? result.split(',')[1] : '';
+        resolve({ previewUrl: '', base64, mimeType: file.type || 'application/pdf' });
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
+          resolve({
+            previewUrl: compressedDataUrl,
+            base64: compressedDataUrl.split(',')[1] || '',
+            mimeType: 'image/jpeg'
+          });
+        } else {
+          resolve({
+            previewUrl: result,
+            base64: result.split(',')[1] || '',
+            mimeType: file.type || 'image/jpeg'
+          });
+        }
+      };
+      img.onerror = () => {
+        resolve({
+          previewUrl: result,
+          base64: result.split(',')[1] || '',
+          mimeType: file.type || 'image/jpeg'
+        });
+      };
+      img.src = result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 function buildLocalQuestionsForTarget(subject, rawText, targetCount, grade = '8. Sınıf (LGS)', paceMode = 'same') {
   const pool = SUBJECT_QUESTION_POOL[subject] || SUBJECT_QUESTION_POOL.Matematik;
   const queryLower = String(rawText || '').toLowerCase();
@@ -1444,30 +1490,30 @@ export default function App() {
     return null;
   };
 
-  const handleMultiFileUpload = (e) => {
+  const handleMultiFileUpload = async (e) => {
     const rawFiles = Array.from(e.target.files || []);
     if (uploadedFiles.length + rawFiles.length > 5) {
       notify('En fazla 5 sayfa test fotoğrafı/PDF yükleyebilirsiniz.');
     }
     const files = rawFiles.slice(0, Math.max(0, 5 - uploadedFiles.length));
-    files.forEach((file) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const result = String(reader.result || '');
-        const base64 = result.includes(',') ? result.split(',')[1] : '';
-        setUploadedFiles((prev) => [
-          ...prev.slice(0, 4),
-          {
-            id: `${Date.now()}-${Math.random()}`,
-            name: file.name,
-            mimeType: file.type || 'image/jpeg',
-            previewUrl: file.type?.startsWith('image/') ? result : '',
-            base64
-          }
-        ]);
-      };
-      reader.readAsDataURL(file);
-    });
+    for (const file of files) {
+      const processed = await compressImageFile(file);
+      setUploadedFiles((prev) => [
+        ...prev.slice(0, 4),
+        {
+          id: `${Date.now()}-${Math.random()}`,
+          name: file.name,
+          mimeType: processed.mimeType,
+          previewUrl: processed.previewUrl,
+          base64: processed.base64
+        }
+      ]);
+    }
+    if (!customApiKey.trim()) {
+      notify('Fotoğraflar yüklendi! Görselleri okumak için sağ üstteki Anahtar ikonundan Gemini API anahtarını girin.');
+    } else {
+      notify(`${files.length} sayfa sıkıştırılarak analize hazırlandı.`);
+    }
   };
 
   const toggleCurriculumTopic = (topic) => {
@@ -1531,6 +1577,11 @@ export default function App() {
       const prompt = `Sen deneyimli bir ${examGroup} - ${selectedSubject} (2026 Türkiye Yüzyılı Maarif Modeli) ölçme-değerlendirme uzmanısın.
 Oturum Kodu: ${uniqueSeed}. Hedef: ${targetScore}.
 Öğrenci verisi / yanlış-boş analizi: "${safeInput}". Yüklenen sayfa sayısı: ${uploadedFiles.length}.
+${
+  imageParts.length > 0
+    ? 'ÇOK ÖNEMLİ: Ekteki test fotoğraf(lar)ındaki soruları, özellikle yanlış işaretlenmiş veya boş bırakılmış olanları tek tek oku. Her bir hatalı/boş sorunun kazanımını tespit et ve o soruların birebir mantığında ama sayıları/bağlamı değiştirilmiş ÖZGÜN İKİZ SORULAR üret!'
+    : ''
+}
 Öğrencinin hata ve boş yoğunluğuna göre TAM OLARAK ${targetQuestionCount} ADET birbirinden özgün, ${optionCountRule}, sayı ve bağlamları yenilenmiş çoktan seçmeli soru üret. ${paceInstruction}
 SADECE aşağıdaki JSON şemasında yanıt ver:
 {
@@ -1538,7 +1589,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
     "estimatedNet": "Hesaplanan Net",
     "targetNet": "${targetScore}",
     "recommendedQuestionCount": ${targetQuestionCount},
-    "gapAnalysis": "Tespit edilen hata ve eksik kazanım özeti...",
+    "gapAnalysis": "Fotoğraflardan ve verilerden tespit edilen hata ve eksik kazanım özeti...",
     "priorityTopics": ["Konu 1", "Konu 2", "Konu 3"]
   },
   "twinQuestions": [
@@ -1560,6 +1611,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
       });
 
       let nextReport = null;
+      let usedRealAI = false;
       if (rawText) {
         const jsonMatch = rawText.match(/\{[\s\S]*\}/);
         if (jsonMatch) {
@@ -1583,6 +1635,7 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
               },
               twinQuestions: normalizedQuestions
             };
+            usedRealAI = true;
           }
         }
       }
@@ -1601,7 +1654,10 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
             ...activeReport.studentSummary,
             targetNet: targetScore,
             recommendedQuestionCount: localQuestions.length,
-            gapAnalysis: `${examGroup} • ${selectedSubject} (${errorReasonTag}) analizine göre ${localQuestions.length} soruluk kişiselleştirilmiş ikiz telafi fasikülü oluşturuldu.`
+            gapAnalysis:
+              uploadedFiles.length > 0 && !customApiKey.trim()
+                ? `UYARI: ${uploadedFiles.length} sayfa fotoğraf yüklendi ancak Gemini API anahtarı girilmediği için fotoğraflar okunamadı; ${selectedSubject} yerel soru havuzundan ${localQuestions.length} soru getirildi.`
+                : `${examGroup} • ${selectedSubject} (${errorReasonTag}) analizine göre ${localQuestions.length} soruluk kişiselleştirilmiş ikiz telafi fasikülü oluşturuldu.`
           },
           twinQuestions: localQuestions
         };
@@ -1636,7 +1692,13 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
         ...prev
       ]);
 
-      notify(`${nextReport.twinQuestions.length} soruluk kişisel fasikül hazırlandı!`);
+      notify(
+        usedRealAI
+          ? `Yapay zekâ ${uploadedFiles.length > 0 ? 'fotoğrafları okudu ve ' : ''}${nextReport.twinQuestions.length} özgün soru üretti!`
+          : uploadedFiles.length > 0 && !customApiKey.trim()
+          ? 'Fotoğrafların okunması için üst menüdeki Anahtar ikonundan Gemini API anahtarı girin!'
+          : `${nextReport.twinQuestions.length} soruluk yerel fasikül hazırlandı.`
+      );
     } finally {
       setIsAnalyzing(false);
     }
@@ -2223,7 +2285,21 @@ SADECE aşağıdaki JSON şemasında yanıt ver:
                 </div>
 
                 {uploadedFiles.length > 0 && (
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
+                    {!customApiKey.trim() && (
+                      <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-300 text-[11px] text-amber-950 flex items-center justify-between gap-2">
+                        <span>
+                          <strong>Fotoğraf Okuma Kapalı:</strong> Görselleri okuyup özel ikiz soru üretmek için Gemini API anahtarını bağlayın.
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setShowApiConfig(true)}
+                          className="px-2 py-1 rounded bg-amber-700 text-white font-semibold shrink-0"
+                        >
+                          Anahtar Gir
+                        </button>
+                      </div>
+                    )}
                     {uploadedFiles.map((f, i) => (
                       <div
                         key={f.id}
