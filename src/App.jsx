@@ -779,6 +779,42 @@ const QUALITY_MODES = [
   { id: 'kazanim', label: 'Kazanım Kavrama & İşlem' }
 ];
 
+// Öğrencinin hatasına, eksiğine veya yüklediği test sayfasına göre dinamik soru sayısı (Ort. 10)
+function computeDynamicQuestionCount(rawText, uploadedCount, selectedTopicCount = 1) {
+  const text = String(rawText || '').toLowerCase();
+  const yMatches = [...text.matchAll(/(\d+)\s*y\b/g)].map((m) => parseInt(m[1], 10));
+  const bMatches = [...text.matchAll(/(\d+)\s*b\b/g)].map((m) => parseInt(m[1], 10));
+
+  const totalWrong = yMatches.reduce((acc, n) => acc + n, 0);
+  const totalBlank = bMatches.reduce((acc, n) => acc + n, 0);
+
+  let count = 10; // Varsayılan ortalama 10 soru
+  if (totalWrong + totalBlank > 0) {
+    count = Math.round(totalWrong * 1.5 + totalBlank * 1.0 + 3);
+  } else if (uploadedCount > 0) {
+    count = Math.min(14, Math.max(8, uploadedCount * 4 + 4));
+  } else if (selectedTopicCount > 1) {
+    count = Math.min(14, Math.max(8, selectedTopicCount * 3 + 3));
+  }
+
+  return Math.max(6, Math.min(14, count));
+}
+
+function expandQuestionsToTarget(pool, targetCount, suffixTag = '') {
+  if (!pool || pool.length === 0) return [];
+  const list = [];
+  for (let i = 0; i < targetCount; i++) {
+    const base = pool[i % pool.length];
+    const round = Math.floor(i / pool.length);
+    list.push({
+      ...base,
+      id: `${base.id}${suffixTag}-${i + 1}`,
+      cognitiveLevel: round > 0 ? `${base.cognitiveLevel || 'Maarif Modeli'} • İkiz ${round + 1}` : base.cognitiveLevel
+    });
+  }
+  return list;
+}
+
 export default function App() {
   const whatsappNumber = '905550000000';
   const formspreeEndpoint = '';
@@ -937,7 +973,7 @@ export default function App() {
   // Sağ Çalışma Alanı Sekmeleri & Çıktılar
   const [activeTab, setActiveTab] = useState('worksheet');
   const [generatedQuestions, setGeneratedQuestions] = useState([]);
-  const [testTitle, setTestTitle] = useState('LGS Kişiye Özel Telafi & İkiz Soru Föyü');
+  const [testTitle, setTestTitle] = useState('Kişiye Özel Telafi & İkiz Soru Föyü');
   const [examReportSummary, setExamReportSummary] = useState(null);
 
   // Ekranda Çözme & Optik & İpuçları
@@ -989,7 +1025,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    setGeneratedQuestions(HIDDEN_QUESTION_BANK['Matematik'] || []);
+    const initialPool = HIDDEN_QUESTION_BANK['Matematik'] || [];
+    setGeneratedQuestions(expandQuestionsToTarget(initialPool, 10, '-INIT'));
   }, []);
 
   const handleGradeChange = (newGrade) => {
@@ -1004,19 +1041,21 @@ export default function App() {
     if (topics.length > 0) setMistakeInput(topics.slice(0, 2).join(', '));
     const subjectQuestions = HIDDEN_QUESTION_BANK[newSubject] || [];
     if (subjectQuestions.length > 0) {
-      setGeneratedQuestions(subjectQuestions);
-      setTestTitle(`${examGroup} • ${newSubject} Telafi & İkiz Soru Föyü`);
+      setGeneratedQuestions(expandQuestionsToTarget(subjectQuestions, 10, '-SUB'));
+      setTestTitle(`${examGroup} • ${newSubject} Telafi & İkiz Soru Föyü (10 Soru)`);
     }
   };
 
   // ============================================================================
-  // 1. ÇÖZÜLMÜŞ TEST KAĞITLARI & EL YAZISI RÖNTGENİ
+  // 1. ÇÖZÜLMÜŞ TEST KAĞITLARI & EL YAZISI RÖNTGENİ (DİNAMİK ~10 SORU)
   // ============================================================================
   const analyzeSolvedTestPapers = async (targetPace = 'same') => {
     setIsAnalyzing(true);
     setUserAnswers({});
     setIsGraded(false);
     setActiveTab('worksheet');
+
+    const dynamicCount = computeDynamicQuestionCount(studentWorkNote, uploadedFiles.length, 2);
 
     const groupBank = [
       ...(HIDDEN_QUESTION_BANK[selectedSubject] || []),
@@ -1032,20 +1071,20 @@ export default function App() {
         }));
 
       let pacePrompt =
-        'Çözülen sorularla BİREBİR AYNI SORU TARZI VE SEVİYESİNDE eksik kapatıcı 4 adet ikiz soru üret.';
+        `Çözülen sorularla BİREBİR AYNI SORU TARZI VE SEVİYESİNDE eksik kapatıcı TAM ${dynamicCount} ADET ikiz soru üret.`;
       if (targetPace === 'easier') {
         pacePrompt =
-          'Aynı soru tarzını ve kazanımını koruyarak sayıları ve adımları KOLAYLAŞTIRILMIŞ 4 adet ikiz soru üret.';
+          `Aynı soru tarzını ve kazanımını koruyarak sayıları ve adımları KOLAYLAŞTIRILMIŞ TAM ${dynamicCount} ADET ikiz soru üret.`;
       } else if (targetPace === 'harder') {
         pacePrompt =
-          'Aynı soru tarzını ve kazanımını koruyarak çok adımlı yorum ekleyip ZORLAŞTIRILMIŞ 4 adet ikiz soru üret.';
+          `Aynı soru tarzını ve kazanımını koruyarak çok adımlı yorum ekleyip ZORLAŞTIRILMIŞ TAM ${dynamicCount} ADET ikiz soru üret.`;
       }
 
       const safeNote = sanitizeForAI(studentWorkNote);
       const uniqueSeed = `${Date.now()}-${Math.floor(Math.random() * 10000)}`;
       const prompt = `Sen uzman bir ${examGroup} - ${selectedSubject} (2026 Türkiye Yüzyılı Maarif Modeli) ölçme-değerlendirme koçusun.
 Oturum Kodu: ${uniqueSeed}. Öğrenci çözdüğü ${uploadedFiles.length} sayfalık test fotoğrafını yükledi. Maskelenmiş öğrenci notu: "${safeNote || 'Yok'}".
-Fotoğraflardaki işaretli şıkları, doğru-yanlış-boşları ve el yazısı işlemlerini analiz et. Her öğrenci için sayıları ve bağlamı özgünleştirerek 4 adet ikiz soru üret. ${pacePrompt}
+Fotoğraflardaki işaretli şıkları, doğru-yanlış-boşları ve el yazısı işlemlerini analiz et. Her öğrenci için sayıları ve bağlamı özgünleştirerek TAM ${dynamicCount} ADET ikiz soru üret. ${pacePrompt}
 SADECE aşağıdaki şemaya uygun geçerli JSON döndür:
 {
   "detectedLevel": "Eş Seviye",
@@ -1103,7 +1142,7 @@ SADECE aşağıdaki şemaya uygun geçerli JSON döndür:
 
             if (Array.isArray(parsed.questions) && parsed.questions.length > 0) {
               setGeneratedQuestions(parsed.questions);
-              setTestTitle(`${examGroup} • ${selectedSubject} (${paceTitle})`);
+              setTestTitle(`${examGroup} • ${selectedSubject} (${paceTitle} • ${parsed.questions.length} Soru)`);
               setIsAnalyzing(false);
               return;
             }
@@ -1126,8 +1165,11 @@ SADECE aşağıdaki şemaya uygun geçerli JSON döndür:
     const penalty = examGroup.includes('YKS') ? 0.25 : 0.33;
     const calcNet = Math.max(0, estCorrect - estWrong * penalty).toFixed(2);
 
-    let matched = groupBank.filter((q) => q.keywords?.some((kw) => noteLower.includes(kw)));
-    if (matched.length === 0) matched = groupBank.slice(0, 4);
+    const prioritized = [
+      ...groupBank.filter((q) => q.keywords?.some((kw) => noteLower.includes(kw))),
+      ...groupBank.filter((q) => !q.keywords?.some((kw) => noteLower.includes(kw)))
+    ];
+    const expanded = expandQuestionsToTarget(prioritized, dynamicCount, `-XR-${targetPace}`);
 
     const detectedLevelLabel =
       targetPace === 'easier'
@@ -1144,25 +1186,24 @@ SADECE aşağıdaki şemaya uygun geçerli JSON döndür:
       blank: estBlank,
       net: calcNet,
       findings: [
-        `${selectedSubject} dersi ${pageCount} sayfadaki işaretli cevaplar ve boş sorular birleştirilerek ${estWrong} yanlış, ${estBlank} boş kazanım belirlendi.`,
+        `${selectedSubject} dersi ${pageCount} sayfadaki işaretli cevaplar ve boş sorular birleştirilerek ${estWrong} yanlış, ${estBlank} boş kazanım belirlendi; buna göre ${expanded.length} soruluk ikiz föy üretildi.`,
         `Çözüm / okuma kontrolü: Soru kökündeki sınırlayıcı ifadeler ve kavram ayrımları için ikiz sorular oluşturuldu.`
       ],
       pace: targetPace
     });
 
     setGeneratedQuestions(
-      matched.map((q, i) => ({
+      expanded.map((q) => ({
         ...q,
-        id: `${q.id}-XR-${targetPace}-${i + 1}`,
         cognitiveLevel: detectedLevelLabel
       }))
     );
-    setTestTitle(`${examGroup} • ${selectedSubject} (${detectedLevelLabel})`);
+    setTestTitle(`${examGroup} • ${selectedSubject} (${detectedLevelLabel} • ${expanded.length} Soru)`);
     setIsAnalyzing(false);
   };
 
   // ============================================================================
-  // 2. KONU & SEVİYE SEÇEREK MANUEL TEST ÜRETİMİ
+  // 2. KONU & SEVİYE SEÇEREK MANUEL TEST ÜRETİMİ (DİNAMİK ~10 SORU)
   // ============================================================================
   const generateCustomTest = async (pastExamOnly = false) => {
     setIsAnalyzing(true);
@@ -1170,6 +1211,12 @@ SADECE aşağıdaki şemaya uygun geçerli JSON döndür:
     setIsGraded(false);
     setExamReportSummary(null);
     setActiveTab('worksheet');
+
+    const selectedTopicList = mistakeInput
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const dynamicCount = computeDynamicQuestionCount(mistakeInput, 0, selectedTopicList.length);
 
     const groupBank = [
       ...(HIDDEN_QUESTION_BANK[selectedSubject] || []),
@@ -1184,7 +1231,7 @@ SADECE aşağıdaki şemaya uygun geçerli JSON döndür:
     const prompt = `Sen uzman bir ${examGroup} - ${selectedSubject} (2026 Türkiye Yüzyılı Maarif Modeli) soru yazarısın.
 Oturum Kodu: ${uniqueSeed}. Seçilen Tema/Kazanımlar: "${safeTopics}".
 Zorluk: ${selectedDiff?.label}, Soru Tipi: ${pastExamOnly ? 'MEB/ÖSYM Çıkmış Soru Kalitesi' : selectedQual?.label}.
-Her öğrenciye farklı sayılar, farklı günlük yaşam senaryosu ve dengeli doğru şık dağılımı (A, B, C, D) kullanarak 4 adet birbirinden özgün çoktan seçmeli soru üret.
+Öğrencinin seçtiği eksik konuların yoğunluğuna göre TAM OLARAK ${dynamicCount} ADET birbirinden özgün, farklı sayılar ve günlük yaşam senaryoları içeren çoktan seçmeli soru üret. Doğru şıkları (A, B, C, D) dengeli dağıt.
 SADECE geçerli JSON dizisi döndür:
 [
   {
@@ -1212,15 +1259,15 @@ SADECE geçerli JSON dizisi döndür:
           const parsedList = JSON.parse(match[0]);
           if (Array.isArray(parsedList) && parsedList.length > 0) {
             setGeneratedQuestions(
-              parsedList.slice(0, 4).map((q, idx) => ({
+              parsedList.map((q, idx) => ({
                 ...q,
                 id: q.id || `AI-${uniqueSeed}-${idx + 1}`
               }))
             );
             setTestTitle(
               pastExamOnly
-                ? `${examGroup} • ${selectedSubject} Özgün Çıkmış Kalıp Föyü`
-                : `${examGroup} • ${selectedSubject} (${selectedDiff?.label})`
+                ? `${examGroup} • ${selectedSubject} Çıkmış Kalıp Föyü (${parsedList.length} Soru)`
+                : `${examGroup} • ${selectedSubject} (${selectedDiff?.label} • ${parsedList.length} Soru)`
             );
             setIsAnalyzing(false);
             return;
@@ -1231,29 +1278,32 @@ SADECE geçerli JSON dizisi döndür:
 
     const queryLower = mistakeInput.toLowerCase();
 
-    let filtered = groupBank.filter((q) => {
-      if (pastExamOnly && !q.isPastExamStyle) return false;
-      return (
-        queryLower.includes(q.topic.toLowerCase()) ||
-        q.keywords?.some((kw) => queryLower.includes(kw))
-      );
-    });
+    const basePool = pastExamOnly ? groupBank.filter((q) => q.isPastExamStyle) : groupBank;
+    const prioritized = [
+      ...basePool.filter(
+        (q) =>
+          queryLower.includes(q.topic.toLowerCase()) ||
+          q.keywords?.some((kw) => queryLower.includes(kw))
+      ),
+      ...basePool.filter(
+        (q) =>
+          !queryLower.includes(q.topic.toLowerCase()) &&
+          !q.keywords?.some((kw) => queryLower.includes(kw))
+      )
+    ];
 
-    if (filtered.length === 0) {
-      filtered = pastExamOnly ? groupBank.filter((q) => q.isPastExamStyle) : groupBank;
-    }
+    const expanded = expandQuestionsToTarget(prioritized, dynamicCount, '-GEN');
 
     setGeneratedQuestions(
-      filtered.slice(0, 4).map((q, idx) => ({
+      expanded.map((q) => ({
         ...q,
-        id: `${q.id}-${idx + 1}`,
         cognitiveLevel: `${selectedDiff?.label} • ${selectedQual?.label}`
       }))
     );
     setTestTitle(
       pastExamOnly
-        ? `${examGroup} • ${selectedSubject} Çıkmış Soru Föyü`
-        : `${examGroup} • ${selectedSubject} (${selectedDiff?.label})`
+        ? `${examGroup} • ${selectedSubject} Çıkmış Soru Föyü (${expanded.length} Soru)`
+        : `${examGroup} • ${selectedSubject} (${selectedDiff?.label} • ${expanded.length} Soru)`
     );
     setIsAnalyzing(false);
   };
@@ -1381,6 +1431,11 @@ SADECE geçerli JSON dizisi döndür:
   const netGap = Math.max(0, targetNet - currentNet).toFixed(2);
   const dueTodayItem = spacedQueue.find((item) => item.dueToday);
   const scoreStats = isGraded ? calculateScore() : null;
+  const estimatedTopicCount = mistakeInput.split(',').map((s) => s.trim()).filter(Boolean).length;
+  const estimatedQuestionCount =
+    builderMode === 'paper_xray'
+      ? computeDynamicQuestionCount(studentWorkNote, uploadedFiles.length, 2)
+      : computeDynamicQuestionCount(mistakeInput, 0, estimatedTopicCount);
 
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-stone-900 font-sans selection:bg-emerald-700 selection:text-white">
@@ -1714,22 +1769,26 @@ SADECE geçerli JSON dizisi döndür:
                 <button
                   onClick={() => analyzeSolvedTestPapers('same')}
                   disabled={isAnalyzing}
-                  className="w-full py-3 px-4 rounded-xl bg-stone-900 hover:bg-emerald-800 text-white font-semibold text-xs flex items-center justify-center gap-2 transition disabled:opacity-60"
+                  className="w-full py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs flex items-center justify-center gap-2 transition disabled:opacity-60 shadow-xs"
                 >
                   <Eye className="w-4 h-4" />
-                  <span>{isAnalyzing ? 'Analiz Ediliyor...' : 'Aynı Soru Tarzında Föy Üret'}</span>
+                  <span>
+                    {isAnalyzing
+                      ? 'Analiz Ediliyor...'
+                      : `Aynı Soru Tarzında Föy Üret (~${estimatedQuestionCount} Soru)`}
+                  </span>
                 </button>
 
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     onClick={() => analyzeSolvedTestPapers('easier')}
-                    className="py-2 px-2 rounded-xl border border-stone-200 hover:border-emerald-600 text-stone-700 font-semibold text-xs transition"
+                    className="py-2 px-2 rounded-xl bg-emerald-50/70 border border-emerald-200 hover:border-emerald-600 text-emerald-900 font-semibold text-xs transition"
                   >
                     Tarzı Kolaylaştır
                   </button>
                   <button
                     onClick={() => analyzeSolvedTestPapers('harder')}
-                    className="py-2 px-2 rounded-xl border border-stone-200 hover:border-amber-600 text-stone-700 font-semibold text-xs transition"
+                    className="py-2 px-2 rounded-xl bg-amber-50/70 border border-amber-200 hover:border-amber-600 text-amber-900 font-semibold text-xs transition"
                   >
                     Tarzı Zorlaştır
                   </button>
@@ -1741,9 +1800,9 @@ SADECE geçerli JSON dizisi döndür:
             <div className="space-y-4">
               <div>
                 <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-1.5">
-                  3. Adım • {selectedSubject} Müfredat Konuları
+                  3. Adım • {selectedSubject} Müfredat Konuları (Yeşil Kutucuklar)
                 </div>
-                <div className="flex flex-wrap gap-1.5 mb-2 max-h-36 overflow-y-auto">
+                <div className="flex flex-wrap gap-1.5 mb-2 max-h-40 overflow-y-auto p-1">
                   {(CURRICULUM_CATALOG[examGroup]?.[selectedSubject] || []).map((topic) => {
                     const active = mistakeInput.includes(topic);
                     return (
@@ -1751,10 +1810,10 @@ SADECE geçerli JSON dizisi döndür:
                         key={topic}
                         type="button"
                         onClick={() => toggleQuickTopic(topic)}
-                        className={`text-[11px] px-2.5 py-1 rounded-lg border font-medium transition text-left ${
+                        className={`text-[11px] px-2.5 py-1.5 rounded-xl border font-semibold transition text-left ${
                           active
-                            ? 'bg-stone-900 text-white border-stone-900'
-                            : 'bg-[#FAF9F6] text-stone-700 border-stone-200 hover:border-stone-400'
+                            ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
+                            : 'bg-emerald-50/60 text-emerald-950 border-emerald-200 hover:bg-emerald-100/80 hover:border-emerald-500'
                         }`}
                       >
                         {active ? '✓ ' : '+ '}
@@ -1767,7 +1826,7 @@ SADECE geçerli JSON dizisi döndür:
                   rows={2}
                   value={mistakeInput}
                   onChange={(e) => setMistakeInput(e.target.value)}
-                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs text-stone-800 outline-none focus:border-stone-900"
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs text-stone-800 outline-none focus:border-emerald-700"
                 />
               </div>
 
@@ -1779,8 +1838,8 @@ SADECE geçerli JSON dizisi döndür:
                     onClick={() => setDifficulty(lvl.id)}
                     className={`py-2 px-1 rounded-xl border text-[11px] font-semibold transition ${
                       difficulty === lvl.id
-                        ? 'bg-stone-900 text-white border-stone-900'
-                        : 'bg-white text-stone-700 border-stone-200'
+                        ? 'bg-emerald-700 text-white border-emerald-700'
+                        : 'bg-emerald-50/40 text-emerald-950 border-emerald-200 hover:border-emerald-500'
                     }`}
                   >
                     {lvl.label}
@@ -1817,17 +1876,17 @@ SADECE geçerli JSON dizisi döndür:
               <div className="space-y-2 pt-1">
                 <button
                   onClick={() => generateCustomTest(false)}
-                  className="w-full py-3 px-4 rounded-xl bg-stone-900 hover:bg-emerald-800 text-white font-semibold text-xs flex items-center justify-center gap-2 transition"
+                  className="w-full py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs flex items-center justify-center gap-2 transition shadow-xs"
                 >
                   <Sparkles className="w-4 h-4" />
-                  <span>İkiz Test Föyü Oluştur</span>
+                  <span>İkiz Test Föyü Oluştur (~{estimatedQuestionCount} Soru)</span>
                 </button>
                 <button
                   onClick={() => generateCustomTest(true)}
-                  className="w-full py-2.5 px-4 rounded-xl border border-stone-300 hover:border-stone-900 text-stone-800 font-semibold text-xs flex items-center justify-center gap-1.5 transition"
+                  className="w-full py-2.5 px-4 rounded-xl bg-emerald-50 border border-emerald-200 hover:border-emerald-600 text-emerald-900 font-semibold text-xs flex items-center justify-center gap-1.5 transition"
                 >
                   <Award className="w-3.5 h-3.5 text-emerald-700" />
-                  <span>Çıkmış Soru Testi Üret</span>
+                  <span>Çıkmış Soru Testi Üret (~{estimatedQuestionCount} Soru)</span>
                 </button>
               </div>
             </div>
@@ -2166,7 +2225,7 @@ SADECE geçerli JSON dizisi döndür:
                   <span className="text-emerald-950 font-medium">Soruyu canlı eğitmene aktarmak ister misin?</span>
                   <button
                     onClick={() => {
-                      setSelectedPlanModal('Tekli Canlı Hoca Dersi (45 Dk • 750 ₺)');
+                      setSelectedPlanModal('Online Birebir Ders (40 Dk • 1.250 ₺)');
                       setLeadSubmitted(false);
                     }}
                     className="px-3 py-1.5 rounded-lg bg-emerald-700 text-white font-semibold shrink-0"
@@ -2312,7 +2371,7 @@ SADECE geçerli JSON dizisi döndür:
       </section>
 
       {/* =====================================================================
-          6. PAKETLER & ÜCRETLER (SADE 4 KART + 7 GÜN İADE GARANTİSİ)
+          6. PAKETLER & ÜCRETLER (5 KART + 7 GÜN İADE GARANTİSİ)
       ===================================================================== */}
       <section id="paketler" className="max-w-6xl mx-auto px-4 sm:px-6 py-8 no-print">
         <div className="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
@@ -2325,22 +2384,24 @@ SADECE geçerli JSON dizisi döndür:
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           <div className="bg-white rounded-2xl border border-stone-200 p-5 flex flex-col justify-between space-y-4">
             <div className="space-y-2">
-              <div className="text-xs font-semibold text-stone-500">Başlangıç</div>
-              <div className="text-2xl font-bold text-stone-900">Ücretsiz</div>
+              <div className="text-xs font-semibold text-stone-500">Başlangıç (3 Gün Deneme)</div>
+              <div className="text-2xl font-bold text-stone-900">
+                Ücretsiz <span className="text-xs font-normal text-stone-500">/ 3 Gün</span>
+              </div>
               <ul className="text-xs text-stone-600 space-y-1.5 pt-2">
-                <li>• Test Kağıdı Röntgeni</li>
-                <li>• A4 PDF İkiz Soru Föyü</li>
-                <li>• Ekranda Çözme & Net Hesabı</li>
+                <li>• 3 Gün Boyunca Test Kağıdı Röntgeni</li>
+                <li>• A4 PDF İkiz Soru Föyü Üretimi</li>
+                <li>• Ekranda Çözme & Otomatik Net Hesabı</li>
               </ul>
             </div>
             <button
               onClick={() => scrollToSection('calisma-alani')}
               className="w-full py-2.5 rounded-xl border border-stone-300 hover:border-stone-900 text-stone-900 font-semibold text-xs transition"
             >
-              Hemen Kullan
+              3 Gün Ücretsiz Dene
             </button>
           </div>
 
@@ -2351,14 +2412,15 @@ SADECE geçerli JSON dizisi döndür:
                 490 ₺ <span className="text-xs font-normal text-stone-500">/ Ay</span>
               </div>
               <ul className="text-xs text-stone-600 space-y-1.5 pt-2">
-                <li>• Sınırsız Test Röntgeni</li>
-                <li>• 1–5–15–30 Tekrar Motoru</li>
-                <li>• Kolaylaştır / Zorlaştır Ayarı</li>
+                <li>• Her Gün Ders Başına 3 Test Röntgeni</li>
+                <li>• 1–5–15–30 Gün Tekrar Programı</li>
+                <li>• Kolaylaştır / Zorlaştır Seviye Ayarı</li>
+                <li>• 2 Haftada 1 Deneme Analizi & Program Güncelleme</li>
               </ul>
             </div>
             <button
               onClick={() => {
-                setSelectedPlanModal('Dijital Sistem & Sınırsız Föy (490 ₺ / Ay)');
+                setSelectedPlanModal('Dijital Sistem Paketi (490 ₺ / Ay)');
                 setLeadSubmitted(false);
               }}
               className="w-full py-2.5 rounded-xl bg-stone-100 hover:bg-stone-900 hover:text-white text-stone-900 font-semibold text-xs transition"
@@ -2367,21 +2429,46 @@ SADECE geçerli JSON dizisi döndür:
             </button>
           </div>
 
-          <div className="bg-stone-900 text-white rounded-2xl border-2 border-stone-900 p-5 flex flex-col justify-between space-y-4">
+          <div className="bg-emerald-50/70 rounded-2xl border-2 border-emerald-700 p-5 flex flex-col justify-between space-y-4">
             <div className="space-y-2">
-              <div className="text-xs font-semibold text-emerald-400">Bireysel Koçluk</div>
-              <div className="text-2xl font-bold">
-                1.490 ₺ <span className="text-xs font-normal text-stone-400">/ Ay</span>
+              <div className="text-xs font-bold text-emerald-800">Dijital Pro (Sınırsız)</div>
+              <div className="text-2xl font-bold text-stone-900">
+                1.490 ₺ <span className="text-xs font-normal text-stone-500">/ Ay</span>
               </div>
-              <ul className="text-xs text-stone-300 space-y-1.5 pt-2">
-                <li>• Haftalık Birebir Koçluk</li>
-                <li>• Takılınan Soruda Canlı Hoca</li>
-                <li>• Haftalık WhatsApp Veli Karnesi</li>
+              <ul className="text-xs text-stone-700 space-y-1.5 pt-2">
+                <li>• Tüm Branşlarda Sınırsız Test Röntgeni</li>
+                <li>• Sınırsız A4 PDF İkiz Soru Föyü Üretimi</li>
+                <li>• Sınırsız Çözüm Koçu & İpucu Sistemi</li>
+                <li>• 1–5–15–30 Gün Tekrar & Deneme Analizi</li>
               </ul>
             </div>
             <button
               onClick={() => {
-                setSelectedPlanModal('Bireysel Koçluk + Canlı Destek (1.490 ₺ / Ay)');
+                setSelectedPlanModal('Dijital Pro Sınırsız Paketi (1.490 ₺ / Ay)');
+                setLeadSubmitted(false);
+              }}
+              className="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs transition"
+            >
+              Sınırsız Başlat
+            </button>
+          </div>
+
+          <div className="bg-stone-900 text-white rounded-2xl border-2 border-stone-900 p-5 flex flex-col justify-between space-y-4">
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-emerald-400">Bireysel Koçluk</div>
+              <div className="text-2xl font-bold">
+                3.500 ₺ <span className="text-xs font-normal text-stone-400">/ Ay</span>
+              </div>
+              <ul className="text-xs text-stone-300 space-y-1.5 pt-2">
+                <li>• Dijital Pro'nun Tüm Sınırsız Özellikleri</li>
+                <li>• Haftada 1 Defa 30 Dk Birebir Koçluk Görüşmesi</li>
+                <li>• Kişiye Özel Çalışma Programı Takibi</li>
+                <li>• Haftalık WhatsApp Veli Gelişim Karnesi</li>
+              </ul>
+            </div>
+            <button
+              onClick={() => {
+                setSelectedPlanModal('Bireysel Koçluk Paketi (3.500 ₺ / Ay)');
                 setLeadSubmitted(false);
               }}
               className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition"
@@ -2392,24 +2479,26 @@ SADECE geçerli JSON dizisi döndür:
 
           <div className="bg-white rounded-2xl border border-stone-200 p-5 flex flex-col justify-between space-y-4">
             <div className="space-y-2">
-              <div className="text-xs font-semibold text-stone-500">Özel Ders & Kurum</div>
+              <div className="text-xs font-semibold text-stone-500">Online Birebir Ders</div>
               <div className="text-2xl font-bold text-stone-900">
-                750 ₺ <span className="text-xs font-normal text-stone-500">/ 45 Dk</span>
+                1.250 ₺ <span className="text-xs font-normal text-stone-500">/ 40 Dk</span>
               </div>
               <ul className="text-xs text-stone-600 space-y-1.5 pt-2">
-                <li>• 4 Derslik Paket: 2.600 ₺</li>
-                <li>• Kurum Paneli (30 Öğr.): 4.900 ₺</li>
-                <li>• Kurum Logolu A4 PDF Çıktısı</li>
+                <li>• 1 Ders (40 Dk): 1.250 ₺</li>
+                <li>• Aylık 8 Ders (8 × 40 Dk): 8.000 ₺</li>
+                <li>• Eksik Kazanım Odaklı Birebir Anlatım</li>
+                <li>• Ders Sonrası Özel A4 İkiz Soru Föyü</li>
+                <li>• Kurum Paneli (30 Öğr.): 4.900 ₺ / Ay</li>
               </ul>
             </div>
             <button
               onClick={() => {
-                setSelectedPlanModal('Online Özel Ders / Kurum Paketi');
+                setSelectedPlanModal('Online Birebir Ders Paketi (40 Dk 1.250 ₺ / 8 Ders 8.000 ₺)');
                 setLeadSubmitted(false);
               }}
               className="w-full py-2.5 rounded-xl border border-stone-300 hover:border-stone-900 text-stone-900 font-semibold text-xs transition"
             >
-              Ders / Kurum Planla
+              Ders Planla
             </button>
           </div>
         </div>
