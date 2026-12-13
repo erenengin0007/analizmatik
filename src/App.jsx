@@ -1107,7 +1107,7 @@ export default function App() {
     setIsTestingKey(true);
     try {
       const res = await fetch(
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
         {
           method: 'POST',
           headers: {
@@ -1171,7 +1171,7 @@ export default function App() {
     const key = customApiKey.trim();
     if (!key) return { text: null, error: 'API anahtarı bulunamadı.' };
 
-    const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+    const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
