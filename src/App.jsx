@@ -424,6 +424,7 @@ const SUBJECT_QUESTION_POOL = {
         'Kenar uzunlukları 168 cm ve 99 cm olan dikdörtgen biçimindeki bir karton, kenarlarına paralel doğru parçaları çizilerek eş bölgelere ayrılmıştır. Oluşan her bölgenin kenar uzunluklarının asal çarpan sayısı 1 adet olduğuna göre elde edilen bölge sayısı en az kaçtır?',
       options: ['A) 189', 'B) 216', 'C) 231', 'D) 264'],
       correctOption: 'C) 231',
+      svgVisual: `<svg viewBox="0 0 260 120" class="w-full max-w-[250px] h-auto mx-auto"><rect x="20" y="15" width="220" height="80" fill="#ecfdf5" stroke="#065f46" stroke-width="2" rx="4"/><line x1="64" y1="15" x2="64" y2="95" stroke="#059669" stroke-dasharray="4 3"/><line x1="108" y1="15" x2="108" y2="95" stroke="#059669" stroke-dasharray="4 3"/><line x1="152" y1="15" x2="152" y2="95" stroke="#059669" stroke-dasharray="4 3"/><line x1="196" y1="15" x2="196" y2="95" stroke="#059669" stroke-dasharray="4 3"/><line x1="20" y1="55" x2="240" y2="55" stroke="#059669" stroke-dasharray="4 3"/><text x="130" y="112" font-size="11" text-anchor="middle" fill="#1c1917" font-weight="bold">168 cm</text><text x="10" y="58" font-size="10" text-anchor="middle" fill="#1c1917" font-weight="bold" transform="rotate(-90 10 58)">99 cm</text></svg>`,
       distractorTrap: 'Asal çarpan sayısı 1 şartını (asal kuvvet: 8 ve 9) gözden kaçırıp klasik EBOB = 3 almak.',
       solutionSteps: '168 için tek asal çarpanlı en büyük bölen 2³ = 8, 99 için 3² = 9 seçilir. Bölge sayısı = (168/8) × (99/9) = 21 × 11 = 231 bulunur.'
     },
@@ -448,6 +449,7 @@ const SUBJECT_QUESTION_POOL = {
         'Alanları 75 cm², 147 cm² ve 192 cm² olan üç kareden birer kenar çubuğu alınarak uç uca ekleniyor ve bir üçgen oluşturuluyor. Bu üçgenin çevresinin uzunluğu kaç santimetredir?',
       options: ['A) √1200', 'B) √1500', 'C) √1800', 'D) √2700'],
       correctOption: 'A) √1200',
+      svgVisual: `<svg viewBox="0 0 280 115" class="w-full max-w-[260px] h-auto mx-auto"><rect x="15" y="45" width="38" height="38" fill="#fef3c7" stroke="#b45309" stroke-width="1.8"/><text x="34" y="68" font-size="9" text-anchor="middle" fill="#78350f" font-weight="bold">75 cm²</text><rect x="65" y="32" width="51" height="51" fill="#d1fae5" stroke="#047857" stroke-width="1.8"/><text x="90" y="61" font-size="9" text-anchor="middle" fill="#064e3b" font-weight="bold">147 cm²</text><rect x="128" y="20" width="63" height="63" fill="#e0e7ff" stroke="#3730a3" stroke-width="1.8"/><text x="159" y="55" font-size="9" text-anchor="middle" fill="#1e1b4b" font-weight="bold">192 cm²</text><polygon points="210,83 265,83 242,30" fill="#f5f5f4" stroke="#1c1917" stroke-width="2"/><text x="238" y="102" font-size="10" text-anchor="middle" fill="#1c1917" font-weight="bold">Çevre = ?</text></svg>`,
       distractorTrap: 'Kök içlerini doğrudan toplayıp √414 işaretlemek.',
       solutionSteps: 'Kenarlar: √75 = 5√3, √147 = 7√3, √192 = 8√3. Çevre = 5√3 + 7√3 + 8√3 = 20√3 = √1200 cm.'
     },
@@ -527,6 +529,7 @@ const SUBJECT_QUESTION_POOL = {
         'D) Akış sürati azalır, basıncı artar.'
       ],
       correctOption: 'A) Akış sürati artar, boru çeperlerine yaptığı basınç azalır.',
+      svgVisual: `<svg viewBox="0 0 280 105" class="w-full max-w-[260px] h-auto mx-auto"><path d="M20,20 L110,20 L155,38 L255,38 L255,68 L155,68 L110,86 L20,86 Z" fill="#e0f2fe" stroke="#0369a1" stroke-width="2"/><line x1="45" y1="53" x2="95" y2="53" stroke="#0284c7" stroke-width="2"/><polygon points="95,49 104,53 95,57" fill="#0284c7"/><line x1="175" y1="53" x2="235" y2="53" stroke="#0284c7" stroke-width="2.5"/><polygon points="235,49 244,53 235,57" fill="#0284c7"/><text x="65" y="14" font-size="10" text-anchor="middle" fill="#1c1917" font-weight="bold">Geniş Kesit (P₁)</text><text x="205" y="31" font-size="10" text-anchor="middle" fill="#1c1917" font-weight="bold">Dar Kesit (P₂)</text></svg>`,
       distractorTrap: 'Sürati artan akışkanın çeper basıncının da artacağını düşünmek.',
       solutionSteps: 'Kesit alanı daraldıkça sürat artar; Bernoulli İlkesi gereği statik basınç azalır.'
     },
@@ -966,6 +969,19 @@ export default function App() {
   const [customNotes, setCustomNotes] = useState('');
   const [uploadedFiles, setUploadedFiles] = useState([]);
 
+  // KALICI ÇIKMIŞ SORU & KAYNAK PDF REFERANS HAVUZU
+  const [referenceLibrary, setReferenceLibrary] = useState(() => {
+    try {
+      const saved = localStorage.getItem('am_ref_library_v1');
+      return saved ? JSON.parse(saved) : [];
+    } catch (_) {
+      return [];
+    }
+  });
+  const [useReferenceBank, setUseReferenceBank] = useState(true);
+  const [requireVisualQuestions, setRequireVisualQuestions] = useState(true);
+  const refLibInputRef = useRef(null);
+
   // 3. AKTİF RAPOR & FASİKÜL — BAŞLANGIÇTA NULL (OTOMATİK SAHTE FASİKÜL GÖZÜKMEZ)
   const [activeReport, setActiveReport] = useState(null);
   const [activeTab, setActiveTab] = useState('fasikul');
@@ -1053,9 +1069,15 @@ export default function App() {
   }, [savedReports]);
 
   useEffect(() => {
+    try {
+      localStorage.setItem('am_ref_library_v1', JSON.stringify(referenceLibrary));
+    } catch (_) {}
+  }, [referenceLibrary]);
+
+  useEffect(() => {
     let mounted = true;
     fetch('/api/analyze')
-      .then((r) => r.json())
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!mounted) return;
         if (data?.configured) {
@@ -1220,6 +1242,29 @@ export default function App() {
     e.target.value = '';
   };
 
+  const handleReferenceLibraryUpload = async (e) => {
+    const files = Array.from(e.target.files || []).slice(0, 4);
+    if (!files.length) return;
+    notify('Çıkmış soru / kaynak PDF referans havuzuna işleniyor...');
+    for (const file of files) {
+      const compressed = await compressImageFile(file, 1024, 0.72);
+      setReferenceLibrary((prev) => [
+        {
+          id: `ref-${Date.now()}-${Math.random()}`,
+          name: file.name,
+          subject: selectedSubject,
+          grade: examGroup,
+          addedAt: new Date().toLocaleDateString('tr-TR'),
+          mimeType: compressed.mimeType,
+          base64: compressed.base64
+        },
+        ...prev.slice(0, 5)
+      ]);
+    }
+    notify(`${files.length} kaynak dosya kalıcı referans havuzuna kaydedildi!`);
+    e.target.value = '';
+  };
+
   const toggleTopicSelection = (topic) => {
     setSelectedTopics((prev) =>
       prev.includes(topic) ? prev.filter((t) => t !== topic) : [...prev, topic]
@@ -1276,7 +1321,14 @@ export default function App() {
               .map((f) => ({ inlineData: { mimeType: f.mimeType, data: f.base64 } }))
           : [];
 
-      const prompt = `Sen uzman bir ${examGroup} - ${selectedSubject} öğretmenisin.
+      const activeRefs = useReferenceBank
+        ? referenceLibrary.filter((r) => r.base64).slice(0, 2)
+        : [];
+      const refImageParts = activeRefs.map((r) => ({
+        inlineData: { mimeType: r.mimeType, data: r.base64 }
+      }));
+
+      const prompt = `Sen MEB (LGS) ve ÖSYM (TYT/AYT) düzeyinde yeni nesil, bağlam temelli ve şekilli soru yazan baş ölçme-değerlendirme uzmanısın.
 Öğrenci Bilgileri: Ad Soyad: ${studentName.trim()}, Okul: ${schoolName.trim()}, Mevcut Puan/Net: ${currentNetOrScore || 'Belirtilmedi'}, Hedef: ${targetScore || 'Belirtilmedi'}.
 Çalışma Modu: ${
         workMode === 'photo'
@@ -1290,17 +1342,31 @@ Seçilen Konular: ${topicSummary}.
 Zorluk Seviyesi: ${diffObj.label}.
 Soru Sayısı: TAM OLARAK ${targetQCount} ADET, ${optionCountRule}.
 
-BİÇİM KURALI (ÇOK ÖNEMLİ): Sorularda, şıklarda ve çözümlerde ASLA $, $$, \\frac, \\sqrt, \\cdot, \\times, ^{} gibi ham LaTeX kodları kullanma! Düz okunur Türkçe matematik/fen sembolleri kullan (√3, 2⁵, 10⁷, 3/4, ×, ·, ≤, ≥, °).
+YENİ NESİL & BAĞLAM TEMELLİ SORU KALİTE STANDARTLARI (ZORUNLU):
+1) ASLA ezberci, tek işlemli, sade "x kaçtır?" tarzı basit okul alıştırması yazma! Her soruyu gerçek yaşam senaryosu, deney düzeneği, veri tablosu, grafik yorumu, geometrik yerleşim veya çok adımlı akıl yürütme (MEB örnek soruları / ÖSYM yeni nesil tarzı) üzerine kurgula.
+2) ${
+        requireVisualQuestions
+          ? 'GÖRSELLİ / ŞEKİLLİ SORU ZORUNLULUĞU: Soruların en az %70’inde "svgVisual" alanına sorunun çözümü için gerekli olan temiz, anlaşılır, eksiksiz bir SVG çizimi (<svg viewBox="0 0 280 130">...</svg>) üret! Geometri şekli, parsel planı, sütun/çizgi grafiği, deney düzeneği, devre şeması, sayı doğrusu veya tablo çizimi yap; etiketleri net ve okunur yerleştir.'
+          : 'Gerekli sorularda "svgVisual" alanına temiz bir SVG diyagramı veya tablo ekle.'
+      }
+3) ${
+        activeRefs.length > 0
+          ? `KAYNAK PDF / ÇIKMIŞ SORU REFERANSI: Ekte gönderilen referans kaynak dosyalarındaki (${activeRefs
+              .map((r) => r.name)
+              .join(', ')}) soru kurgusunu, görsel dilini ve zorluk çıtasını birebir model alarak benzer kalitede özgün sorular üret.`
+          : ''
+      }
+4) BİÇİM KURALI: Sorularda, şıklarda ve çözümlerde ASLA $, $$, \\frac, \\sqrt, \\cdot, \\times, ^{} gibi ham LaTeX kodları kullanma! Düz okunur Türkçe matematik/fen sembolleri kullan (√3, 2⁵, 10⁷, 3/4, ×, ·, ≤, ≥, °).
 
 ${
   imageParts.length > 0
     ? `FOTOĞRAF ANALİZİ GÖREVİ:
-1) Ekteki test/deneme fotoğraf(lar)ındaki soruları, özellikle öğrencinin yanlış işaretlediği veya boş bıraktığı soruları tek tek oku.
+1) Ekteki hatalı test fotoğraf(lar)ındaki soruları oku.
 2) "mistakeBreakdown" dizisine her hatalı/boş soru için: sorunun hangi konuya ait olduğunu, öğrencinin tam olarak NEREDE ve NEDEN hata yaptığını ("whyWrong") ve doğru çözüm stratejisini ("howToFix") açıkla.
-3) Bu hatalı soruların birebir mantığında ama sayıları ve hikâyesi değiştirilmiş ${targetQCount} adet ÖZGÜN İKİZ SORU üret.`
+3) Bu hatalı soruların birebir mantığında ama sayıları, görseli ve senaryosu yenilenmiş ${targetQCount} adet ÖZGÜN YENİ NESİL İKİZ SORU üret.`
     : `KONU & EKSİK ANALİZİ GÖREVİ:
-1) Seçilen konular (${topicSummary}) ve zorluk seviyesine (${diffObj.label}) uygun olarak öğrencinin gelişim planını ("gapAnalysis") ve dikkat etmesi gereken kritik noktaları ("mistakeBreakdown") hazırla.
-2) Tam olarak ${targetQCount} adet özgün, öğretici çoktan seçmeli test sorusu üret.`
+1) Seçilen konular (${topicSummary}) ve zorluk seviyesine (${diffObj.label}) uygun olarak öğrencinin gelişim planını ("gapAnalysis") ve kritik tuzak noktalarını ("mistakeBreakdown") hazırla.
+2) Tam olarak ${targetQCount} adet yeni nesil, bağlam temelli, şekilli/grafikli çoktan seçmeli soru üret.`
 }
 
 SADECE aşağıdaki geçerli JSON formatında yanıt ver:
@@ -1322,7 +1388,8 @@ SADECE aşağıdaki geçerli JSON formatında yanıt ver:
     {
       "id": "Q-1",
       "subject": "${selectedSubject} • Kazanım (${diffObj.label.split(' ')[0]})",
-      "questionText": "Soru metni...",
+      "svgVisual": "<svg viewBox='0 0 280 120'>...</svg>",
+      "questionText": "Bağlam temelli yeni nesil soru metni...",
       "options": ["A) ...", "B) ...", "C) ...", "D) ..."],
       "correctOption": "B) ...",
       "distractorTrap": "Bu sorudaki en yaygın çeldirici hatası",
@@ -1332,7 +1399,7 @@ SADECE aşağıdaki geçerli JSON formatında yanıt ver:
 }`;
 
       const aiResponse = await callGeminiSecure({
-        parts: [{ text: prompt }, ...imageParts],
+        parts: [{ text: prompt }, ...imageParts, ...refImageParts],
         responseMimeType: 'application/json'
       });
 
@@ -1352,6 +1419,7 @@ SADECE aşağıdaki geçerli JSON formatında yanıt ver:
               ...q,
               id: q.id || `AI-${Date.now()}-${idx + 1}`,
               subject: cleanMathFormatting(q.subject || `${selectedSubject} • Kazanım`),
+              svgVisual: typeof q.svgVisual === 'string' && q.svgVisual.includes('<svg') ? q.svgVisual : '',
               questionText: cleanMathFormatting(q.questionText || ''),
               options: (q.options || []).map((opt, oIdx) => {
                 const cleanedOpt = cleanMathFormatting(opt);
@@ -2024,6 +2092,75 @@ SADECE aşağıdaki geçerli JSON formatında yanıt ver:
                   </div>
                 </div>
 
+                {/* YENİ NESİL ŞEKİLLİ SORU & ÇIKMIŞ SORU REFERANS KÜTÜPHANESİ */}
+                <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <label className="flex items-center gap-2 text-xs font-bold text-stone-800 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={requireVisualQuestions}
+                        onChange={(e) => setRequireVisualQuestions(e.target.checked)}
+                        className="accent-emerald-700 w-3.5 h-3.5"
+                      />
+                      <span>Şekilli / Grafikli Yeni Nesil Soru Üret</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => refLibInputRef.current?.click()}
+                      className="px-2.5 py-1 rounded-lg bg-white border border-stone-300 hover:border-emerald-700 text-[11px] font-bold text-emerald-800"
+                    >
+                      + Kaynak PDF / Kitap Ekle
+                    </button>
+                    <input
+                      ref={refLibInputRef}
+                      type="file"
+                      multiple
+                      accept="image/*,.pdf"
+                      className="hidden"
+                      onChange={handleReferenceLibraryUpload}
+                    />
+                  </div>
+
+                  {referenceLibrary.length > 0 ? (
+                    <div className="space-y-1.5">
+                      <label className="flex items-center gap-1.5 text-[11px] text-emerald-900 font-semibold cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={useReferenceBank}
+                          onChange={(e) => setUseReferenceBank(e.target.checked)}
+                          className="accent-emerald-700"
+                        />
+                        <span>
+                          Kayıtlı {referenceLibrary.length} Çıkmış Soru / Kitap Kaynağını Örnek Al
+                        </span>
+                      </label>
+                      <div className="flex flex-wrap gap-1">
+                        {referenceLibrary.map((refItem) => (
+                          <span
+                            key={refItem.id}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-stone-200 text-[10px] text-stone-700"
+                          >
+                            <span className="truncate max-w-[140px]">{refItem.name}</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setReferenceLibrary((prev) => prev.filter((item) => item.id !== refItem.id))
+                              }
+                              className="text-stone-400 hover:text-rose-600"
+                            >
+                              ×
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-stone-500 leading-snug">
+                      Elindeki çıkmış soru PDF’lerini veya kitap sayfalarını buraya ekleyerek soruların birebir o kalitede üretilmesini sağlayabilirsin.
+                    </p>
+                  )}
+                </div>
+
                 {/* MOD 1: FOTOĞRAF YÜKLEME ALANI */}
                 {workMode === 'photo' && (
                   <div className="space-y-2.5">
@@ -2451,6 +2588,13 @@ SADECE aşağıdaki geçerli JSON formatında yanıt ver:
                                   <span className="font-bold text-stone-900">Soru {idx + 1}</span>
                                   <span className="text-stone-500">{cleanMathFormatting(q.subject)}</span>
                                 </div>
+
+                                {q.svgVisual && (
+                                  <div
+                                    className="p-2.5 rounded-lg bg-white border border-stone-200 flex items-center justify-center overflow-hidden"
+                                    dangerouslySetInnerHTML={{ __html: q.svgVisual }}
+                                  />
+                                )}
 
                                 <p className="text-xs sm:text-sm text-stone-800 leading-relaxed">
                                   {cleanMathFormatting(q.questionText)}
