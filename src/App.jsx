@@ -1104,10 +1104,6 @@ export default function App() {
       notify('API anahtarı temizlendi.');
       return;
     }
-    if (trimmed.startsWith('AQ.')) {
-      notify('Uyarı: AQ. ile başlayan anahtar Google Cloud OAuth formatındadır. Google AI Studio üzerinden AIzaSy... anahtarı alın.');
-      return;
-    }
     setIsTestingKey(true);
     try {
       const res = await fetch(
@@ -1129,7 +1125,7 @@ export default function App() {
         notify('API anahtarı doğrulandı! Fotoğraflardan birebir hata analizi ve ikiz soru üretimi aktif.');
       } else {
         const errData = await res.json().catch(() => ({}));
-        notify('Anahtar doğrulanamadı: ' + (errData?.error?.message || 'Lütfen AIzaSy... anahtarınızı kontrol edin.'));
+        notify('Anahtar doğrulanamadı: ' + (errData?.error?.message || 'Lütfen anahtarınızı kontrol edin.'));
       }
     } catch (_) {
       notify('Bağlantı testi sırasında ağ hatası oluştu.');
@@ -1332,6 +1328,9 @@ SADECE aşağıdaki geçerli JSON formatında yanıt ver:
       "distractorTrap": "Bu sorudaki en yaygın çeldirici hatası",
       "solutionSteps": "Adım adım anlaşılır çözüm açıklaması"
     }
+  ]
+}`;
+
       const aiResponse = await callGeminiSecure({
         parts: [{ text: prompt }, ...imageParts],
         responseMimeType: 'application/json'
@@ -1405,15 +1404,12 @@ SADECE aşağıdaki geçerli JSON formatında yanıt ver:
         }
 
         const localQuestions = buildLocalQuestionsForTarget(
-      const aiReplyObj = await callGeminiSecure({
-        systemInstruction: `Sen sabırlı ve açıklayıcı bir ${examGroup} ${selectedSubject} öğretmenisin. Öğrencinin yüklediği soruyu veya çözüm adımını incele; nerede hata yaptığını net şekilde açıkla ve doğru çözüm adımlarını göster. Yanıtında $, \\frac, \\sqrt gibi LaTeX kodları kullanma; düz Türkçe matematik simgeleri yaz.`,
-        parts
-      });
-
-      const reply = cleanMathFormatting(
-        aiReplyObj?.text ||
-          `AI Bağlantı Uyarısı (${aiReplyObj?.error || 'Anahtar eksik'}): Sağ üstteki "API Anahtarı" bölümünden AIzaSy... anahtarınızı girdiğinizde yüklediğiniz fotoğraf doğrudan okunacaktır.`
-      );
+          selectedSubject,
+          topicSummary,
+          targetQCount,
+          examGroup,
+          difficultyLevel
+        );
 
         const fallbackMistakes =
           workMode === 'photo'
@@ -1613,14 +1609,14 @@ SADECE aşağıdaki geçerli JSON formatında yanıt ver:
       if (scratchImage?.base64) {
         parts.push({ inlineData: { mimeType: scratchImage.mimeType, data: scratchImage.base64 } });
       }
-      const aiReply = await callGeminiSecure({
+      const aiReplyObj = await callGeminiSecure({
         systemInstruction: `Sen sabırlı ve açıklayıcı bir ${examGroup} ${selectedSubject} öğretmenisin. Öğrencinin yüklediği soruyu veya çözüm adımını incele; nerede hata yaptığını net şekilde açıkla ve doğru çözüm adımlarını göster. Yanıtında $, \\frac, \\sqrt gibi LaTeX kodları kullanma; düz Türkçe matematik simgeleri yaz.`,
         parts
       });
 
       const reply = cleanMathFormatting(
-        aiReply ||
-          'Çözüm adımını inceledim: Öncelikle soru kökündeki verilen birimleri (cm/m, saniye/dakika veya mol/litre gibi) eşitlemen gerekiyor. Sonrasında formüldeki katsayıları yerine koyarak işlemi tamamladığında doğru sonuca ulaşacaksın. İstersen adım adım birlikte kontrol edelim!'
+        aiReplyObj?.text ||
+          `AI Bağlantı Uyarısı (${aiReplyObj?.error || 'Anahtar eksik'}): Sağ üstteki "API Anahtarı" bölümünden AIzaSy... anahtarınızı girdiğinizde yüklediğiniz fotoğraf doğrudan okunacaktır.`
       );
 
       setCoachMessages((prev) => [...prev, { role: 'system', text: reply }]);
@@ -1779,14 +1775,14 @@ SADECE aşağıdaki geçerli JSON formatında yanıt ver:
           <div className="bg-stone-900 text-white py-3 px-4">
             <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
               <span className="text-stone-300">
-                Google AI Studio Anahtarı (<code className="text-emerald-400">AIzaSy...</code>) — Fotoğraflardan birebir soru okumak için kullanın:
+                Google Gemini API Anahtarınız — Fotoğraflardan birebir soru okumak için kullanın:
               </span>
               <div className="flex items-center gap-2 w-full sm:w-auto">
                 <input
                   type="password"
                   value={customApiKey}
                   onChange={(e) => handleApiKeyChange(e.target.value)}
-                  placeholder="AIzaSy... yapıştırın"
+                  placeholder="API anahtarınızı yapıştırın"
                   className="px-3 py-1.5 rounded bg-stone-800 border border-stone-700 text-white w-full sm:w-64 outline-none"
                 />
                 <button
