@@ -1157,13 +1157,23 @@ export default function App() {
         const sData = await serverRes.json();
         if (sData?.text) {
           setEngineStatus('Canlı AI Aktif');
-          return sData.text;
+          return { text: sData.text, error: null };
+        }
+      } else {
+        const errObj = await serverRes.json().catch(() => ({}));
+        const serverErr = errObj?.error || `Sunucu Hatası (${serverRes.status})`;
+        if (!customApiKey.trim()) {
+          return { text: null, error: serverErr };
         }
       }
-    } catch (_) {}
+    } catch (e) {
+      if (!customApiKey.trim()) {
+        return { text: null, error: 'Sunucu uç noktasına (/api/analyze) ulaşılamadı.' };
+      }
+    }
 
     const key = customApiKey.trim();
-    if (!key) return null;
+    if (!key) return { text: null, error: 'API anahtarı bulunamadı.' };
 
     const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
     try {
@@ -1180,12 +1190,17 @@ export default function App() {
         const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
         if (text) {
           setEngineStatus('Gemini AI Aktif ✓');
-          return text;
+          return { text, error: null };
         }
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        return { text: null, error: errData?.error?.message || `Google API Hatası (${res.status})` };
       }
-    } catch (_) {}
+    } catch (err) {
+      return { text: null, error: 'Ağ bağlantı hatası: ' + err.message };
+    }
 
-    return null;
+    return { text: null, error: 'Yapay zekâdan yanıt alınamadı.' };
   };
 
   const handleMultiFileUpload = async (e) => {
@@ -1317,13 +1332,13 @@ SADECE aşağıdaki geçerli JSON formatında yanıt ver:
       "distractorTrap": "Bu sorudaki en yaygın çeldirici hatası",
       "solutionSteps": "Adım adım anlaşılır çözüm açıklaması"
     }
-  ]
-}`;
-
-      const rawText = await callGeminiSecure({
+      const aiResponse = await callGeminiSecure({
         parts: [{ text: prompt }, ...imageParts],
         responseMimeType: 'application/json'
       });
+
+      const rawText = aiResponse?.text || null;
+      const aiError = aiResponse?.error || null;
 
       let nextReport = null;
       let usedAI = false;
@@ -1378,13 +1393,27 @@ SADECE aşağıdaki geçerli JSON formatında yanıt ver:
       }
 
       if (!nextReport) {
+        // FOTOĞRAF MODUNDA ASLA SAHTE/OTOMATİK SORU ÜRETME — GERÇEK HATAYI GÖSTER!
+        if (workMode === 'photo' && imageParts.length > 0) {
+          setProfileWarning(
+            `Fotoğraf okunamadı! Sebep: ${
+              aiError || 'Vercel sunucusunda /api/analyze.js dosyası bulunamadı veya GEMINI_API_KEY geçersiz.'
+            } — Hemen test etmek için sağ üstteki "API Anahtarı" butonuna AIzaSy... anahtarınızı girip deneyebilirsiniz.`
+          );
+          notify('Fotoğraf AI bağlantısı başarısız oldu, detay ekranda gösterildi.');
+          return;
+        }
+
         const localQuestions = buildLocalQuestionsForTarget(
-          selectedSubject,
-          `${topicSummary} ${customNotes}`,
-          targetQCount,
-          examGroup,
-          difficultyLevel
-        );
+      const aiReplyObj = await callGeminiSecure({
+        systemInstruction: `Sen sabırlı ve açıklayıcı bir ${examGroup} ${selectedSubject} öğretmenisin. Öğrencinin yüklediği soruyu veya çözüm adımını incele; nerede hata yaptığını net şekilde açıkla ve doğru çözüm adımlarını göster. Yanıtında $, \\frac, \\sqrt gibi LaTeX kodları kullanma; düz Türkçe matematik simgeleri yaz.`,
+        parts
+      });
+
+      const reply = cleanMathFormatting(
+        aiReplyObj?.text ||
+          `AI Bağlantı Uyarısı (${aiReplyObj?.error || 'Anahtar eksik'}): Sağ üstteki "API Anahtarı" bölümünden AIzaSy... anahtarınızı girdiğinizde yüklediğiniz fotoğraf doğrudan okunacaktır.`
+      );
 
         const fallbackMistakes =
           workMode === 'photo'
