@@ -1257,7 +1257,7 @@ SADECE geçerli JSON döndür:
       );
 
       // Kurucu havuzu öncelik anahtarı aktifse ve eşleşen sorular varsa doğrudan havuzdan karma/ikiz test oluştur
-      if (vaultPriorityMode && vaultMatchedAll.length >= Math.min(4, effQuestionCount) && !customOverride?.isDemo) {
+      if (vaultPrioritizePool && vaultMatchedAll.length >= Math.min(4, effQuestionCount) && !customOverride?.isDemo) {
         const shuffledVault = [...vaultMatchedAll].sort(() => Math.random() - 0.5);
         const pickedVaultQs = Array.from({ length: effQuestionCount }, (_, i) => {
           const base = shuffledVault[i % shuffledVault.length];
@@ -1612,7 +1612,7 @@ SADECE JSON döndür:
         ? ['turkce', 'sosyal', 'fen', 'matematik']
         : calcFieldTrack === 'Eşit Ağırlık'
         ? ['turkce', 'sosyal', 'matematik', 'fen']
-        : ['turkce', 'sosyal', 'fen', 'matematik'];
+        : ['turkce', 'fen', 'sosyal', 'matematik'];
 
     const isHighTarget = calcExamType === 'LGS' ? targetNum >= 455 : targetNum >= 410;
     let remaining = neededNet;
@@ -2072,6 +2072,11 @@ SADECE JSON döndür:
 
                   {uploadedFiles.length > 0 && (
                     <div className="space-y-1.5">
+                      {uploadedFiles.some((f) => f.name?.toLowerCase().endsWith('.pdf')) && (
+                        <div className="p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900">
+                          Not: Çok sayfalı PDF dosyalarında en verimli sonuç için ilk sayfalar analiz edilir.
+                        </div>
+                      )}
                       {uploadedFiles.map((f, i) => (
                         <div key={f.id} className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-stone-50 border border-stone-200 text-xs">
                           <div className="flex items-center gap-2 truncate">
@@ -2198,6 +2203,60 @@ SADECE JSON döndür:
                       </button>
                     </div>
                   </div>
+
+                  {/* Ertesi Gün / Haftalık Oluşturulan Gün Gün Program Çıktısı (PDF Yazdırılabilir) */}
+                  {activePlanList.length > 0 && (
+                    <div ref={printablePlanRef} className="p-4 rounded-xl bg-white border border-emerald-200 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2">
+                        <span className="text-xs font-bold text-emerald-900">
+                          {planViewMode === 'tomorrow' ? 'Ertesi Gün (Kısa Vade) Çalışma Planı' : '7 Günlük Kişiselleştirilmiş Çalışma Programı'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setStudyStreakDays((s) => s + 1);
+                            notify('Tebrikler! Bugünün görevleri tamamlandı, çalışma seriniz +1 gün arttı!');
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold no-print"
+                        >
+                          ✓ Bugünün Görevlerini Tamamladım (+1 Seri)
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {activePlanList.map((dayObj, dIdx) => (
+                          <div key={dayObj.day} className="p-3 rounded-xl bg-[#FAF9F6] border border-stone-200 space-y-2 text-xs">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-bold text-stone-900">{dayObj.day}</span>
+                              <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded">
+                                {dayObj.focus}
+                              </span>
+                            </div>
+                            <div className="space-y-1.5">
+                              {(dayObj.blocks || []).map((blk, bIdx) => {
+                                const bKey = `${dIdx}-${bIdx}`;
+                                const isDone = !!completedBlocks[bKey];
+                                return (
+                                  <div
+                                    key={bKey}
+                                    onClick={() => setCompletedBlocks((prev) => ({ ...prev, [bKey]: !prev[bKey] }))}
+                                    className={`p-2 rounded-lg border flex items-start justify-between gap-2 cursor-pointer transition ${
+                                      isDone ? 'bg-emerald-50/80 border-emerald-200 text-stone-400 line-through' : 'bg-white border-stone-200'
+                                    }`}
+                                  >
+                                    <div className="flex items-start gap-1.5">
+                                      <CheckCircle2 className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${isDone ? 'text-emerald-600' : 'text-stone-300'}`} />
+                                      <span>{blk.task}</span>
+                                    </div>
+                                    <span className="text-[10px] text-stone-400 shrink-0">{blk.time}</span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {/* 5+ Deneme Analizi Havuzu & Net Gelişim Grafiği */}
                   <div className="p-4 rounded-xl bg-[#FAF9F6] border border-stone-200 space-y-3">
@@ -3265,6 +3324,20 @@ SADECE JSON döndür:
                         )}
                       </div>
                     </div>
+
+                    {isExamSubmitted && (
+                      <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-950 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <strong>Sınav Performans Özeti:</strong> {totalQ} soruda {correctCount} doğru, {wrongCount} yanlış ile{' '}
+                          <strong>%{successPercent}</strong> başarı sağladınız ({calculatedNet} Net).
+                        </div>
+                        <span className="text-[11px] font-semibold text-emerald-800">
+                          {successPercent >= 80
+                            ? 'Harika gidiyorsun! Zorluk seviyesini bir kademe artırabilirsin.'
+                            : 'Yanlış yaptığın sorular Hata Defterim sekmesine aktarıldı; ikiz testle pekiştir.'}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   {/* Odaklanarak Çöz Modu İleri / Geri & Soru Numarası Gezgini */}
@@ -3761,10 +3834,11 @@ SADECE JSON döndür:
                       <div key={d.key} className="p-2.5 rounded-xl bg-white border border-stone-200 text-xs">
                         <div className="font-bold text-stone-900">{d.label}</div>
                         <div className="text-[11px] text-stone-500">
-                          Mevcut: {d.net.toFixed(1)} → Hedef: <strong>{d.targetSubjNet.toFixed(1)}</strong>
+                          Mevcut: {d.net.toFixed(2).replace('.', ',')} → Hedef:{' '}
+                          <strong className="text-emerald-700">{d.targetSubjNet.toFixed(2).replace('.', ',')}</strong>
                         </div>
                         {d.addNet > 0 && (
-                          <span className="inline-block mt-1 px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 text-[10px] font-bold">
+                          <span className="inline-block mt-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 text-[10px] font-bold">
                             +{d.addNet} Net Artış
                           </span>
                         )}
@@ -3772,7 +3846,7 @@ SADECE JSON döndür:
                     ))}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 no-print">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 no-print">
                     <button
                       type="button"
                       onClick={() => handleDownloadDirectPdf(printableBoostRef, 'Net_Artis_Recetesi')}
@@ -3781,6 +3855,17 @@ SADECE JSON döndür:
                       <Download className="w-3.5 h-3.5" />
                       <span>Reçeteyi PDF İndir</span>
                     </button>
+                    <a
+                      href={`https://wa.me/?text=${encodeURIComponent(
+                        `AnalizMatik ${calcExamType} Net Artış Reçetem:\n• Mevcut: ${netBoostReport.totalNet} Net (${calcExamType === 'TYT' ? netBoostReport.placementScore : netBoostReport.currentScore} Puan)\n• Hedef: ${netBoostReport.targetScore} Puan (+${netBoostReport.neededNet} Net)\n• ${netBoostReport.headlineSummary}`
+                      )}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="py-2 rounded-xl border border-emerald-400 bg-white hover:bg-emerald-50 text-emerald-900 text-xs font-bold flex items-center justify-center gap-1.5"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5" />
+                      <span>WhatsApp’ta Paylaş</span>
+                    </a>
                     <button
                       type="button"
                       onClick={() => {
@@ -4097,7 +4182,7 @@ SADECE JSON döndür:
             <button onClick={() => setConsultationModalOpen(false)} className="absolute top-4 right-4 p-1.5 rounded-lg text-stone-400">
               <X className="w-4 h-4" />
             </button>
-            <h3 className="text-lg font-bold text-stone-900">Ücretsiz 15 Dk Ön Görüşme Randevusu</h3>
+            <h3 className="text-lg font-bold text-stone-900">Ücretsiz 15 Dk Ön Görüşme & Karne Analizi</h3>
             {!consultationSent ? (
               <form
                 onSubmit={(e) => {
@@ -4111,7 +4196,7 @@ SADECE JSON döndür:
                   required
                   value={consultationForm.name}
                   onChange={(e) => setConsultationForm({ ...consultationForm, name: e.target.value })}
-                  placeholder="Veli / Öğrenci Adı Soyadı *"
+                  placeholder="Veli veya Öğrenci Adı Soyadı *"
                   className="w-full px-3 py-2 rounded-lg border border-stone-300"
                 />
                 <input
@@ -4128,18 +4213,108 @@ SADECE JSON döndür:
                   className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white"
                 >
                   <option>Hafta İçi Akşam (18:00 - 21:00)</option>
-                  <option>Cumartesi Gündüz (11:00 - 17:00)</option>
-                  <option>Pazar Gündüz (12:00 - 18:00)</option>
+                  <option>Cumartesi Gündüz (10:00 - 17:00)</option>
+                  <option>Pazar Gündüz (11:00 - 18:00)</option>
                 </select>
-                <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-700 text-white font-bold">
+                <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold">
                   Randevu Talebi Oluştur
                 </button>
               </form>
             ) : (
-              <div className="py-4 text-center space-y-2 text-xs">
-                <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
-                <div className="font-bold text-stone-900 text-sm">Randevu Talebiniz Alındı</div>
-                <p className="text-stone-600">Eğitim danışmanımız seçtiğiniz zaman dilimi için sizinle iletişime geçecektir.</p>
+              <div className="py-4 text-center space-y-3 text-xs">
+                <CheckCircle2 className="w-9 h-9 text-emerald-600 mx-auto" />
+                <div className="font-bold text-stone-900">Randevu Talebiniz Alındı</div>
+                <p className="text-stone-600">Danışman hocamız seçtiğiniz zaman dilimi için WhatsApp üzerinden dönüş yapacaktır.</p>
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(
+                    `Merhaba, AnalizMatik Ücretsiz 15 Dk Ön Görüşme & Karne Analizi randevusu almak istiyorum.\nAd Soyad: ${consultationForm.name}\nTelefon: ${consultationForm.phone}\nZaman: ${consultationForm.preferredDay}`
+                  )}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 text-white font-bold"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  <span>WhatsApp’tan Hemen Mesaj Gönder</span>
+                </a>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ÜYELİK BAŞVURU & IBAN / WHATSAPP AKTİVASYON MODALI */}
+      {orderModalOpen && (
+        <div className="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-stone-200 relative space-y-4">
+            <button onClick={() => setOrderModalOpen(false)} className="absolute top-4 right-4 p-1.5 rounded-lg text-stone-400">
+              <X className="w-4 h-4" />
+            </button>
+            <h3 className="text-lg font-bold text-stone-900">{selectedPlanName}</h3>
+            {!orderSubmitted ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setOrderSubmitted(true);
+                }}
+                className="space-y-3 text-xs"
+              >
+                <input
+                  type="text"
+                  required
+                  value={orderForm.parentOrStudentName}
+                  onChange={(e) => setOrderForm({ ...orderForm, parentOrStudentName: e.target.value })}
+                  placeholder="Veli / Öğrenci Adı Soyadı *"
+                  className="w-full px-3 py-2 rounded-lg border border-stone-300"
+                />
+                <input
+                  type="tel"
+                  required
+                  value={orderForm.phone}
+                  onChange={(e) => setOrderForm({ ...orderForm, phone: e.target.value })}
+                  placeholder="Telefon Numaranız (05XX...) *"
+                  className="w-full px-3 py-2 rounded-lg border border-stone-300"
+                />
+                <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 text-[11px] text-stone-600 space-y-1">
+                  <div className="font-bold text-stone-800 flex items-center gap-1.5">
+                    <CreditCard className="w-3.5 h-3.5 text-emerald-700" />
+                    <span>Taahhütsüz Aylık Üyelik • 7 Gün Koşulsuz İade</span>
+                  </div>
+                  <p>Başvuru sonrası EFT/Havale IBAN bilgisi ve WhatsApp aktivasyon bağlantısı anında açılır.</p>
+                </div>
+                <button type="submit" className="w-full py-2.5 rounded-xl bg-stone-900 hover:bg-emerald-800 text-white font-bold">
+                  Ödeme & Aktivasyon Bilgilerini Göster
+                </button>
+              </form>
+            ) : (
+              <div className="space-y-3 text-xs">
+                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1.5">
+                  <div className="font-bold text-emerald-950">Havale / EFT Hesap Bilgisi</div>
+                  <div className="flex items-center justify-between gap-2 bg-white p-2 rounded-lg border border-emerald-200 font-mono text-[11px]">
+                    <span>TR00 0000 0000 0000 0000 0000 00</span>
+                    <button
+                      type="button"
+                      onClick={() => safeCopyToClipboard('iban', 'TR00 0000 0000 0000 0000 0000 00')}
+                      className="px-2 py-1 rounded bg-emerald-700 text-white font-sans font-bold flex items-center gap-1"
+                    >
+                      <Copy className="w-3 h-3" />
+                      <span>Kopyala</span>
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-emerald-900">
+                    Açıklama kısmına <strong>{orderForm.parentOrStudentName}</strong> yazarak dekontu WhatsApp hattımıza ilettiğinizde Pro kodunuz tanımlanır.
+                  </p>
+                </div>
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(
+                    `Merhaba, AnalizMatik ${selectedPlanName} için aktivasyon talep ediyorum.\nAd Soyad: ${orderForm.parentOrStudentName}\nTelefon: ${orderForm.phone}`
+                  )}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center justify-center gap-1.5"
+                >
+                  <MessageSquare className="w-4 h-4" />
+                  <span>WhatsApp ile Dekont & Aktivasyon Bildir</span>
+                </a>
               </div>
             )}
           </div>
