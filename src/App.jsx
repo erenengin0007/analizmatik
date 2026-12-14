@@ -336,9 +336,52 @@ function renderParametricVisual(templateId, params = {}) {
         <text x="254" y="112" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#78350f">${p.v2}</text>
       </svg>`;
 
+    case 'COORDINATE_FUNCTION':
+      return `<svg viewBox="0 0 340 142" class="w-full max-w-[310px] mx-auto my-2" xmlns="http://www.w3.org/2000/svg">
+        <rect x="8" y="6" width="324" height="130" rx="10" fill="#fafaf9" stroke="#e7e5e4"/>
+        <line x1="36" y1="98" x2="304" y2="98" stroke="#57534e" stroke-width="1.5"/>
+        <line x1="120" y1="16" x2="120" y2="126" stroke="#57534e" stroke-width="1.5"/>
+        <line x1="70" y1="118" x2="265" y2="26" stroke="#047857" stroke-width="2.2"/>
+        <circle cx="120" cy="94" r="3.5" fill="#b45309"/>
+        <circle cx="212" cy="51" r="3.5" fill="#0369a1"/>
+        <text x="220" y="45" font-size="9.5" font-weight="bold" fill="#0c4a6e">${p.v1}</text>
+        <text x="130" y="112" font-size="9.5" font-weight="bold" fill="#78350f">${p.v2}</text>
+      </svg>`;
+
+    case 'CELL_DNA_MODEL':
+      return `<svg viewBox="0 0 340 142" class="w-full max-w-[310px] mx-auto my-2" xmlns="http://www.w3.org/2000/svg">
+        <rect x="8" y="6" width="324" height="130" rx="10" fill="#fafaf9" stroke="#e7e5e4"/>
+        <ellipse cx="110" cy="71" rx="68" ry="44" fill="#ecfdf5" stroke="#047857" stroke-width="2"/>
+        <circle cx="110" cy="71" r="18" fill="#fef3c7" stroke="#b45309" stroke-width="1.6"/>
+        <text x="110" y="74" text-anchor="middle" font-size="9" font-weight="bold" fill="#78350f">Çekirdek</text>
+        <path d="M215,28 Q255,50 215,72 Q175,94 215,116" fill="none" stroke="#0369a1" stroke-width="2.2"/>
+        <path d="M255,28 Q215,50 255,72 Q295,94 255,116" fill="none" stroke="#be123c" stroke-width="2.2"/>
+        <text x="235" y="128" text-anchor="middle" font-size="9" font-weight="bold" fill="#44403c">${p.v1}</text>
+      </svg>`;
+
     default:
       return '';
   }
+}
+
+function shuffleOptionsWithAnswer(options = [], correctOption = '') {
+  if (!Array.isArray(options) || options.length < 2) return { options, correctOption };
+  const letters = ['A)', 'B)', 'C)', 'D)', 'E)'];
+  const cleanBodies = options.map((opt) => ({
+    body: String(opt).replace(/^[A-E]\)\s*/i, '').trim(),
+    isCorrect: String(opt).trim() === String(correctOption).trim()
+  }));
+  for (let i = cleanBodies.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cleanBodies[i], cleanBodies[j]] = [cleanBodies[j], cleanBodies[i]];
+  }
+  let nextCorrect = correctOption;
+  const nextOptions = cleanBodies.map((item, idx) => {
+    const formatted = `${letters[idx] || `${idx + 1})`} ${item.body}`;
+    if (item.isCorrect) nextCorrect = formatted;
+    return formatted;
+  });
+  return { options: nextOptions, correctOption: nextCorrect };
 }
 
 // ============================================================================
@@ -697,6 +740,8 @@ export default function App() {
     }
   });
   const [mistakeNotebookAnswers, setMistakeNotebookAnswers] = useState({});
+  const [mistakeSubjectFilter, setMistakeSubjectFilter] = useState('Tümü');
+  const [examResultFilter, setExamResultFilter] = useState('all');
 
   const [focusSingleQuestionMode, setFocusSingleQuestionMode] = useState(false);
   const [autoSubmitOnTimeout, setAutoSubmitOnTimeout] = useState(true);
@@ -1094,7 +1139,7 @@ SADECE geçerli JSON döndür:
 Girdi / Konu / Not: "${effInputText}".
 Lütfen TAM ${effQuestionCount} ADET özgün çoktan seçmeli yeni nesil soru üret.
 Hazır vektör şablonlarından uygun olanını "visualTemplate" alanına yaz ve "visualParams" ile üzerindeki sayıları yeni hikâyene göre doldur:
-- "GRID_PARCEL", "THREE_SQUARES_TRIANGLE", "BERNOULLI_PIPE", "PARABOLA_GRAPH", "POPULATION_PYRAMID", "TRIANGLE_EUCLID", "ELECTRIC_CIRCUIT", "GALVANIC_CELL" veya "".
+- "GRID_PARCEL", "THREE_SQUARES_TRIANGLE", "BERNOULLI_PIPE", "PARABOLA_GRAPH", "POPULATION_PYRAMID", "TRIANGLE_EUCLID", "ELECTRIC_CIRCUIT", "GALVANIC_CELL", "COORDINATE_FUNCTION", "CELL_DNA_MODEL" veya "".
 Kesinlikle LaTeX kullanma; temiz Unicode semboller kullan (√, ×, ·, ², ³, ÷, ≤, ≥).
 SADECE geçerli JSON döndür:
 {
@@ -1108,6 +1153,7 @@ SADECE geçerli JSON döndür:
     {
       "id": "Q-1",
       "subject": "${effSubject} • Kazanım",
+      "difficulty": "Yeni Nesil",
       "visualTemplate": "",
       "visualParams": {},
       "questionText": "Soru metni...",
@@ -1159,12 +1205,17 @@ SADECE geçerli JSON döndür:
         ];
         questions = Array.from({ length: effQuestionCount }, (_, i) => {
           const base = localPool[i % localPool.length];
+          const shuffled = shuffleOptionsWithAnswer(
+            base.options.map((o) => cleanMathText(o)),
+            cleanMathText(base.correctOption)
+          );
           return {
             ...base,
             id: `${base.id}-${Date.now()}-${i + 1}`,
+            difficulty: i % 3 === 0 ? 'Yeni Nesil' : i % 3 === 1 ? 'Orta Düzey' : 'Temel Kavrama',
             questionText: cleanMathText(base.questionText),
-            options: base.options.map((o) => cleanMathText(o)),
-            correctOption: cleanMathText(base.correctOption),
+            options: shuffled.options,
+            correctOption: shuffled.correctOption,
             solutionSteps: cleanMathText(base.solutionSteps),
             svgVisual:
               base.svgVisual ||
@@ -1188,6 +1239,7 @@ SADECE geçerli JSON döndür:
 
       setActiveReport(nextReport);
       setSelectedQuestionChoices({});
+      setExamResultFilter('all');
       setFocusedQuestionIdx(0);
       setIsExamSubmitted(false);
       setTimerSeconds(questions.length * 120);
@@ -1469,6 +1521,10 @@ SADECE JSON döndür:
     (q) => selectedQuestionChoices[q.id] && selectedQuestionChoices[q.id] === q.correctOption
   ).length;
   const wrongCount = Math.max(0, answeredCount - correctCount);
+  const netPenalty = isHighSchoolGrade ? 0.25 : 1 / 3;
+  const calculatedNet = Math.max(0, correctCount - wrongCount * netPenalty).toFixed(2).replace('.', ',');
+  const successPercent = totalQ > 0 ? Math.round((correctCount / totalQ) * 100) : 0;
+  const formattedTimer = `${String(Math.floor(timerSeconds / 60)).padStart(2, '0')}:${String(timerSeconds % 60).padStart(2, '0')}`;
   const activePlanList =
     customPlanDays.length > 0
       ? planViewMode === 'tomorrow'
@@ -2444,19 +2500,53 @@ SADECE JSON döndür:
                       </p>
                     </div>
                     {mistakeNotebook.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMistakeNotebook([]);
-                          setMistakeNotebookAnswers({});
-                          notify('Hata defteri temizlendi.');
-                        }}
-                        className="text-xs font-semibold text-rose-600 hover:underline"
-                      >
-                        Tümünü Temizle
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const topics = mistakeNotebook.slice(0, 6).map((m) => m.subject).join(', ');
+                            runAnalysis('orta', {
+                              skipProfileCheck: true,
+                              workMode: 'manual',
+                              scoreInputText: `Hata Defteri Karma Telafi Konuları: ${topics}`,
+                              questionCount: Math.min(10, Math.max(6, mistakeNotebook.length))
+                            });
+                          }}
+                          className="px-3 py-1.5 rounded-lg bg-stone-900 hover:bg-emerald-800 text-white text-xs font-bold"
+                        >
+                          Hata Defterimden Karma Sınav Yap
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMistakeNotebook([]);
+                            setMistakeNotebookAnswers({});
+                            notify('Hata defteri temizlendi.');
+                          }}
+                          className="text-xs font-semibold text-rose-600 hover:underline"
+                        >
+                          Tümünü Temizle
+                        </button>
+                      </div>
                     )}
                   </div>
+
+                  {mistakeNotebook.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 text-[11px]">
+                      {['Tümü', ...new Set(mistakeNotebook.map((m) => m.subject.split('•')[0].trim()))].map((subj) => (
+                        <button
+                          key={subj}
+                          type="button"
+                          onClick={() => setMistakeSubjectFilter(subj)}
+                          className={`px-2.5 py-1 rounded-lg font-bold border ${
+                            mistakeSubjectFilter === subj ? 'bg-stone-900 text-white border-stone-900' : 'bg-stone-50 text-stone-700 border-stone-200'
+                          }`}
+                        >
+                          {subj}
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
                   {mistakeNotebook.length === 0 ? (
                     <div className="p-8 rounded-xl bg-[#FAF9F6] border border-dashed border-stone-300 text-center text-xs text-stone-500">
@@ -2464,53 +2554,58 @@ SADECE JSON döndür:
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      {mistakeNotebook.map((mq, idx) => {
-                        const retryChoice = mistakeNotebookAnswers[mq.id] || '';
-                        return (
-                          <div key={mq.id} className="p-4 rounded-xl bg-[#FAF9F6] border border-stone-200 space-y-2.5 text-xs">
-                            <div className="flex items-center justify-between">
-                              <span className="font-bold text-rose-800">
-                                Hata #{idx + 1} • {mq.subject} ({mq.savedDate})
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => setMistakeNotebook((prev) => prev.filter((item) => item.id !== mq.id))}
-                                className="text-stone-400 hover:text-rose-600"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                            <p className="text-stone-800 leading-relaxed">{mq.questionText}</p>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                              {mq.options.map((opt) => {
-                                const isRight = retryChoice && opt === mq.correctOption;
-                                const isWrong = retryChoice === opt && opt !== mq.correctOption;
-                                return (
+                      {mistakeNotebook
+                        .filter((mq) => mistakeSubjectFilter === 'Tümü' || mq.subject.startsWith(mistakeSubjectFilter))
+                        .map((mq, idx) => {
+                          const retryChoice = mistakeNotebookAnswers[mq.id] || '';
+                          return (
+                            <div key={mq.id} className="p-4 rounded-xl border border-stone-200 bg-[#FAF9F6] space-y-2.5 text-xs">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-bold text-stone-900">
+                                  {idx + 1}. {mq.subject}
+                                </span>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-[10px] text-stone-400">{mq.savedDate}</span>
                                   <button
-                                    key={opt}
                                     type="button"
-                                    onClick={() => setMistakeNotebookAnswers((prev) => ({ ...prev, [mq.id]: opt }))}
-                                    className={`px-2.5 py-1.5 rounded border text-left transition ${
-                                      isRight
-                                        ? 'bg-emerald-700 text-white border-emerald-700 font-bold'
-                                        : isWrong
-                                        ? 'bg-rose-600 text-white border-rose-600 font-bold'
-                                        : 'bg-white border-stone-200 text-stone-700 hover:border-emerald-600'
-                                    }`}
+                                    onClick={() => setMistakeNotebook((prev) => prev.filter((item) => item.id !== mq.id))}
+                                    className="text-stone-400 hover:text-rose-600"
                                   >
-                                    {opt}
+                                    <Trash2 className="w-3.5 h-3.5" />
                                   </button>
-                                );
-                              })}
-                            </div>
-                            {retryChoice && (
-                              <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-950">
-                                <strong>Doğru Cevap:</strong> {mq.correctOption} — {mq.solutionSteps}
+                                </div>
                               </div>
-                            )}
-                          </div>
-                        );
-                      })}
+                              <p className="text-stone-800 leading-relaxed">{mq.questionText}</p>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                {(mq.options || []).map((opt) => {
+                                  const isPicked = retryChoice === opt;
+                                  const isRight = retryChoice && opt === mq.correctOption;
+                                  return (
+                                    <button
+                                      key={opt}
+                                      type="button"
+                                      onClick={() => setMistakeNotebookAnswers((prev) => ({ ...prev, [mq.id]: opt }))}
+                                      className={`px-2.5 py-1.5 rounded border text-left transition ${
+                                        isRight
+                                          ? 'bg-emerald-700 text-white border-emerald-700 font-semibold'
+                                          : isPicked
+                                          ? 'bg-rose-600 text-white border-rose-600 font-semibold'
+                                          : 'bg-white border-stone-200 text-stone-700 hover:border-stone-500'
+                                      }`}
+                                    >
+                                      {opt}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                              {retryChoice && (
+                                <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-950">
+                                  <strong>Doğru Cevap:</strong> {mq.correctOption} — {mq.solutionSteps}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
                     </div>
                   )}
                 </div>
@@ -2574,6 +2669,14 @@ SADECE JSON döndür:
 
                   <div
                     onClick={() => quickScanInputRef.current?.click()}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const droppedFile = e.dataTransfer?.files?.[0];
+                      if (droppedFile) {
+                        handleQuickTopicPhotoScan({ target: { files: [droppedFile] } });
+                      }
+                    }}
                     className="p-6 rounded-2xl border-2 border-dashed border-emerald-300 hover:border-emerald-700 bg-[#FAF9F6] hover:bg-emerald-50/30 cursor-pointer text-center space-y-2 transition-all"
                   >
                     <input
@@ -2585,16 +2688,21 @@ SADECE JSON döndür:
                     />
                     <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-xs">
                       <Upload className="w-4 h-4" />
-                      <span>{isQuickScanning ? 'Konu Taranıyor & Tuzaklar Çıkarılıyor...' : 'Soru veya Kitap Sayfası Fotoğrafı Yükle'}</span>
+                      <span>{isQuickScanning ? 'Konu Taranıyor & Tuzaklar Çıkarılıyor...' : 'Soru Fotoğrafını Buraya Sürükle veya Seç'}</span>
                     </div>
                   </div>
 
                   {quickTopicScan && (
                     <div ref={printableQuickScanRef} className="p-5 rounded-2xl bg-[#FAF9F6] border border-emerald-200 space-y-4">
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-3">
-                        <div>
+                        <div className="flex-1 min-w-[200px]">
                           <div className="text-[11px] font-bold uppercase text-emerald-800">{quickTopicScan.detectedSubject}</div>
-                          <h4 className="text-base font-bold text-stone-900">{quickTopicScan.detectedTopic}</h4>
+                          <input
+                            type="text"
+                            value={quickTopicScan.detectedTopic}
+                            onChange={(e) => setQuickTopicScan({ ...quickTopicScan, detectedTopic: e.target.value })}
+                            className="text-base font-bold text-stone-900 bg-transparent border-b border-dashed border-stone-300 focus:border-emerald-700 outline-none w-full"
+                          />
                         </div>
                         <div className="flex flex-wrap items-center gap-2 no-print">
                           <button
@@ -2758,15 +2866,36 @@ SADECE JSON döndür:
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-100 text-xs">
-                      <div className="text-stone-600">
-                        İşaretlenen: <strong>{answeredCount}</strong> / {totalQ}
+                      <div className="text-stone-600 flex flex-wrap items-center gap-2">
+                        <span>
+                          İşaretlenen: <strong>{answeredCount}</strong> / {totalQ}
+                        </span>
                         {isExamSubmitted && (
-                          <span className="ml-3 px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-bold border border-emerald-200">
-                            {correctCount}D • {wrongCount}Y → {calculatedNet} Net
-                          </span>
+                          <>
+                            <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-bold border border-emerald-200">
+                              {correctCount}D • {wrongCount}Y → {calculatedNet} Net (%{successPercent} Başarı)
+                            </span>
+                            <div className="flex items-center gap-1">
+                              {[
+                                ['all', 'Tümü'],
+                                ['wrong_blank', 'Sadece Yanlış & Boşlar']
+                              ].map(([k, lbl]) => (
+                                <button
+                                  key={k}
+                                  type="button"
+                                  onClick={() => setExamResultFilter(k)}
+                                  className={`px-2 py-0.5 rounded text-[11px] font-bold border ${
+                                    examResultFilter === k ? 'bg-stone-900 text-white border-stone-900' : 'bg-white text-stone-600 border-stone-200'
+                                  }`}
+                                >
+                                  {lbl}
+                                </button>
+                              ))}
+                            </div>
+                          </>
                         )}
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         {!isExamSubmitted ? (
                           <button
                             type="button"
@@ -2799,22 +2928,86 @@ SADECE JSON döndür:
                             <span>Testi Bitir & Puanla</span>
                           </button>
                         ) : (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedQuestionChoices({});
-                              setIsExamSubmitted(false);
-                              setShowAnswerKey(false);
-                            }}
-                            className="px-3 py-1.5 rounded-lg border border-stone-300 text-stone-700 font-semibold flex items-center gap-1"
-                          >
-                            <RotateCcw className="w-3.5 h-3.5" />
-                            <span>Tekrar Çöz</span>
-                          </button>
+                          <>
+                            {wrongCount > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const wrongTopics = activeReport.twinQuestions
+                                    .filter((q) => selectedQuestionChoices[q.id] && selectedQuestionChoices[q.id] !== q.correctOption)
+                                    .map((q) => q.subject)
+                                    .join(', ');
+                                  runAnalysis('orta', {
+                                    skipProfileCheck: true,
+                                    workMode: 'manual',
+                                    scoreInputText: `Yanlış Yapılan Kazanımlardan İkiz Telafi: ${wrongTopics}`,
+                                    questionCount: Math.min(10, Math.max(6, wrongCount * 2))
+                                  });
+                                }}
+                                className="px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-bold flex items-center gap-1"
+                              >
+                                <Sparkles className="w-3.5 h-3.5" />
+                                <span>Yanlışlarımdan İkiz Telafi Testi Üret</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedQuestionChoices({});
+                                setExamResultFilter('all');
+                                setIsExamSubmitted(false);
+                                setShowAnswerKey(false);
+                              }}
+                              className="px-3 py-1.5 rounded-lg border border-stone-300 text-stone-700 font-semibold flex items-center gap-1"
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />
+                              <span>Tekrar Çöz</span>
+                            </button>
+                          </>
                         )}
                       </div>
                     </div>
                   </div>
+
+                  {/* Odaklanarak Çöz Modu İleri / Geri & Soru Numarası Gezgini */}
+                  {focusSingleQuestionMode && totalQ > 0 && (
+                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs no-print">
+                      <button
+                        type="button"
+                        disabled={focusedQuestionIdx === 0}
+                        onClick={() => setFocusedQuestionIdx((p) => Math.max(0, p - 1))}
+                        className="px-3 py-1.5 rounded-lg bg-white border border-stone-300 font-bold disabled:opacity-40"
+                      >
+                        ← Önceki Soru
+                      </button>
+                      <div className="flex flex-wrap gap-1">
+                        {activeReport.twinQuestions.map((q, i) => (
+                          <button
+                            key={`nav-${q.id}`}
+                            type="button"
+                            onClick={() => setFocusedQuestionIdx(i)}
+                            className={`w-7 h-7 rounded-lg font-bold border ${
+                              focusedQuestionIdx === i
+                                ? 'bg-stone-900 text-white border-stone-900'
+                                : selectedQuestionChoices[q.id]
+                                ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                                : 'bg-white text-stone-700 border-stone-200'
+                            }`}
+                          >
+                            {i + 1}
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        disabled={focusedQuestionIdx >= totalQ - 1}
+                        onClick={() => setFocusedQuestionIdx((p) => Math.min(totalQ - 1, p + 1))}
+                        className="px-3 py-1.5 rounded-lg bg-white border border-stone-300 font-bold disabled:opacity-40"
+                      >
+                        Sonraki Soru →
+                      </button>
+                    </div>
+                  )}
 
                   {/* A4 YAZDIRILABİLİR BELGE ALANI */}
                   <div ref={printableAreaRef} className="bg-white p-6 rounded-2xl border border-stone-200 print-sheet space-y-6">
@@ -2827,7 +3020,7 @@ SADECE JSON döndür:
                           KİŞİSELLEŞTİRİLMİŞ ÖLÇME DEĞERLENDİRME RAPORU
                         </h3>
                         <div className="text-xs text-stone-600 mt-1">
-                          Öğrenci: <strong>{studentName || 'Öğrenci'}</strong> • {examGroup} • {selectedSubject}
+                          Öğrenci: <strong>{studentName || 'Öğrenci'}</strong> • {examGroup} • {selectedSubject} • Süre: {totalQ * 2} Dk
                         </div>
                       </div>
 
@@ -2895,6 +3088,11 @@ SADECE JSON döndür:
                       {activeReport.twinQuestions
                         .map((q, idx) => ({ q, idx }))
                         .filter(({ idx }) => (!focusSingleQuestionMode ? true : idx === focusedQuestionIdx))
+                        .filter(({ q }) => {
+                          if (!isExamSubmitted || examResultFilter === 'all') return true;
+                          const picked = selectedQuestionChoices[q.id] || '';
+                          return !picked || picked !== q.correctOption;
+                        })
                         .map(({ q, idx }) => {
                           const pickedOption = selectedQuestionChoices[q.id] || '';
                           const isFocusedCard = focusedQuestionIdx === idx;
@@ -2915,9 +3113,14 @@ SADECE JSON döndür:
                                   : 'border-stone-200'
                               }`}
                             >
-                              <div className="flex items-center justify-between text-[11px]">
+                              <div className="flex items-center justify-between text-[11px] gap-2">
                                 <span className="font-bold text-stone-900">Soru {idx + 1}</span>
-                                <span className="text-stone-500 font-medium">{q.subject}</span>
+                                <div className="flex items-center gap-1.5">
+                                  <span className="px-1.5 py-0.5 rounded bg-stone-200/70 text-stone-700 text-[10px] font-bold">
+                                    {q.difficulty || 'Yeni Nesil'}
+                                  </span>
+                                  <span className="text-stone-500 font-medium">{q.subject}</span>
+                                </div>
                               </div>
 
                               {q.svgVisual && (
