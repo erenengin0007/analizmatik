@@ -4700,15 +4700,10 @@ SADECE geçerli JSON döndür:
             <div className="p-3.5 rounded-xl bg-[#FAF9F6] border border-stone-200 flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="flex flex-wrap gap-1.5">
                 {SUBJECT_OPTIONS.map((subj) => {
-                  const cnt = vaultQuestions.filter((q) => q.subjectName === subj).length;
+                  const cnt = vaultQuestions.filter((vq) => vq.subjectName === subj).length;
                   return (
-                    <span
-                      key={subj}
-                      className={`px-2 py-0.5 rounded border font-semibold ${
-                        cnt > 0 ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-white border-stone-200 text-stone-400'
-                      }`}
-                    >
-                      {subj}: {cnt}
+                    <span key={subj} className="px-2 py-0.5 rounded bg-white border border-stone-200 text-[11px] font-semibold text-stone-700">
+                      {subj}: <strong className="text-emerald-700">{cnt}</strong>
                     </span>
                   );
                 })}
@@ -4724,7 +4719,7 @@ SADECE geçerli JSON döndür:
               </label>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
               <div>
                 <label className="block font-bold text-stone-700 mb-1">Hedef Sınıf / Sınav Grubu</label>
                 <select
@@ -4754,6 +4749,19 @@ SADECE geçerli JSON döndür:
                 </select>
               </div>
               <div>
+                <label className="block font-bold text-stone-700 mb-1">Kitap Başına Hedef Soru</label>
+                <select
+                  value={vaultTargetPerBook}
+                  onChange={(e) => setVaultTargetPerBook(Number(e.target.value))}
+                  className="w-full px-3 py-2 rounded-lg border border-amber-400 bg-amber-50/40 font-bold text-amber-950"
+                >
+                  <option value={150}>150 İkiz Soru</option>
+                  <option value={300}>300 İkiz Soru</option>
+                  <option value={500}>500 İkiz Soru (Önerilen)</option>
+                  <option value={750}>750 İkiz Soru (Dev Kitap)</option>
+                </select>
+              </div>
+              <div>
                 <label className="block font-bold text-stone-700 mb-1">Konu / Ünite Etiketi (İsteğe Bağlı)</label>
                 <input
                   type="text"
@@ -4780,12 +4788,24 @@ SADECE geçerli JSON döndür:
               <Upload className="w-7 h-7 text-amber-700 mx-auto" />
               <div className="text-sm font-bold text-stone-900">
                 {isVaultImporting
-                  ? `PDF Sayfaları İşleniyor... (%${vaultProgressPct})`
-                  : 'PDF Kitap veya Deneme Dosyalarını Seçin (Dosya Başına 500 MB Sınır)'}
+                  ? `PDF Sayfaları & Görseller İşleniyor... (%${vaultProgressPct})`
+                  : `PDF Kitap veya Deneme Dosyalarını Seçin (Hedef: ${vaultTargetPerBook} Soru / Kitap)`}
               </div>
               {isVaultImporting && (
-                <div className="max-w-md mx-auto w-full h-2 bg-stone-200 rounded-full overflow-hidden">
-                  <div style={{ width: `${vaultProgressPct}%` }} className="h-full bg-amber-600 transition-all" />
+                <div className="space-y-2">
+                  <div className="max-w-md mx-auto w-full h-2 bg-stone-200 rounded-full overflow-hidden">
+                    <div style={{ width: `${vaultProgressPct}%` }} className="h-full bg-amber-600 transition-all" />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      vaultAbortRef.current = true;
+                    }}
+                    className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"
+                  >
+                    İşlemi Durdur (Üretilenleri Koru)
+                  </button>
                 </div>
               )}
               <p className="text-xs text-stone-500">
