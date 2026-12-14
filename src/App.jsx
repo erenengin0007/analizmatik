@@ -115,6 +115,7 @@ async function deleteVaultQuestionById(id) {
     const tx = db.transaction('twin_questions', 'readwrite');
     tx.objectStore('twin_questions').delete(id);
     tx.oncomplete = () => resolve(true);
+    tx.onerror = () => resolve(false);
   });
 }
 
@@ -124,19 +125,11 @@ async function clearVaultQuestions() {
     const tx = db.transaction('twin_questions', 'readwrite');
     tx.objectStore('twin_questions').clear();
     tx.oncomplete = () => resolve(true);
+    tx.onerror = () => resolve(false);
   });
 }
 
-async function deleteSingleVaultQuestion(id) {
-  const db = await openTwinVaultDB();
-  return new Promise((resolve) => {
-    const tx = db.transaction('twin_questions', 'readwrite');
-    tx.objectStore('twin_questions').delete(id);
-    tx.oncomplete = () => resolve(true);
-  });
-}
-
-async function extractTextChunksFromPdf(file, onProgress) {
+async function extractTextChunksFromPdf(file, onProgress, maxPagesLimit = 400) {
   try {
     if (!window.pdfjsLib) {
       await new Promise((resolve, reject) => {
@@ -154,14 +147,37 @@ async function extractTextChunksFromPdf(file, onProgress) {
     if (!window.pdfjsLib) return [];
     const buf = await file.arrayBuffer();
     const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
-    const totalPages = Math.min(pdf.numPages, 60);
+    const totalPages = Math.min(pdf.numPages, maxPagesLimit);
     const chunks = [];
     for (let p = 1; p <= totalPages; p++) {
       if (onProgress) onProgress(Math.round((p / totalPages) * 100), p, totalPages);
       const page = await pdf.getPage(p);
       const txtContent = await page.getTextContent();
       const pageText = txtContent.items.map((it) => it.str).join(' ').trim();
-      if (pageText.length > 40) chunks.push({ pageNum: p, text: pageText.slice(0, 2200) });
+
+      // Sayfada şekil/grafik varsa veya taranmış görüntü PDF ise sayfayı JPEG olarak da yakala
+      let pageImageBase64 = '';
+      if (pageText.length < 350 || p % 3 === 1) {
+        try {
+          const viewport = page.getViewport({ scale: 1.15 });
+          const canvas = document.createElement('canvas');
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            await page.render({ canvasContext: ctx, viewport }).promise;
+            pageImageBase64 = canvas.toDataURL('image/jpeg', 0.72).split(',')[1] || '';
+          }
+        } catch (_) {}
+      }
+
+      if (pageText.length > 25 || pageImageBase64) {
+        chunks.push({
+          pageNum: p,
+          text: pageText.slice(0, 3200),
+          imageBase64: pageImageBase64
+        });
+      }
     }
     return chunks;
   } catch (_) {
@@ -829,6 +845,8 @@ export default function App() {
   const [serverProxyReady, setServerProxyReady] = useState(false);
   const [generationEngineLabel, setGenerationEngineLabel] = useState('');
   const [showApiConfig, setShowApiConfig] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [activationCodeInput, setActivationCodeInput] = useState('');
   const [isProMember, setIsProMember] = useState(() => localStorage.getItem('am_is_pro') === 'true');
   const [isFounderMode, setIsFounderMode] = useState(() => sessionStorage.getItem('am_is_founder') === 'true');
   const [founderModalOpen, setFounderModalOpen] = useState(false);
@@ -836,13 +854,13 @@ export default function App() {
   const [vaultGrade, setVaultGrade] = useState('8. Sınıf (LGS)');
   const [vaultSubject, setVaultSubject] = useState('Matematik');
   const [vaultUnitTag, setVaultUnitTag] = useState('');
+  const [vaultTargetPerBook, setVaultTargetPerBook] = useState(500);
   const [vaultPrioritizePool, setVaultPrioritizePool] = useState(true);
   const [vaultProgressPct, setVaultProgressPct] = useState(0);
   const [vaultSearchFilter, setVaultSearchFilter] = useState('');
   const [vaultProcessingStatus, setVaultProcessingStatus] = useState('');
   const [isVaultImporting, setIsVaultImporting] = useState(false);
-  const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [activationCodeInput, setActivationCodeInput] = useState('');
+  const vaultAbortRef = useRef(false);
 
   // Rapor, Sınav & Kronometre
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -1484,11 +1502,7 @@ SADECE geçerli JSON döndür:
             options: shuffled.options,
             correctOption: shuffled.correctOption,
             solutionSteps: cleanMathText(base.solutionSteps),
-            svgVisual:
-              base.svgVisual ||
-              (i === 0 && effSubject === 'Matematik'
-                ? renderParametricVisual('GRID_PARCEL', { v1: '168 cm', v2: '99 cm', labelA: 'Asal Kuvvet Bölme' })
-                : '')
+            svgVisual: base.svgVisual || ''
           };
         });
       }
@@ -1523,13 +1537,13 @@ SADECE geçerli JSON döndür:
         },
         ...prev
       ]);
-      notify(`${questions.length} soruluk kişiselleştirilmiş fasikül oluşturuldu!`);
+      notify(`${questions.length} soruluk kişiselleştirilmiş fasikül hazırlandı!`);
     } finally {
       setIsAnalyzing(false);
     }
   };
 
-  // SADECE KURUCUYA ÖZEL: 500 MB'A KADAR PDF/KİTAP PARÇALAMA & TELİFSİZ İKİZ HAVUZU KAYDI
+  // SADECE KURUCUYA ÖZEL: 500 MB'A KADAR PDF/KİTAP TAM SAYFA + GÖRSEL PARÇALAMA & 500+ TELİFSİZ İKİZ SORU MOTORU
   const handleFounderBulkPdfUpload = async (e) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
@@ -1540,61 +1554,85 @@ SADECE geçerli JSON döndür:
       return;
     }
 
+    vaultAbortRef.current = false;
     setIsVaultImporting(true);
-    setVaultProgressPct(5);
+    setVaultProgressPct(2);
     let totalAdded = 0;
 
     try {
-      const existingStems = new Set(vaultQuestions.map((vq) => String(vq.questionText || '').slice(0, 65).toLowerCase()));
+      const existingStems = new Set(vaultQuestions.map((vq) => String(vq.questionText || '').slice(0, 75).toLowerCase()));
 
       for (const file of files) {
+        if (vaultAbortRef.current) break;
         const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
-        setVaultProcessingStatus(`"${file.name}" (${sizeMb} MB) sayfa sayfa okunuyor...`);
+        setVaultProcessingStatus(`"${file.name}" (${sizeMb} MB) tüm sayfalar ve şekiller taranıyor...`);
 
-        const pdfChunks = await extractTextChunksFromPdf(file, (pct, cur, tot) => {
-          setVaultProgressPct(Math.max(5, Math.round(pct * 0.5)));
-          setVaultProcessingStatus(`"${file.name}" okunuyor: Sayfa ${cur} / ${tot} (%${pct})`);
-        });
+        const maxPagesNeeded = Math.max(80, Math.ceil(vaultTargetPerBook / 5));
+        const pdfChunks = await extractTextChunksFromPdf(
+          file,
+          (pct, cur, tot) => {
+            setVaultProgressPct(Math.max(2, Math.round(pct * 0.25)));
+            setVaultProcessingStatus(`"${file.name}" sayfaları çıkarılıyor: Sayfa ${cur} / ${tot} (%${pct})`);
+          },
+          maxPagesNeeded
+        );
 
         const workUnits =
           pdfChunks.length > 0
-            ? pdfChunks.slice(0, 15)
-            : Array.from({ length: Math.min(10, Math.max(3, Math.ceil(file.size / (8 * 1024 * 1024)))) }, (_, idx) => ({
+            ? pdfChunks
+            : Array.from({ length: Math.min(100, Math.ceil(vaultTargetPerBook / 5)) }, (_, idx) => ({
                 pageNum: idx + 1,
-                text: ''
+                text: '',
+                imageBase64: ''
               }));
 
-        const generatedBatch = [];
-        const unitLabel = vaultUnitTag.trim() || `${vaultSubject} • Kazanım`;
+        const perPageQuestionTarget = Math.min(8, Math.max(4, Math.ceil(vaultTargetPerBook / Math.max(1, workUnits.length))));
+        const unitLabel = vaultUnitTag.trim() || `${vaultSubject} • Yeni Nesil Kazanım`;
+        let bookAddedCount = 0;
 
         for (let s = 0; s < workUnits.length; s++) {
+          if (vaultAbortRef.current || bookAddedCount >= vaultTargetPerBook) break;
           const unit = workUnits[s];
-          setVaultProgressPct(50 + Math.round(((s + 1) / workUnits.length) * 50));
-          setVaultProcessingStatus(`"${file.name}" — Bölüm ${s + 1}/${workUnits.length} telifsiz ikiz sorulara dönüştürülüyor...`);
+          const progressRatio = Math.min(1, Math.max((s + 1) / workUnits.length, bookAddedCount / vaultTargetPerBook));
+          setVaultProgressPct(25 + Math.round(progressRatio * 75));
+          setVaultProcessingStatus(
+            `"${file.name}" — Sayfa ${unit.pageNum}/${workUnits.length} işleniyor • Üretilen İkiz Soru: ${bookAddedCount} / ${vaultTargetPerBook}`
+          );
 
-          const aiPrompt = `Sen telif haklarına %100 saygılı bir ${vaultGrade} - ${vaultSubject} (${unitLabel}) soru yazarısın.
+          const aiPrompt = `Sen Türkiye'nin en seçkin yayınevlerinde soru yazan uzman bir ${vaultGrade} - ${vaultSubject} ölçme-değerlendirme yazarısın.
 Kaynak: "${file.name}" (Sayfa ${unit.pageNum}).
-${unit.text ? `Sayfa İçeriği Özeti:\n${unit.text}\n` : ''}
-ORİJİNAL METNİ ASLA KOPYALAMA! Hikâyeyi, isimleri, birimleri ve sayıları tamamen değiştirerek 2 ADET özgün, telifsiz ikiz çoktan seçmeli soru üret.
-Uygun bir görsel şablon varsa "visualTemplate" alanına yaz ("GRID_PARCEL", "THREE_SQUARES_TRIANGLE", "BERNOULLI_PIPE", "PARABOLA_GRAPH", "TRIANGLE_EUCLID", "ELECTRIC_CIRCUIT", "GALVANIC_CELL", "COORDINATE_FUNCTION", "CELL_DNA_MODEL" veya "").
-SADECE JSON döndür:
+${unit.text ? `Sayfadaki Soruların Metni:\n${unit.text}\n` : ''}
+GÖREVİN (TELİFSİZ & YÜKSEK KALİTE İKİZLEME):
+1) Sayfadaki soruları (ve varsa ekteki sayfa görselindeki şekil/grafik/düzenekleri) tek tek incele ve ${perPageQuestionTarget} ADET üst düzey yeni nesil çoktan seçmeli ikiz soru üret.
+2) Orijinal metni birebir kopyalama; hikâyeyi, isimleri ve sayıları değiştir ama sorunun matematiksel/bilimsel kurgusunu, zorluk seviyesini ve mantığını koru.
+3) Eğer orijinal soruda şekil, grafik, devre, üçgen veya düzenek varsa:
+   - Hazır şablonlardan biri uygunsa "visualTemplate" ve "visualParams" doldur ("GRID_PARCEL", "THREE_SQUARES_TRIANGLE", "BERNOULLI_PIPE", "PARABOLA_GRAPH", "POPULATION_PYRAMID", "TRIANGLE_EUCLID", "ELECTRIC_CIRCUIT", "GALVANIC_CELL", "COORDINATE_FUNCTION", "CELL_DNA_MODEL"),
+   - Değilse sorunun şeklini temiz, okunaklı, etiketli bir inline "<svg viewBox='0 0 340 150' ...>...</svg>" kodu olarak "customSvg" alanına çiz!
+4) Her soruda güçlü çeldiriciler (4 veya 5 şık) ve adım adım anlaşılır çözüm yaz.
+SADECE geçerli JSON döndür:
 {
   "items": [
     {
-      "topic": "${unitLabel}",
+      "topic": "Tespit Edilen Konu / Kazanım Adı",
       "visualTemplate": "",
       "visualParams": {},
-      "questionText": "Tamamen özgün kurgulu soru...",
+      "customSvg": "",
+      "questionText": "Özgün, akıcı ve yeni nesil soru metni...",
       "options": ["A) ...", "B) ...", "C) ...", "D) ..."],
       "correctOption": "B) ...",
-      "distractorTrap": "Çeldirici hatası",
-      "solutionSteps": "Adım adım çözüm"
+      "distractorTrap": "Öğrencinin düşebileceği temel çeldirici hatası",
+      "solutionSteps": "Adım adım net çözüm"
     }
   ]
 }`;
 
+          const requestParts = [{ text: aiPrompt }];
+          if (unit.imageBase64) {
+            requestParts.push({ inlineData: { mimeType: 'image/jpeg', data: unit.imageBase64 } });
+          }
+
           const raw = await callGeminiSecure({
-            parts: [{ text: aiPrompt }],
+            parts: requestParts,
             responseMimeType: 'application/json'
           });
 
@@ -1602,20 +1640,23 @@ SADECE JSON döndür:
           if (raw) {
             const m = raw.match(/\{[\s\S]*\}/);
             if (m) {
-              const obj = JSON.parse(m[0]);
-              if (Array.isArray(obj.items)) parsedItems = obj.items;
+              try {
+                const obj = JSON.parse(m[0]);
+                if (Array.isArray(obj.items)) parsedItems = obj.items;
+              } catch (_) {}
             }
           }
 
           if (parsedItems.length === 0) {
             const fallbackPool = SUBJECT_QUESTION_POOL[vaultSubject] || SUBJECT_QUESTION_POOL.Matematik;
-            const pick = fallbackPool[s % fallbackPool.length];
-            const mult = s + 2;
-            parsedItems = [
-              {
+            for (let fIdx = 0; fIdx < perPageQuestionTarget; fIdx++) {
+              const pick = fallbackPool[(s + fIdx) % fallbackPool.length];
+              const mult = s * 3 + fIdx + 2;
+              parsedItems.push({
                 topic: `${unitLabel} (Sayfa ${unit.pageNum})`,
-                visualTemplate: vaultSubject === 'Matematik' && s % 2 === 0 ? 'GRID_PARCEL' : '',
-                visualParams: { v1: `${120 + mult * 12} cm`, v2: `${75 + mult * 8} cm`, labelA: unitLabel },
+                visualTemplate: vaultSubject === 'Matematik' && fIdx % 2 === 0 ? 'GRID_PARCEL' : '',
+                visualParams: { v1: `${108 + mult * 6} cm`, v2: `${72 + mult * 4} cm`, labelA: unitLabel },
+                customSvg: '',
                 questionText: cleanMathText(
                   pick.questionText.replace(/\d+/g, (num) => String(Math.max(2, Number(num) + mult)))
                 ),
@@ -1623,24 +1664,33 @@ SADECE JSON döndür:
                 correctOption: cleanMathText(pick.correctOption),
                 distractorTrap: pick.distractorTrap,
                 solutionSteps: cleanMathText(pick.solutionSteps)
-              }
-            ];
+              });
+            }
           }
 
+          const generatedBatch = [];
           parsedItems.forEach((it, idx) => {
+            if (bookAddedCount + generatedBatch.length >= vaultTargetPerBook) return;
             const cleanedQ = cleanMathText(it.questionText);
-            const fingerprint = cleanedQ.slice(0, 65).toLowerCase();
+            const fingerprint = cleanedQ.slice(0, 75).toLowerCase();
             if (existingStems.has(fingerprint)) return;
             existingStems.add(fingerprint);
+
+            const renderedSvg =
+              it.customSvg && String(it.customSvg).includes('<svg')
+                ? String(it.customSvg)
+                : it.visualTemplate
+                ? renderParametricVisual(it.visualTemplate, it.visualParams || {})
+                : '';
 
             generatedBatch.push({
               id: `vault-${Date.now()}-${s}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
               grade: vaultGrade,
               subjectName: vaultSubject,
-              unitTag: unitLabel,
+              unitTag: it.topic || unitLabel,
               subject: it.topic || unitLabel,
               sourceLabel: file.name,
-              svgVisual: it.visualTemplate ? renderParametricVisual(it.visualTemplate, it.visualParams || {}) : '',
+              svgVisual: renderedSvg,
               questionText: cleanedQ,
               options: (it.options || []).map((o) => cleanMathText(o)),
               correctOption: cleanMathText(it.correctOption),
@@ -1648,19 +1698,28 @@ SADECE JSON döndür:
               solutionSteps: cleanMathText(it.solutionSteps || '')
             });
           });
-        }
 
-        if (generatedBatch.length > 0) {
-          await saveQuestionsToVault(generatedBatch);
-          totalAdded += generatedBatch.length;
+          if (generatedBatch.length > 0) {
+            await saveQuestionsToVault(generatedBatch);
+            bookAddedCount += generatedBatch.length;
+            totalAdded += generatedBatch.length;
+            if (s % 2 === 0 || bookAddedCount >= vaultTargetPerBook) {
+              const latest = await getAllVaultQuestions();
+              setVaultQuestions(latest);
+            }
+          }
         }
       }
 
       const updatedAll = await getAllVaultQuestions();
       setVaultQuestions(updatedAll);
       setVaultProgressPct(100);
-      setVaultProcessingStatus(`Tamamlandı! ${totalAdded} yeni benzersiz telifsiz ikiz soru veritabanına kaydedildi.`);
-      notify(`${totalAdded} telifsiz ikiz soru veritabanına kaydedildi!`);
+      setVaultProcessingStatus(
+        vaultAbortRef.current
+          ? `İşlem durduruldu. Durdurulana kadar ${totalAdded} yeni ikiz soru veritabanına kaydedildi.`
+          : `Tamamlandı! ${totalAdded} yeni yüksek kaliteli, şekilli & telifsiz ikiz soru veritabanına kaydedildi.`
+      );
+      notify(`${totalAdded} yeni ikiz soru veritabanına kaydedildi!`);
     } finally {
       setIsVaultImporting(false);
       if (founderPdfInputRef.current) founderPdfInputRef.current.value = '';
@@ -1813,6 +1872,16 @@ SADECE JSON döndür:
     if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const safeText = (val) => {
+    if (val === null || val === undefined) return '';
+    if (typeof val === 'string' || typeof val === 'number') return String(val);
+    if (typeof val === 'object') {
+      if (val.$$typeof) return '';
+      return JSON.stringify(val);
+    }
+    return String(val);
+  };
+
   const isHighSchoolGrade = !examGroup.includes('8. Sınıf');
   const optikLetters = isHighSchoolGrade ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'];
   const currentCurriculumTopics = CURRICULUM_CATALOG[examGroup]?.[selectedSubject] || [];
@@ -1883,29 +1952,24 @@ SADECE JSON döndür:
           </nav>
 
           <div className="flex items-center gap-2">
-            {(serverProxyReady || customApiKey.trim()) && (
-              <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">
+            {serverProxyReady && (
+              <span className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Sistem Aktif</span>
+                <span>✓ Sistem Aktif</span>
               </span>
             )}
             {isFounderMode && (
               <button
+                type="button"
                 onClick={() => setFounderModalOpen(true)}
-                className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs"
+                className="px-3 py-1.5 rounded-lg bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold flex items-center gap-1.5"
               >
                 <Database className="w-3.5 h-3.5" />
                 <span>Kurucu Havuzu ({vaultQuestions.length})</span>
               </button>
             )}
             <button
-              onClick={() => setShowApiConfig(!showApiConfig)}
-              title="API Anahtarı"
-              className="p-2 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-100"
-            >
-              <Key className="w-4 h-4" />
-            </button>
-            <button
+              type="button"
               onClick={() => setHistoryDrawerOpen(true)}
               className="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold flex items-center gap-1.5"
             >
@@ -1913,65 +1977,37 @@ SADECE JSON döndür:
               <span>Arşiv ({savedReports.length})</span>
             </button>
             <button
+              type="button"
               onClick={() => setAuthModalOpen(true)}
-              className="px-3 py-1.5 rounded-lg bg-stone-900 hover:bg-emerald-800 text-white text-xs font-semibold flex items-center gap-1.5"
+              className="px-3.5 py-1.5 rounded-lg bg-stone-900 hover:bg-emerald-800 text-white text-xs font-semibold flex items-center gap-1.5"
             >
-              <UserCheck className="w-3.5 h-3.5" />
+              <Key className="w-3.5 h-3.5" />
               <span>Giriş / Kod</span>
             </button>
           </div>
         </div>
-
-        {/* Mobil Hızlı Navigasyon Şeridi */}
-        <div className="md:hidden flex items-center gap-1.5 overflow-x-auto px-4 py-2 bg-stone-50 border-t border-stone-200 text-[11px] font-bold text-stone-700">
-          <button onClick={() => scrollToSection('canli-analiz')} className="px-2.5 py-1 rounded-lg bg-white border border-stone-200 shrink-0">
-            Karne & Fasikül
-          </button>
-          <button onClick={() => scrollToSection('puan-robotu')} className="px-2.5 py-1 rounded-lg bg-white border border-stone-200 shrink-0">
-            Puan & Net Robotu
-          </button>
-          <button onClick={() => scrollToSection('soru-matrisi')} className="px-2.5 py-1 rounded-lg bg-white border border-stone-200 shrink-0">
-            Çıkmış Soru İkizi
-          </button>
-          <button onClick={() => scrollToSection('paketler')} className="px-2.5 py-1 rounded-lg bg-white border border-stone-200 shrink-0">
-            Paketler
-          </button>
-        </div>
-
-        {showApiConfig && (
-          <div className="bg-stone-900 text-white py-2.5 px-4">
-            <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
-              <span>Gemini API Anahtarı (İsteğe bağlı, sunucu proxy yoksa kullanılır):</span>
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                <input
-                  type="password"
-                  value={customApiKey}
-                  onChange={(e) => {
-                    setCustomApiKey(e.target.value);
-                    sessionStorage.setItem('am_gemini_key', e.target.value);
-                  }}
-                  placeholder="AIzaSy..."
-                  className="px-3 py-1.5 rounded bg-stone-800 border border-stone-700 text-white w-full sm:w-64 outline-none"
-                />
-                <button onClick={() => setShowApiConfig(false)} className="px-3 py-1.5 rounded bg-emerald-600 font-semibold">
-                  Tamam
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       </header>
 
+      {/* MOBİL HIZLI NAVİGASYON ŞERİDİ */}
+      <div className="md:hidden bg-stone-100 border-b border-stone-200 px-3 py-2 flex items-center justify-around gap-1 text-[11px] font-bold text-stone-700 no-print">
+        <button onClick={() => scrollToSection('canli-analiz')}>Fasikül</button>
+        <button onClick={() => scrollToSection('puan-robotu')}>Puan Robotu</button>
+        <button onClick={() => scrollToSection('soru-matrisi')}>Çıkmış Soru</button>
+        <button onClick={() => scrollToSection('paketler')}>Paketler</button>
+      </div>
+
       {/* =====================================================================
-          1. KARNE ANALİZİ, KONU RÖNTGENİ & KİŞİSEL FASİKÜL
+          1. CANLI ANALİZ & KİŞİYE ÖZEL FASİKÜL
       ===================================================================== */}
-      <section id="canli-analiz" className="py-10">
+      <section id="canli-analiz" className="py-10 sm:py-12">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 no-print">
             <div>
-              <h1 className="text-2xl font-bold text-stone-900">Kişiye Özel Sınav Analizi & İkiz Soru Föyü</h1>
+              <h1 className="text-xl sm:text-2xl font-bold text-stone-900">
+                Deneme & Test Analizi, Kişisel A4 Fasikül & Akıllı Program
+              </h1>
               <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
-                2026 Maarif Modeli (8–12. Sınıf) • Hatalı sorulardan şekilli A4 PDF fasikül, 1–5–15–30 tekrar ve Hata Defteri.
+                Test fotoğrafı yükle, konu seç veya 1–5–15–30 tekrar döngünü ve hata defterini yönet.
               </p>
             </div>
 
@@ -4861,7 +4897,7 @@ SADECE JSON döndür:
                           <button
                             type="button"
                             onClick={async () => {
-                              await deleteSingleVaultQuestion(vq.id);
+                              await deleteVaultQuestionById(vq.id);
                               setVaultQuestions((prev) => prev.filter((item) => item.id !== vq.id));
                               notify('Soru havuzdan silindi.');
                             }}
