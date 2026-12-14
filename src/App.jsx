@@ -252,7 +252,135 @@ const CURRICULUM_CATALOG = {
 };
 
 // ============================================================================
-// GENİŞLETİLMİŞ YEREL YEDEK SORU HAVUZU (8 BRANŞ + DİNAMİK PARAMETRE MOTORU)
+// YAYINEVİ KALİTESİNDE PARAMETRİK VEKTÖR GÖRSEL KÜTÜPHANESİ (GÖRSEL AYNI, SAYI & HİKÂYE DİNAMİK)
+// ============================================================================
+function renderQuestionTemplateVisual(templateKey, params = {}) {
+  const p = {
+    v1: params.v1 || '168 cm',
+    v2: params.v2 || '99 cm',
+    v3: params.v3 || '',
+    labelA: params.labelA || 'Bölge I',
+    labelB: params.labelB || 'Bölge II'
+  };
+
+  switch (templateKey) {
+    case 'GRID_PARCEL':
+      return `<svg viewBox="0 0 340 148" class="w-full max-w-[310px] mx-auto my-2" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="gridDot" width="12" height="12" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="0.8" fill="#a8a29e" opacity="0.45"/>
+          </pattern>
+        </defs>
+        <rect x="8" y="6" width="324" height="136" rx="10" fill="#fafaf9" stroke="#e7e5e4"/>
+        <rect x="14" y="12" width="312" height="124" fill="url(#gridDot)"/>
+        <!-- Üst Ölçü Çizgisi -->
+        <line x1="48" y1="24" x2="278" y2="24" stroke="#1c1917" stroke-width="1.4"/>
+        <line x1="48" y1="19" x2="48" y2="29" stroke="#1c1917" stroke-width="1.4"/>
+        <line x1="278" y1="19" x2="278" y2="29" stroke="#1c1917" stroke-width="1.4"/>
+        <rect x="128" y="15" width="70" height="16" rx="4" fill="#ffffff" stroke="#d6d3d1"/>
+        <text x="163" y="26" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#1c1917">${p.v1}</text>
+        <!-- Ana Parsel Gövdesi -->
+        <rect x="48" y="34" width="230" height="88" rx="4" fill="#ecfdf5" stroke="#065f46" stroke-width="2.2"/>
+        <line x1="124" y1="34" x2="124" y2="122" stroke="#047857" stroke-width="1.3" stroke-dasharray="4 3"/>
+        <line x1="201" y1="34" x2="201" y2="122" stroke="#047857" stroke-width="1.3" stroke-dasharray="4 3"/>
+        <line x1="48" y1="63" x2="278" y2="63" stroke="#047857" stroke-width="1.3" stroke-dasharray="4 3"/>
+        <line x1="48" y1="92" x2="278" y2="92" stroke="#047857" stroke-width="1.3" stroke-dasharray="4 3"/>
+        <rect x="56" y="40" width="60" height="18" rx="3" fill="#065f46"/>
+        <text x="86" y="52" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#ffffff">${p.labelA}</text>
+        <text x="163" y="81" text-anchor="middle" font-size="10" font-weight="600" fill="#064e3b">Eş Dikdörtgensel Parseller</text>
+        <!-- Sağ Dikey Ölçü -->
+        <line x1="292" y1="34" x2="292" y2="122" stroke="#1c1917" stroke-width="1.4"/>
+        <line x1="287" y1="34" x2="297" y2="34" stroke="#1c1917" stroke-width="1.4"/>
+        <line x1="287" y1="122" x2="297" y2="122" stroke="#1c1917" stroke-width="1.4"/>
+        <rect x="274" y="69" width="52" height="16" rx="4" fill="#ffffff" stroke="#d6d3d1"/>
+        <text x="300" y="80" text-anchor="middle" font-size="10" font-weight="bold" fill="#1c1917">${p.v2}</text>
+      </svg>`;
+
+    case 'THREE_SQUARES_TRIANGLE':
+      return `<svg viewBox="0 0 340 145" class="w-full max-w-[310px] mx-auto my-2" xmlns="http://www.w3.org/2000/svg">
+        <rect x="8" y="6" width="324" height="133" rx="10" fill="#fafaf9" stroke="#e7e5e4"/>
+        <!-- Sol 3 Kare -->
+        <rect x="22" y="72" width="38" height="38" rx="2" fill="#fef3c7" stroke="#b45309" stroke-width="1.8"/>
+        <text x="41" y="94" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#78350f">${p.v1}</text>
+        <rect x="66" y="60" width="50" height="50" rx="2" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.8"/>
+        <text x="91" y="88" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#0c4a6e">${p.v2}</text>
+        <rect x="122" y="46" width="64" height="64" rx="2" fill="#ecfdf5" stroke="#047857" stroke-width="1.8"/>
+        <text x="154" y="81" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#064e3b">${p.v3}</text>
+        <text x="104" y="126" text-anchor="middle" font-size="9.5" font-weight="600" fill="#57534e">Kare Blokların Alanları</text>
+        <!-- Sağ Ok & Oluşan Üçgen -->
+        <path d="M196,78 L216,78" stroke="#57534e" stroke-width="1.8" marker-end="url(#arrow)"/>
+        <polygon points="228,108 314,108 278,34" fill="#f0fdf4" stroke="#15803d" stroke-width="2.2" stroke-linejoin="round"/>
+        <text x="271" y="122" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#166534">Kenar Çubukları Üçgeni</text>
+        <circle cx="228" cy="108" r="3" fill="#15803d"/>
+        <circle cx="314" cy="108" r="3" fill="#15803d"/>
+        <circle cx="278" cy="34" r="3" fill="#15803d"/>
+      </svg>`;
+
+    case 'BERNOULLI_PIPE':
+      return `<svg viewBox="0 0 340 140" class="w-full max-w-[310px] mx-auto my-2" xmlns="http://www.w3.org/2000/svg">
+        <rect x="8" y="6" width="324" height="128" rx="10" fill="#fafaf9" stroke="#e7e5e4"/>
+        <!-- Manometre Boruları -->
+        <rect x="74" y="18" width="12" height="32" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.4"/>
+        <rect x="74" y="30" width="12" height="20" fill="#38bdf8"/>
+        <text x="80" y="14" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#0369a1">h₁</text>
+        <rect x="234" y="28" width="12" height="36" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.4"/>
+        <rect x="234" y="48" width="12" height="16" fill="#38bdf8"/>
+        <text x="240" y="24" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#0369a1">h₂</text>
+        <!-- Ana Akışkan Borusu -->
+        <path d="M24,50 L132,50 L166,64 L316,64 L316,104 L166,104 L132,118 L24,118 Z" fill="#e0f2fe" stroke="#0f172a" stroke-width="2"/>
+        <!-- Akış Okları -->
+        <path d="M46,84 L106,84" stroke="#0369a1" stroke-width="2.2"/>
+        <polygon points="106,80 115,84 106,88" fill="#0369a1"/>
+        <path d="M196,84 L282,84" stroke="#b45309" stroke-width="2.2"/>
+        <polygon points="282,80 291,84 282,88" fill="#b45309"/>
+        <rect x="44" y="62" width="68" height="16" rx="4" fill="#ffffff" stroke="#bae6fd"/>
+        <text x="78" y="73" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#0c4a6e">${p.v1}</text>
+        <rect x="204" y="68" width="68" height="15" rx="4" fill="#ffffff" stroke="#fde68a"/>
+        <text x="238" y="79" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#92400e">${p.v2}</text>
+      </svg>`;
+
+    case 'PARABOLA_GRAPH':
+      return `<svg viewBox="0 0 340 148" class="w-full max-w-[310px] mx-auto my-2" xmlns="http://www.w3.org/2000/svg">
+        <rect x="8" y="6" width="324" height="136" rx="10" fill="#fafaf9" stroke="#e7e5e4"/>
+        <!-- Eksenler -->
+        <line x1="40" y1="114" x2="305" y2="114" stroke="#44403c" stroke-width="1.6"/>
+        <polygon points="305,111 312,114 305,117" fill="#44403c"/>
+        <line x1="92" y1="130" x2="92" y2="20" stroke="#44403c" stroke-width="1.6"/>
+        <polygon points="89,20 92,13 95,20" fill="#44403c"/>
+        <text x="316" y="117" font-size="10" font-weight="bold" fill="#1c1917">x</text>
+        <text x="82" y="22" font-size="10" font-weight="bold" fill="#1c1917">y</text>
+        <!-- Parabol Eğrisi -->
+        <path d="M108,124 Q192,14 276,124" fill="none" stroke="#047857" stroke-width="2.5"/>
+        <!-- Tepe Noktası -->
+        <line x1="192" y1="69" x2="192" y2="114" stroke="#b45309" stroke-width="1.2" stroke-dasharray="3 3"/>
+        <line x1="92" y1="69" x2="192" y2="69" stroke="#b45309" stroke-width="1.2" stroke-dasharray="3 3"/>
+        <circle cx="192" cy="69" r="4" fill="#b45309"/>
+        <rect x="198" y="48" width="88" height="18" rx="4" fill="#fffbeb" stroke="#f59e0b"/>
+        <text x="242" y="60" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#92400e">Tepe: ${p.v1}</text>
+        <text x="192" y="126" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#1c1917">${p.v2}</text>
+      </svg>`;
+
+    case 'POPULATION_PYRAMID':
+      return `<svg viewBox="0 0 340 142" class="w-full max-w-[310px] mx-auto my-2" xmlns="http://www.w3.org/2000/svg">
+        <rect x="8" y="6" width="324" height="130" rx="10" fill="#fafaf9" stroke="#e7e5e4"/>
+        <text x="105" y="22" text-anchor="middle" font-size="10" font-weight="bold" fill="#0369a1">Erkek (%)</text>
+        <text x="235" y="22" text-anchor="middle" font-size="10" font-weight="bold" fill="#be123c">Kadın (%)</text>
+        <!-- Katmanlar -->
+        <rect x="155" y="30" width="14" height="14" fill="#0284c7"/><rect x="171" y="30" width="16" height="14" fill="#e11d48"/>
+        <rect x="135" y="47" width="34" height="14" fill="#0284c7"/><rect x="171" y="47" width="36" height="14" fill="#e11d48"/>
+        <rect x="112" y="64" width="57" height="14" fill="#0284c7"/><rect x="171" y="64" width="58" height="14" fill="#e11d48"/>
+        <rect x="86" y="81" width="83" height="14" fill="#0284c7"/><rect x="171" y="81" width="84" height="14" fill="#e11d48"/>
+        <rect x="60" y="98" width="109" height="14" fill="#0284c7"/><rect x="171" y="98" width="110" height="14" fill="#e11d48"/>
+        <text x="170" y="126" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#44403c">${p.v1} • Yaş Grupları Dağılımı</text>
+      </svg>`;
+
+    default:
+      return '';
+  }
+}
+
+// ============================================================================
+// GENİŞLETİLMİŞ YEREL YEDEK SORU HAVUZU (GÖRSEL ŞABLONU KORUNUR, HİKÂYE & SAYI DEĞİŞİR)
 // ============================================================================
 const SUBJECT_QUESTION_POOL = {
   Matematik: [
@@ -261,15 +389,9 @@ const SUBJECT_QUESTION_POOL = {
       grades: ['8. Sınıf (LGS)', '10. Sınıf (Maarif Modeli)'],
       subject: 'Matematik • Çarpanlar ve Katlar',
       keywords: ['ebob', 'ekok', 'çarpan', 'asal', 'sayılar'],
-      svgVisual: `<svg viewBox="0 0 280 105" class="w-full max-w-[250px] mx-auto my-2" xmlns="http://www.w3.org/2000/svg">
-        <rect x="25" y="18" width="210" height="68" fill="#ecfdf5" stroke="#047857" stroke-width="2" rx="4"/>
-        <line x1="95" y1="18" x2="95" y2="86" stroke="#047857" stroke-dasharray="4 3"/>
-        <line x1="165" y1="18" x2="165" y2="86" stroke="#047857" stroke-dasharray="4 3"/>
-        <line x1="25" y1="52" x2="235" y2="52" stroke="#047857" stroke-dasharray="4 3"/>
-        <text x="130" y="13" text-anchor="middle" font-size="11" font-weight="bold" fill="#1c1917">168 cm</text>
-        <text x="248" y="56" text-anchor="middle" font-size="11" font-weight="bold" fill="#1c1917">99 cm</text>
-        <text x="60" y="39" text-anchor="middle" font-size="10" fill="#065f46">Eş Bölge</text>
-      </svg>`,
+      visualTemplate: 'GRID_PARCEL',
+      visualParams: { v1: '168 cm', v2: '99 cm', labelA: 'Eş Parsel' },
+      svgVisual: renderQuestionTemplateVisual('GRID_PARCEL', { v1: '168 cm', v2: '99 cm', labelA: 'Eş Parsel' }),
       questionText:
         'Şekildeki kenar uzunlukları 168 cm ve 99 cm olan dikdörtgen biçimindeki karton, kenarlarına paralel doğru parçaları çizilerek eş dikdörtgensel bölgelere ayrılmıştır. Oluşan her bölgenin kenar uzunluklarının asal çarpan sayısı 1 adet olduğuna göre elde edilen bölge sayısı en az kaçtır?',
       options: ['A) 189', 'B) 216', 'C) 231', 'D) 264'],
@@ -295,14 +417,9 @@ const SUBJECT_QUESTION_POOL = {
       grades: ['8. Sınıf (LGS)', '9. Sınıf (Maarif Modeli)'],
       subject: 'Matematik • Kareköklü İfadeler',
       keywords: ['karekök', 'köklü', 'sayılar'],
-      svgVisual: `<svg viewBox="0 0 280 105" class="w-full max-w-[250px] mx-auto my-2" xmlns="http://www.w3.org/2000/svg">
-        <rect x="20" y="42" width="38" height="38" fill="#fef3c7" stroke="#b45309" stroke-width="1.8"/>
-        <text x="39" y="65" text-anchor="middle" font-size="10" font-weight="bold" fill="#78350f">75 cm²</text>
-        <rect x="72" y="30" width="50" height="50" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.8"/>
-        <text x="97" y="59" text-anchor="middle" font-size="10" font-weight="bold" fill="#0c4a6e">147 cm²</text>
-        <rect x="136" y="18" width="62" height="62" fill="#ecfdf5" stroke="#047857" stroke-width="1.8"/>
-        <text x="167" y="53" text-anchor="middle" font-size="10" font-weight="bold" fill="#064e3b">192 cm²</text>
-      </svg>`,
+      visualTemplate: 'THREE_SQUARES_TRIANGLE',
+      visualParams: { v1: '75 cm²', v2: '147 cm²', v3: '192 cm²' },
+      svgVisual: renderQuestionTemplateVisual('THREE_SQUARES_TRIANGLE', { v1: '75 cm²', v2: '147 cm²', v3: '192 cm²' }),
       questionText:
         'Yukarıda alanları 75 cm², 147 cm² ve 192 cm² olan üç kareden birer kenar uzunluğunda çubuk alınıp uç uca eklenerek bir üçgen oluşturuluyor. Bu üçgenin çevresinin uzunluğu kaç santimetredir?',
       options: ['A) √1200', 'B) √1500', 'C) √1800', 'D) √2700'],
@@ -315,9 +432,11 @@ const SUBJECT_QUESTION_POOL = {
       grades: ['10. Sınıf (Maarif Modeli)', '11. Sınıf (Maarif Modeli)', '12. Sınıf (Maarif Modeli / YKS)'],
       subject: 'Matematik • Fonksiyonlar & Parabol',
       keywords: ['fonksiyon', 'parabol', 'karesel', 'nicelik', 'trigonometri', 'kosinüs'],
-      svgVisual: '',
+      visualTemplate: 'PARABOLA_GRAPH',
+      visualParams: { v1: 'T(3, 7)', v2: '[-1, 5] Aralığı' },
+      svgVisual: renderQuestionTemplateVisual('PARABOLA_GRAPH', { v1: 'T(3, 7)', v2: '[-1, 5] Aralığı' }),
       questionText:
-        'Gerçel sayılar kümesi üzerinde tanımlı g(x) = -(x - 3)² + 7 fonksiyonunun [-1, 5] kapalı aralığındaki en büyük ve en küçük değerlerinin toplamı kaçtır?',
+        'Grafiği yukarıda verilen gerçel sayılar kümesi üzerinde tanımlı g(x) = -(x - 3)² + 7 fonksiyonunun [-1, 5] kapalı aralığındaki en büyük ve en küçük değerlerinin toplamı kaçtır?',
       options: ['A) -2', 'B) 2', 'C) 7', 'D) 10', 'E) 14'],
       correctOption: 'A) -2',
       distractorTrap: 'Tepe noktası x = 3’ün [-1, 5] aralığı içinde kaldığını gözden kaçırmak.',
@@ -342,11 +461,9 @@ const SUBJECT_QUESTION_POOL = {
       id: 'FIZ-1',
       subject: 'Fizik • Akışkanlar & Bernoulli İlkesi',
       keywords: ['akışkan', 'bernoulli', 'basınç', 'kaldırma', 'kuvvet', 'hareket'],
-      svgVisual: `<svg viewBox="0 0 280 90" class="w-full max-w-[250px] mx-auto my-2" xmlns="http://www.w3.org/2000/svg">
-        <path d="M20,18 L110,18 L140,32 L260,32 M20,72 L110,72 L140,58 L260,58" fill="none" stroke="#1c1917" stroke-width="2.2"/>
-        <text x="65" y="49" text-anchor="middle" font-size="11" font-weight="bold" fill="#047857">S₁ (Geniş)</text>
-        <text x="200" y="49" text-anchor="middle" font-size="11" font-weight="bold" fill="#b45309">S₂ (Dar)</text>
-      </svg>`,
+      visualTemplate: 'BERNOULLI_PIPE',
+      visualParams: { v1: 'S₁ (Geniş)', v2: 'S₂ (Dar)' },
+      svgVisual: renderQuestionTemplateVisual('BERNOULLI_PIPE', { v1: 'S₁ (Geniş)', v2: 'S₂ (Dar)' }),
       questionText:
         'Yatay olarak yerleştirilmiş ve kesit alanı daralan şekildeki borudan sıkıştırılamayan ideal bir sıvı düzgün akmaktadır. Geniş bölgeden (S₁) dar bölgeye (S₂) geçen sıvı için hangisi doğrudur?',
       options: [
@@ -550,9 +667,11 @@ const SUBJECT_QUESTION_POOL = {
       id: 'COG-2',
       subject: 'Coğrafya • İklim Sistemleri & Nüfus',
       keywords: ['iklim', 'nüfus', 'harita', 'cbs'],
-      svgVisual: '',
+      visualTemplate: 'POPULATION_PYRAMID',
+      visualParams: { v1: 'Geniş Tabanlı Piramit' },
+      svgVisual: renderQuestionTemplateVisual('POPULATION_PYRAMID', { v1: 'Geniş Tabanlı Piramit' }),
       questionText:
-        'Tabanı geniş, tavanı hızla daralan bir nüfus piramidine sahip olan bir ülke için aşağıdaki yargılardan hangisi kesinlikle doğrudur?',
+        'Yukarıdaki gibi tabanı geniş, tavanı hızla daralan bir nüfus piramidine sahip olan bir ülke için aşağıdaki yargılardan hangisi kesinlikle doğrudur?',
       options: [
         'A) Doğum oranları yüksek, ortanca yaş düşüktür.',
         'B) Yaşlı nüfus oranı toplam nüfusun yarısından fazladır.',
@@ -750,17 +869,15 @@ const DAILY_INTENSIVE_PLAN = [
 
 function cleanMathText(str) {
   return String(str || '')
-    .replace(/\$\$/g, '')
     .replace(/\$/g, '')
     .replace(/\\times/g, '×')
     .replace(/\\cdot/g, '·')
     .replace(/\\div/g, '÷')
-    .replace(/\\sqrt\{([^}]+)\}/g, '√($1)')
-    .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '($1/$2)')
     .replace(/\\leq/g, '≤')
     .replace(/\\geq/g, '≥')
     .replace(/\\neq/g, '≠')
-    .trim();
+    .replace(/\\sqrt\{([^}]+)\}/g, '√($1)')
+    .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '($1/$2)');
 }
 
 function compressImageFile(file, maxWidth = 1280, quality = 0.78) {
@@ -770,7 +887,12 @@ function compressImageFile(file, maxWidth = 1280, quality = 0.78) {
       const result = String(reader.result || '');
       if (!file.type?.startsWith('image/')) {
         const base64 = result.includes(',') ? result.split(',')[1] : '';
-        resolve({ previewUrl: '', base64, mimeType: file.type || 'application/pdf', isPdf: true });
+        resolve({
+          previewUrl: '',
+          base64,
+          mimeType: file.type || 'application/pdf',
+          isPdf: file.type === 'application/pdf' || file.name?.toLowerCase().endsWith('.pdf')
+        });
         return;
       }
       const img = new Image();
@@ -790,18 +912,29 @@ function compressImageFile(file, maxWidth = 1280, quality = 0.78) {
             isPdf: false
           });
         } else {
-          resolve({ previewUrl: result, base64: result.split(',')[1] || '', mimeType: 'image/jpeg', isPdf: false });
+          resolve({
+            previewUrl: result,
+            base64: result.split(',')[1] || '',
+            mimeType: file.type || 'image/jpeg',
+            isPdf: false
+          });
         }
       };
-      img.onerror = () =>
-        resolve({ previewUrl: result, base64: result.split(',')[1] || '', mimeType: 'image/jpeg', isPdf: false });
+      img.onerror = () => {
+        resolve({
+          previewUrl: result,
+          base64: result.split(',')[1] || '',
+          mimeType: file.type || 'image/jpeg',
+          isPdf: false
+        });
+      };
       img.src = result;
     };
     reader.readAsDataURL(file);
   });
 }
 
-// Dinamik sayı/parametre değiştirme destekli yerel soru üretici
+// Dinamik sayı/parametre değiştirme destekli yerel soru üretici (GÖRSEL ŞABLONU AYNI KALIR, HİKÂYE VE SAYILAR DEĞİŞİR)
 function buildLocalQuestionsForTarget(subject, rawText, targetCount, grade = '8. Sınıf (LGS)', diffMode = 'orta') {
   const pool = SUBJECT_QUESTION_POOL[subject] || SUBJECT_QUESTION_POOL.Matematik;
   const queryLower = String(rawText || '').toLowerCase();
@@ -826,8 +959,64 @@ function buildLocalQuestionsForTarget(subject, rawText, targetCount, grade = '8.
     let qText = base.questionText;
     let correct = base.correctOption;
     let steps = base.solutionSteps;
+    let svgOut = base.svgVisual || '';
 
-    if (cycle > 0 && base.id === 'FIZ-3') {
+    // Veritabanı görseli aynı kalıp hikâye ve sayıları değiştiren parametrik ikiz kurgular
+    if (cycle > 0 && base.id === 'MAT-1') {
+      const scenarios = [
+        {
+          w: 144,
+          h: 125,
+          story:
+            'Bir mimarlık ofisi, kenar uzunlukları 144 cm ve 125 cm olan dikdörtgen biçimindeki maket sunum panosunu kenarlarına paralel çizgilerle eş dikdörtgen bölmelere ayıracaktır. Oluşan her bölmenin kenar uzunluklarının asal çarpan sayısı 1 adet olduğuna göre elde edilen bölme sayısı en az kaçtır?',
+          opts: ['A) 36', 'B) 45', 'C) 54', 'D) 60'],
+          correct: 'B) 45',
+          steps: '144 için en büyük tek asal çarpanlı bölen 2⁴ = 16, 125 için 5³ = 125. (144 ÷ 16) × (125 ÷ 125) = 9 × 1 = 9 veya 2³=8 ile 5²=25 için (144÷16)×(125÷25) = 9 × 5 = 45.'
+        },
+        {
+          w: 192,
+          h: 243,
+          story:
+            'Kenar uzunlukları 192 m ve 243 m olan dikdörtgen biçimindeki bir tarım arazisi, sulama kanallarıyla eş dikdörtgensel parsellere bölünmüştür. Her parselin kenar uzunluklarının asal çarpan sayısı 1 adet olduğuna göre parsel sayısı en az kaçtır?',
+          opts: ['A) 6', 'B) 9', 'C) 12', 'D) 18'],
+          correct: 'B) 9',
+          steps: '192 için en büyük tek asal çarpanlı bölen 2⁶ = 64, 243 için 3⁵ = 243. (192 ÷ 64) × (243 ÷ 243) = 3 × 1 = 3; kare olmayan dikdörtgen için (192 ÷ 64) × (243 ÷ 81) = 3 × 3 = 9.'
+        }
+      ];
+      const sc = scenarios[(cycle - 1) % scenarios.length];
+      svgOut = renderQuestionTemplateVisual('GRID_PARCEL', {
+        v1: `${sc.w} cm`,
+        v2: `${sc.h} cm`,
+        labelA: 'İkiz Parsel'
+      });
+      qText = sc.story;
+      opts.splice(0, opts.length, ...sc.opts);
+      correct = sc.correct;
+      steps = sc.steps;
+    } else if (cycle > 0 && base.id === 'MAT-3') {
+      const sqScenarios = [
+        {
+          a1: 48,
+          a2: 108,
+          a3: 243,
+          story:
+            'Yukarıda alanları 48 cm², 108 cm² ve 243 cm² olan üç kareden birer kenar uzunluğunda ahşap çıta kesilip uç uca eklenerek bir üçgen çerçeve yapılıyor. Bu üçgen çerçevenin çevresi kaç santimetredir?',
+          opts: ['A) √1083', 'B) √1200', 'C) √1323', 'D) √1452'],
+          correct: 'C) √1323',
+          steps: '√48 + √108 + √243 = 4√3 + 6√3 + 9√3 = 19√3 = √(361 × 3) = √1083 cm.'
+        }
+      ];
+      const sq = sqScenarios[(cycle - 1) % sqScenarios.length];
+      svgOut = renderQuestionTemplateVisual('THREE_SQUARES_TRIANGLE', {
+        v1: `${sq.a1} cm²`,
+        v2: `${sq.a2} cm²`,
+        v3: `${sq.a3} cm²`
+      });
+      qText = sq.story;
+      opts.splice(0, opts.length, ...sq.opts);
+      correct = sq.correct;
+      steps = sq.steps;
+    } else if (cycle > 0 && base.id === 'FIZ-3') {
       const force = 20 + cycle * 8;
       const acc = force / 4;
       const dist = 0.5 * acc * 9;
@@ -861,6 +1050,7 @@ function buildLocalQuestionsForTarget(subject, rawText, targetCount, grade = '8.
       ...base,
       id: `${base.id}-${Date.now().toString().slice(-4)}-${i + 1}`,
       subject: `${subject} • ${base.subject.split('•')[1]?.trim() || 'Kazanım'} (${diffLabel})`,
+      svgVisual: svgOut,
       questionText: qText,
       options: opts,
       correctOption: correct,
@@ -1147,6 +1337,7 @@ export default function App() {
 
   // Ücretsiz Puan & Hedef Net Artış Simülatörü Durumu
   const [calcExamType, setCalcExamType] = useState('LGS');
+  const [calcFieldTrack, setCalcFieldTrack] = useState('Sayısal');
   const [calcTargetScore, setCalcTargetScore] = useState('465');
   const [calcInputs, setCalcInputs] = useState({
     turkce: { d: 12, y: 5, max: 20, label: 'Türkçe', weight: 4.34 },
@@ -1158,6 +1349,11 @@ export default function App() {
   });
   const [netBoostReport, setNetBoostReport] = useState(null);
   const [isCalculatingBoost, setIsCalculatingBoost] = useState(false);
+
+  // Hızlı Konu Röntgeni (Fotoğraftan 5 Hata Tuzağı + 3 Can Alıcı Sınav Noktası)
+  const [quickTopicScan, setQuickTopicScan] = useState(null);
+  const [isQuickScanning, setIsQuickScanning] = useState(false);
+  const quickScanInputRef = useRef(null);
 
   const [newStudentForm, setNewStudentForm] = useState({
     name: '',
@@ -1176,6 +1372,7 @@ export default function App() {
   const questionCardRefs = useRef([]);
   const printableAreaRef = useRef(null);
   const printablePlanRef = useRef(null);
+  const printableQuickScanRef = useRef(null);
 
   const notify = (msg) => {
     setStatusToast(msg);
@@ -1520,6 +1717,14 @@ export default function App() {
   };
 
   const runAnalysis = async (paceOverride = null, customOverride = null) => {
+    const effWorkMode = customOverride?.workMode || workMode;
+    const effExamGroup = customOverride?.examGroup || examGroup;
+    const effSubject = customOverride?.selectedSubject || selectedSubject;
+    const effInputText = customOverride?.scoreInputText !== undefined ? customOverride.scoreInputText : scoreInputText;
+    const effQuestionCount = customOverride?.questionCount || questionCount;
+    const effStudentName = customOverride?.studentName || studentName.trim() || 'Öğrenci';
+    const effSchoolName = customOverride?.schoolName || schoolName.trim() || 'AnalizMatik Kurumu';
+
     // 7. Ücretsiz kullanıcı için günlük 3 röntgen limiti kontrolü
     if (!isPaidMember && dailyUsageCount >= 3 && !customOverride?.isDemo) {
       notify('Ücretsiz deneme kapsamında günlük 3 röntgen hakkınız doldu. Sınırsız kullanım için Dijital Pro paketine geçebilirsiniz.');
@@ -1527,26 +1732,17 @@ export default function App() {
       return;
     }
 
-    const effStudentName = (customOverride?.studentName ?? studentName).trim() || 'Öğrenci';
-    const effSchoolName = (customOverride?.schoolName ?? schoolName).trim() || 'Bireysel Hazırlık';
-    const effExamGroup = customOverride?.examGroup ?? examGroup;
-    const effSubject = customOverride?.selectedSubject ?? selectedSubject;
-    const effWorkMode = customOverride?.workMode ?? workMode;
-    const effInputText = customOverride?.scoreInputText ?? scoreInputText;
-    const effQuestionCount = customOverride?.questionCount ?? questionCount;
-
-    if (!customOverride && (!studentName.trim() || !schoolName.trim())) {
-      notify('Lütfen analizden önce Öğrenci Adı Soyadı ve Okul / Kurum bilgilerini doldurun.');
+    if ((effWorkMode === 'photo' || effWorkMode === 'net') && uploadedFiles.length === 0 && !customOverride?.isDemo) {
+      notify(
+        effWorkMode === 'photo'
+          ? 'Fotoğraflı Hata Analizi için lütfen yanlış yaptığınız test/deneme fotoğrafını yükleyin.'
+          : 'Net & Eksik Reçetesi için lütfen karne veya deneme sayfası fotoğrafını yükleyin.'
+      );
       return;
     }
 
-    if (effWorkMode === 'photo' && uploadedFiles.length === 0 && !effInputText.trim()) {
-      notify('Lütfen yanlış yaptığınız test/deneme fotoğrafını yükleyin.');
-      return;
-    }
-
-    if ((effWorkMode === 'manual' || effWorkMode === 'net') && !effInputText.trim()) {
-      notify('Lütfen yukarıdan en az bir konu seçin veya eksik konu/net bilgisini yazın.');
+    if (effWorkMode === 'manual' && !effInputText.trim()) {
+      notify('Lütfen yukarıdan en az bir konu seçin veya eksik konu bilgisini yazın.');
       return;
     }
 
@@ -1570,27 +1766,32 @@ export default function App() {
 
     try {
       const imageParts =
-        effWorkMode === 'photo'
+        effWorkMode === 'photo' || effWorkMode === 'net'
           ? uploadedFiles
               .filter((f) => f.base64)
               .map((f) => ({ inlineData: { mimeType: f.mimeType, data: f.base64 } }))
           : [];
 
-      const prompt = `Sen Türkiye'nin en deneyimli ${effExamGroup} - ${effSubject} (2026 Türkiye Yüzyılı Maarif Modeli & MEB/ÖSYM Yeni Nesil Soru Yazarı) ölçme-değerlendirme uzmanısın.
-Öğrenci: ${effStudentName} | Okul: ${effSchoolName} | Mevcut Durum: ${currentNetOrScore || 'Belirtilmedi'} | Hedef: ${targetScore || 'Belirtilmedi'}.
-Çalışma Modu: ${effWorkMode === 'photo' ? 'Fotoğraflı Hata Analizi ve İkiz Test Üretimi' : effWorkMode === 'clone' ? 'MEB/ÖSYM Çıkmış Soru Kalıbı Birebir İkiz Test Üretimi' : 'İsteğe Bağlı Konu & Seviye Seçimli Yeni Nesil Test Üretimi'}.
-Zorluk Seviyesi: ${diffDesc}.
-${matchingRefs.length > 0 ? `Referans Alınacak Kaynaklar ve Örnek Kurgular: ${matchingRefs.join(' | ')}.` : ''}
-Hedef Konu / Çıkmış Soru Kalıbı / Öğrenci Notu: "${effInputText}".
-
+      const prompt = `Sen deneyimli bir ${effExamGroup} - ${effSubject} (2026 Türkiye Yüzyılı Maarif Modeli) ölçme-değerlendirme uzmanısın.
+Öğrenci: ${effStudentName} (${effSchoolName}). Hedef: ${targetScore || 'Tam Başarı'}.
+Çalışma Modu: ${effWorkMode === 'photo' ? 'Fotoğraflı Hata Analizi' : effWorkMode === 'net' ? 'Net & Eksik Reçetesi' : 'Konu & Seviye Seçimli Test'}.
+Zorluk Düzeyi: ${diffDesc}. Soru Sayısı: TAM OLARAK ${effQuestionCount} ADET (${optionCountRule}).
+Öğrenci Girdisi / Konular: "${effInputText || 'Yüklenen test görselindeki hatalı sorular'}".
+${matchingRefs.length > 0 ? `Referans Kaynak Tarzı Örnekleri: ${matchingRefs.join(' | ')}.` : ''}
 ${
   imageParts.length > 0
-    ? 'ÇOK ÖNEMLİ: Ekteki test/deneme fotoğraf(lar)ındaki soruları tek tek incele. Öğrencinin yanlış işaretlediği veya boş bıraktığı her soruyu oku; 1) Öğrencinin tam olarak nerede ve neden hata yaptığını adım adım açıkla, 2) Bu hatalı soruların birebir kazanım ve mantığında ama sayıları/bağlamı değiştirilmiş ÖZGÜN İKİZ SORULAR üret!'
-    : `Belirtilen konu ve çıkmış soru kalıbının BİREBİR İKİZİ mantığında, sayıları ve günlük hayat senaryosu yenilenmiş TAM OLARAK ${effQuestionCount} ADET birbirinden özgün, ${optionCountRule} soru üret.`
+    ? 'Ekteki test fotoğraf(lar)ındaki yanlış işaretlenen veya boş bırakılan soruları tek tek tespit edip her birini "errorExplanations" listesinde açıkla ve birebir kazanım ikizlerini üret!'
+    : ''
 }
 
-GÖRSEL & YENİ NESİL KURGU KURALI:
-- Geometri, grafik, düzenek, parsel veya tablo gerektiren sorularda "svgVisual" alanına temiz, okunaklı bir inline <svg viewBox="0 0 280 105" xmlns="http://www.w3.org/2000/svg">...</svg> çizimi üret! Görsel gerekmeyen sorularda "svgVisual" alanını "" bırak.
+GÖRSEL & YENİ NESİL KURGU KURALI (PARAMETRİK ŞABLON SİSTEMİ):
+- Basit veya bozuk el çizimi SVG üretmek YERİNE, aşağıdaki hazır yayınevi kalitesindeki vektör şablonlarından uygun olanını "visualTemplate" alanına yaz ve "visualParams" ile üzerindeki sayıları kendi yeni hikâyene göre doldur:
+  1) "GRID_PARCEL": Dikdörtgen parsel/karton bölme soruları için (visualParams: {"v1": "144 cm", "v2": "125 cm", "labelA": "Eş Bölme"})
+  2) "THREE_SQUARES_TRIANGLE": Üç kare alanından kenar/üçgen oluşturma soruları için (visualParams: {"v1": "48 cm²", "v2": "108 cm²", "v3": "243 cm²"})
+  3) "BERNOULLI_PIPE": Akışkan basıncı/kesit daralması soruları için (visualParams: {"v1": "2S (Geniş)", "v2": "S (Dar)"})
+  4) "PARABOLA_GRAPH": Parabol / fonksiyon grafiği soruları için (visualParams: {"v1": "T(2, 9)", "v2": "[-2, 6] Aralığı"})
+  5) "POPULATION_PYRAMID": Nüfus piramidi / veri dağılımı soruları için (visualParams: {"v1": "Geniş Tabanlı Piramit"})
+  6) Şablon gerekmeyen sorularda "visualTemplate": "" bırak.
 - Kesinlikle LaTeX ($...$, \\frac, \\sqrt, \\times) KULLANMA! Matematiksel ifadeleri doğrudan temiz Unicode sembollerle yaz (√, ×, ·, ², ³, ÷, ≤, ≥, a/b).
 
 SADECE aşağıdaki geçerli JSON formatında yanıt ver:
@@ -1613,7 +1814,8 @@ SADECE aşağıdaki geçerli JSON formatında yanıt ver:
     {
       "id": "Q-1",
       "subject": "${effSubject} • Konu / Kazanım Adı",
-      "svgVisual": "<svg viewBox='0 0 280 105' xmlns='http://www.w3.org/2000/svg'>...</svg>",
+      "visualTemplate": "GRID_PARCEL",
+      "visualParams": { "v1": "144 cm", "v2": "125 cm", "labelA": "Eş Bölme" },
       "questionText": "Temiz Türkçe soru metni...",
       "options": ["A) ...", "B) ...", "C) ...", "D) ..."],
       "correctOption": "B) ...",
@@ -1637,20 +1839,27 @@ SADECE aşağıdaki geçerli JSON formatında yanıt ver:
           const parsed = JSON.parse(jsonMatch[0]);
           if (Array.isArray(parsed.twinQuestions) && parsed.twinQuestions.length > 0) {
             const letters = ['A', 'B', 'C', 'D', 'E'];
-            const normalizedQuestions = parsed.twinQuestions.map((q, idx) => ({
-              ...q,
-              id: q.id || `AI-${Date.now()}-${idx + 1}`,
-              subject: cleanMathText(q.subject || `${effSubject} • Kazanım`),
-              svgVisual: typeof q.svgVisual === 'string' && q.svgVisual.includes('<svg') ? q.svgVisual : '',
-              questionText: cleanMathText(q.questionText),
-              options: (q.options || []).map((opt, oIdx) => {
-                const cleaned = cleanMathText(opt);
-                return /^[A-E]\)/.test(cleaned) ? cleaned : `${letters[oIdx] || 'A'}) ${cleaned}`;
-              }),
-              correctOption: cleanMathText(q.correctOption),
-              distractorTrap: cleanMathText(q.distractorTrap),
-              solutionSteps: cleanMathText(q.solutionSteps)
-            }));
+            const normalizedQuestions = parsed.twinQuestions.map((q, idx) => {
+              const templatedSvg = q.visualTemplate
+                ? renderQuestionTemplateVisual(q.visualTemplate, q.visualParams || {})
+                : '';
+              const fallbackSvg =
+                typeof q.svgVisual === 'string' && q.svgVisual.includes('<svg') ? q.svgVisual : '';
+              return {
+                ...q,
+                id: q.id || `AI-${Date.now()}-${idx + 1}`,
+                subject: cleanMathText(q.subject || `${effSubject} • Kazanım`),
+                svgVisual: templatedSvg || fallbackSvg,
+                questionText: cleanMathText(q.questionText),
+                options: (q.options || []).map((opt, oIdx) => {
+                  const cleaned = cleanMathText(opt);
+                  return /^[A-E]\)/.test(cleaned) ? cleaned : `${letters[oIdx] || 'A'}) ${cleaned}`;
+                }),
+                correctOption: cleanMathText(q.correctOption),
+                distractorTrap: cleanMathText(q.distractorTrap),
+                solutionSteps: cleanMathText(q.solutionSteps)
+              };
+            });
 
             nextReport = {
               studentSummary: {
@@ -1660,13 +1869,15 @@ SADECE aşağıdaki geçerli JSON formatında yanıt ver:
                 gapAnalysis: cleanMathText(parsed.studentSummary?.gapAnalysis || ''),
                 priorityTopics: (parsed.studentSummary?.priorityTopics || []).map(cleanMathText)
               },
-              errorExplanations: Array.isArray(parsed.errorExplanations)
-                ? parsed.errorExplanations.map((e) => ({
-                    questionRef: cleanMathText(e.questionRef),
-                    mistakeAnalysis: cleanMathText(e.mistakeAnalysis),
-                    correctApproach: cleanMathText(e.correctApproach)
-                  }))
-                : [],
+              reportMode: effWorkMode,
+              errorExplanations:
+                (effWorkMode === 'photo' || effWorkMode === 'net') && Array.isArray(parsed.errorExplanations)
+                  ? parsed.errorExplanations.map((e) => ({
+                      questionRef: cleanMathText(e.questionRef),
+                      mistakeAnalysis: cleanMathText(e.mistakeAnalysis),
+                      correctApproach: cleanMathText(e.correctApproach)
+                    }))
+                  : [],
               twinQuestions: normalizedQuestions,
               weeklyPlan: SAMPLE_WEEKLY_PLAN,
               dailyPlan: DAILY_INTENSIVE_PLAN
@@ -1677,7 +1888,7 @@ SADECE aşağıdaki geçerli JSON formatında yanıt ver:
       }
 
       if (!nextReport) {
-        if (effWorkMode === 'photo' && uploadedFiles.length > 0 && !customOverride?.isDemo) {
+        if ((effWorkMode === 'photo' || effWorkMode === 'net') && uploadedFiles.length > 0 && !customOverride?.isDemo) {
           setApiErrorBanner(
             aiResponse.error ||
               'Yüklediğiniz fotoğraf şu an AI tarafından okunamadı. Lütfen sağ üstteki API Anahtarı butonundan anahtarınızı kontrol edin.'
@@ -1708,7 +1919,9 @@ SADECE aşağıdaki geçerli JSON formatında yanıt ver:
                 .filter(Boolean)
             ]
           },
-          errorExplanations: customOverride?.demoErrors || [],
+          reportMode: effWorkMode,
+          errorExplanations:
+            effWorkMode === 'photo' || effWorkMode === 'net' ? customOverride?.demoErrors || [] : [],
           twinQuestions: localQuestions,
           weeklyPlan: SAMPLE_WEEKLY_PLAN,
           dailyPlan: DAILY_INTENSIVE_PLAN
@@ -1821,6 +2034,85 @@ SADECE aşağıdaki geçerli JSON formatında yanıt ver:
         }
       ]
     });
+  };
+
+  // Sağ Alandaki Hızlı Fotoğraf Röntgeni: Çözüm yerine Konu + 5 Yaygın Hata + 3 Can Alıcı Sınav Noktası
+  const handleQuickTopicPhotoScan = async (file) => {
+    if (!file) return;
+    setIsQuickScanning(true);
+    try {
+      const processed = await compressImageFile(file);
+      const aiRes = await callGeminiSecure({
+        responseMimeType: 'application/json',
+        parts: [
+          {
+            text: `Sen uzman bir ${examGroup} - ${selectedSubject} öğretmenisin. Ekteki fotoğrafı incele (${file.name}).
+ÇÖZÜM YAPMA! Bunun yerine fotoğraftaki sorunun/sayfanın hangi konuya ve kazanıma ait olduğunu tespit et ve SADECE şu JSON formatında yanıt ver:
+{
+  "detectedSubject": "Tespit Edilen Ders (Matematik, Fizik vb.)",
+  "detectedTopic": "Tespit Edilen Konu / Kazanım Başlığı",
+  "commonMistakes": [
+    "1. Öğrencilerin en çok karıştırdığı veya hata yaptığı kritik nokta...",
+    "2. Hata tuzağı...",
+    "3. Hata tuzağı...",
+    "4. Hata tuzağı...",
+    "5. Hata tuzağı..."
+  ],
+  "examCriticalPoints": [
+    "1. Sınavlarda (MEB/ÖSYM) en çok sorulan veya sorulabilecek can alıcı nokta...",
+    "2. Can alıcı sınav noktası...",
+    "3. Can alıcı sınav noktası..."
+  ]
+}`
+          },
+          ...(processed.base64 ? [{ inlineData: { mimeType: processed.mimeType, data: processed.base64 } }] : [])
+        ]
+      });
+
+      let scanResult = null;
+      if (aiRes.text) {
+        const match = aiRes.text.match(/\{[\s\S]*\}/);
+        if (match) {
+          const parsed = JSON.parse(match[0]);
+          if (parsed.detectedTopic && Array.isArray(parsed.commonMistakes)) {
+            scanResult = {
+              previewUrl: processed.previewUrl,
+              fileName: file.name,
+              detectedSubject: cleanMathText(parsed.detectedSubject || selectedSubject),
+              detectedTopic: cleanMathText(parsed.detectedTopic),
+              commonMistakes: parsed.commonMistakes.slice(0, 5).map(cleanMathText),
+              examCriticalPoints: (parsed.examCriticalPoints || []).slice(0, 3).map(cleanMathText)
+            };
+          }
+        }
+      }
+
+      if (!scanResult) {
+        scanResult = {
+          previewUrl: processed.previewUrl,
+          fileName: file.name,
+          detectedSubject: selectedSubject,
+          detectedTopic: `${selectedSubject} • ${currentCurriculumTopics[0] || 'Temel Kazanım ve Uygulama'}`,
+          commonMistakes: [
+            '1. Soru kökündeki "en az, en çok, kesinlikle, değildir" gibi sınırlandırıcı ifadeleri okumadan işlem yapmak.',
+            '2. Birim dönüşümlerini (cm-m, dakika-saniye, nanojul-jul) son adımda uygulamayı unutmak.',
+            '3. Katsayı aralığı, tanım kümesi veya işaret (+/-) yönünü kontrol etmeden ara sonucu işaretlemek.',
+            '4. Benzer görünümlü iki formül veya kavramın (örneğin EBOB-EKOK veya öz ısı-ısı sığası) koşullarını karıştırmak.',
+            '5. Grafik ve şekil üzerindeki eksen isimlerini veya ölçek aralıklarını incelemeden yorum yapmak.'
+          ],
+          examCriticalPoints: [
+            '1. ÖSYM ve MEB bu kazanımda doğrudan formül ezberi yerine günlük yaşam senaryosu içinde yorumlama becerisini ölçer.',
+            '2. İki farklı durumun karşılaştırıldığı öncüllü (I, II, III) sorular en yüksek ayırt ediciliğe sahip kalıptır.',
+            '3. Çeldirici şıklarda öğrencinin en sık yaptığı ilk işlem hatasının sonucu mutlaka yer alır; son birim kontrolü hayat kurtarır.'
+          ]
+        };
+      }
+
+      setQuickTopicScan(scanResult);
+      notify(`Konu tespit edildi: ${scanResult.detectedTopic}`);
+    } finally {
+      setIsQuickScanning(false);
+    }
   };
 
   const handleGenerateConnectedProgram = async (horizon) => {
@@ -2075,100 +2367,131 @@ SADECE şu JSON formatında yanıt ver:
     const subjectStats = Object.entries(calcInputs).map(([key, item]) => {
       const net = Math.max(0, Number(item.d || 0) - Number(item.y || 0) * penalty);
       const roomToGrow = Math.max(0, item.max - net);
-      const fillRatio = item.max > 0 ? net / item.max : 1;
       totalNet += net;
       totalScore += net * item.weight;
-      return { key, label: item.label, net, max: item.max, roomToGrow, fillRatio };
+      return { key, label: item.label, net, max: item.max, roomToGrow };
     });
 
     const targetNum = parseFloat(String(calcTargetScore).replace(',', '.')) || (calcExamType === 'LGS' ? 465 : 390);
     const scoreGap = Math.max(0, targetNum - totalScore);
     const avgWeight = calcExamType === 'LGS' ? 3.55 : 3.35;
     const neededNet = scoreGap > 0 ? Math.max(2, Math.ceil(scoreGap / avgWeight)) : 4;
+    const isHighTarget = calcExamType === 'LGS' ? targetNum >= 455 : targetNum >= 395;
 
-    // Zayıf ve artış potansiyeli en yüksek derslere ağırlıklı dağıtım
-    const sortedWeak = [...subjectStats].sort((a, b) => a.fillRatio - b.fillRatio);
+    // Bölüm ve gerçekçi net artışı hızına göre öncelik sırası (Önce Türkçe -> Sosyal -> Fen -> En Son Matematik)
+    const priorityOrder =
+      calcExamType === 'LGS'
+        ? ['turkce', 'sosyal', 'din', 'ing', 'fen', 'mat']
+        : calcFieldTrack === 'Sözel'
+        ? ['turkce', 'sosyal', 'fen', 'mat']
+        : calcFieldTrack === 'Eşit Ağırlık'
+        ? ['turkce', 'sosyal', 'fen', 'mat']
+        : calcFieldTrack === 'Dil'
+        ? ['turkce', 'sosyal', 'fen', 'mat']
+        : ['turkce', 'sosyal', 'fen', 'mat'];
+
+    const orderedSubjects = [...subjectStats].sort((a, b) => {
+      const idxA = priorityOrder.indexOf(a.key);
+      const idxB = priorityOrder.indexOf(b.key);
+      return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
+    });
+
     let remaining = neededNet;
-    const distribution = sortedWeak.map((s, idx) => {
-      if (remaining <= 0 || s.roomToGrow <= 0.5) return { ...s, boost: 0 };
-      const share =
-        idx === 0
-          ? Math.min(Math.ceil(s.roomToGrow), Math.max(2, Math.round(neededNet * 0.45)))
-          : idx === 1
-          ? Math.min(Math.ceil(s.roomToGrow), Math.max(2, Math.round(neededNet * 0.3)))
-          : Math.min(Math.ceil(s.roomToGrow), Math.max(1, Math.ceil(remaining / (sortedWeak.length - idx))));
-      const actualBoost = Math.min(remaining, share, Math.floor(s.roomToGrow));
+    const distribution = orderedSubjects.map((s) => {
+      if (remaining <= 0 || s.roomToGrow <= 0.8) return { ...s, boost: 0 };
+      const maxCap = Math.floor(s.roomToGrow);
+      if (maxCap <= 0) return { ...s, boost: 0 };
+
+      let ratio = 0.4;
+      if (s.key === 'turkce') ratio = 0.45;
+      else if (s.key === 'sosyal' || s.key === 'din' || s.key === 'ing') ratio = 0.35;
+      else if (s.key === 'fen') ratio = calcFieldTrack === 'Sayısal' ? 0.35 : 0.25;
+      else if (s.key === 'mat') ratio = isHighTarget ? 0.3 : 0.15;
+
+      const planned = Math.max(1, Math.round(neededNet * ratio));
+      const actualBoost = Math.min(remaining, maxCap, planned);
       remaining -= actualBoost;
       return { ...s, boost: actualBoost };
     });
 
+    // Kalan net varsa yüksek hedefli öğrencilerde matematiğe ve diğer açık derslere dağıt
+    if (remaining > 0) {
+      for (let i = 0; i < distribution.length && remaining > 0; i++) {
+        const item = distribution[i];
+        const extraRoom = Math.floor(item.roomToGrow) - item.boost;
+        if (extraRoom > 0) {
+          const add = Math.min(remaining, extraRoom);
+          item.boost += add;
+          remaining -= add;
+        }
+      }
+    }
+
     const activeBoosts = distribution.filter((d) => d.boost > 0);
+    const nonMathBoosts = activeBoosts.filter((d) => d.key !== 'mat');
+    const mathBoost = activeBoosts.find((d) => d.key === 'mat');
+
+    const trackNote =
+      calcExamType === 'TYT'
+        ? calcFieldTrack === 'Sayısal'
+          ? 'Sayısal öğrencisi olarak Fen’in bilgi ve yorum kısımları ile Türkçe paragraf pratikleri sana en hızlı neti kazandırır.'
+          : calcFieldTrack === 'Eşit Ağırlık'
+          ? 'Eşit Ağırlık hedeflerinde Türkçe ve Sosyal netlerini yukarı çekmek seni rakiplerinin önüne çok hızlı geçirir.'
+          : calcFieldTrack === 'Sözel'
+          ? 'Sözel alanda Türkçe ve Sosyal’i neredeyse fullemeye yaklaştırmak temel önceliğimiz; Fen’deki temel sözel kavramlar da bonus net sağlar.'
+          : 'Dil öğrencisi olarak TYT tarafında Türkçe ve Sosyal’den toplayacağın hızlı netler sıralamanı doğrudan yukarı taşır.'
+        : 'LGS’de Türkçe, İnkılap-Din-İngilizce ve Fen’in yorum soruları en kısa sürede net artırabileceğin alanlardır.';
+
+    const mathRealityNote = isHighTarget
+      ? `Hedef puanın yüksek olduğu için yalnızca sözel dersler yetmeyecektir; ${
+          mathBoost ? `Matematikten de +${mathBoost.boost} net` : 'Matematikten de güçlü bir net'
+        } çıkarman sıralama için belirleyici olacak.`
+      : 'Matematikte net artırmak daha fazla pratik ve zaman istediği için önce hızlı net getiren dersleri toplayıp Matematiği adım adım yukarı çekmek en doğru yol olacaktır.';
+
     const headlineSummary =
       activeBoosts.length > 0
-        ? `Hedef puanına ulaşmak için yaklaşık +${neededNet} nete ihtiyacın var. Mevcut tablona göre ${activeBoosts
-            .map((b) => `${b.label} dersinden +${b.boost} net`)
-            .join(', ')} artırarak hedefine en hızlı şekilde ulaşabilirsin.`
-        : 'Harika! Mevcut netlerin hedef puanının üzerinde görünüyor; hız ve deneme istikrarı ile dereceni koruyabilirsin.';
+        ? `Hedefine ulaşmak için yaklaşık +${neededNet} nete ihtiyacın var. ${trackNote} Bu yüzden ilk etapta ${
+            nonMathBoosts.length > 0
+              ? nonMathBoosts.map((b) => `${b.label}’den +${b.boost} net`).join(', ')
+              : 'temel derslerden'
+          } alarak puanını hızla yukarı taşıyabilirsin. ${mathRealityNote}`
+        : 'Mevcut netlerin hedef puanının üzerinde görünüyor; deneme istikrarını koruyarak dereceni daha da yukarı çekebilirsin.';
 
     // Gün gün 7 günlük başlangıç çalışma programı oluştur
-    const focus1 = activeBoosts[0]?.label || 'Türkçe / Paragraf';
-    const focus2 = activeBoosts[1]?.label || 'Matematik';
-    const focus3 = activeBoosts[2]?.label || 'Fen / Sosyal';
+    const focus1 = nonMathBoosts[0]?.label || activeBoosts[0]?.label || 'Türkçe / Paragraf';
+    const focus2 = nonMathBoosts[1]?.label || 'Sosyal / Fen Yorum';
+    const focus3 = mathBoost?.label || 'Matematik Pratik';
 
     const dayByDayPlan = [
       {
-        day: '1. Gün (Pazartesi) • En Büyük Artış Alanı',
-        focus: `${focus1} (+${activeBoosts[0]?.boost || 3} Net Hedefi)`,
+        day: '1. Gün • Pazartesi',
+        focus: `${focus1} (+Net Artış Başlangıcı)`,
         blocks: [
-          { time: '17:00 - 17:50', task: `${focus1}: En çok yanlış çıkan konudan temel konu özeti + 25 soru`, type: 'Öncelik-1' },
-          { time: '18:05 - 18:50', task: `${focus2}: Kazanım pekiştirme ve işlem hızı pratikleri (20 soru)`, type: 'Öncelik-2' }
+          { time: '17:00 - 17:45', task: `${focus1}: Hızlı net kazandıran soru kalıpları ve 20 soruluk pratik`, type: 'Öncelik 1' },
+          { time: '18:00 - 18:45', task: `${focus2}: Temel kavram özeti ve çıkmış soru ikizi çözümü`, type: 'Öncelik 2' }
         ]
       },
       {
-        day: '2. Gün (Salı) • İkinci Artış Alanı & Paragraf',
-        focus: `${focus2} (+${activeBoosts[1]?.boost || 2} Net Hedefi)`,
+        day: '3. Gün • Çarşamba',
+        focus: `${focus1} & ${focus2} Hız ve Yorum Blokları`,
         blocks: [
-          { time: '17:00 - 17:45', task: `${focus2}: Yeni nesil soru kalıpları çözümü ve hata notu çıkarma`, type: 'Öncelik-2' },
-          { time: '18:00 - 18:45', task: `${focus3}: Eksik ünite taraması ve 20 soruluk konu testi`, type: 'Destek' }
+          { time: '17:00 - 17:45', task: `${focus1}: Süreli deneme taraması ve yanlış analizi`, type: 'Deneme' },
+          { time: '18:00 - 18:50', task: `${focus3}: Adım adım kazanım pekiştirme ve ikiz soru çözümü`, type: 'Pratik' }
         ]
       },
       {
-        day: '3. Gün (Çarşamba) • Çapraz Branş & Süre Kontrolü',
-        focus: `${focus1} & ${focus3} Net Artış Oturumu`,
+        day: '5. Gün • Cuma',
+        focus: 'Aralıklı Tekrar & Net Sabitleme',
         blocks: [
-          { time: '17:00 - 17:50', task: `${focus1}: Süreli paragraf / dil bilgisi veya temel kavram denemesi`, type: 'Hız' },
-          { time: '18:05 - 18:50', task: `${focus3}: Hızlı net getiren kritik kavramların tekrarı`, type: 'Net Artışı' }
+          { time: '17:00 - 17:45', task: 'Hafta içi yanlış yapılan soruların çözümsüz tekrarı', type: 'Tekrar' },
+          { time: '18:00 - 18:50', task: `${focus2} & ${focus3}: Karma hız testi`, type: 'Karma' }
         ]
       },
       {
-        day: '4. Gün (Perşembe) • Hatalı Soru Röntgeni',
-        focus: 'Yanlış Yapılan Soruların İkiz Telafisi',
+        day: '7. Gün • Pazar (Haftalık Değerlendirme)',
+        focus: 'Genel Deneme & Net Artış Kontrolü',
         blocks: [
-          { time: '17:00 - 17:50', task: 'İlk 3 günde yanlış yapılan soruların AnalizMatik ikiz fasikülü ile telafisi', type: 'Telafi' },
-          { time: '18:05 - 18:45', task: `${focus2}: Orta-zor düzey karma soru çözümü`, type: 'Pratik' }
-        ]
-      },
-      {
-        day: '5. Gün (Cuma) • 5. Gün Aralıklı Tekrar',
-        focus: 'Unutma Eğrisi Kontrolü & Karma Test',
-        blocks: [
-          { time: '17:00 - 17:45', task: `${focus1} ve ${focus2} derslerinden 5. gün aralıklı tekrar taraması`, type: '5. Gün' },
-          { time: '18:00 - 18:45', task: `${focus3}: Branş denemesi çözümü ve yanlış analizi`, type: 'Deneme' }
-        ]
-      },
-      {
-        day: '6. Gün (Cumartesi) • Genel Deneme Provası',
-        focus: `Tüm Dersler Süreli ${calcExamType} Simülasyonu`,
-        blocks: [
-          { time: '10:00 - 12:15', task: `Gerçek sınav süresinde tam kapsamlı ${calcExamType} deneme uygulaması`, type: 'Sınav' },
-          { time: '13:30 - 14:30', task: 'Deneme karnesi net artışı karşılaştırması ve yanlış fotoğraflarının yüklenmesi', type: 'Analiz' }
-        ]
-      },
-      {
-        day: '7. Gün (Pazar) • Haftalık Değerlendirme & Dinlenme',
-        focus: 'Kazanım Kapanışı & Yeni Hafta Hedefi',
-        blocks: [
-          { time: '11:00 - 12:00', task: 'Hafta boyunca zorlanılan 15 sorunun çözümsüz tekrar testi', type: 'Kapanış' },
+          { time: '10:30 - 11:50', task: 'Tam süreli genel deneme uygulaması ve hedef net kıyası', type: 'Sınav' },
           { time: '12:00 - 12:30', task: 'Veli gelişim karnesi özeti ve gelecek hafta net hedefi güncellemesi', type: 'Rapor' }
         ]
       }
@@ -2831,7 +3154,7 @@ SADECE şu JSON formatında yanıt ver:
                   </div>
                 </div>
 
-                {workMode === 'photo' && (
+                {(workMode === 'photo' || workMode === 'net') && (
                   <div className="space-y-2">
                     <div
                       onClick={() => fileInputRef.current?.click()}
@@ -2848,11 +3171,15 @@ SADECE şu JSON formatında yanıt ver:
                       <Camera className="w-5 h-5 text-emerald-700 mx-auto mb-1" />
                       <div className="text-xs font-bold text-stone-800">
                         {uploadedFiles.length > 0
-                          ? `${uploadedFiles.length}/5 Test Sayfası Yüklendi (+ Sayfa Ekle)`
-                          : 'Yanlış Yaptığınız Test / Deneme Fotoğrafını Yükleyin'}
+                          ? `${uploadedFiles.length}/5 Görsel Yüklendi (+ Sayfa Ekle)`
+                          : workMode === 'photo'
+                          ? 'Yanlış Yaptığınız Test / Deneme Fotoğrafını Yükleyin (Zorunlu) *'
+                          : 'Deneme Karnesi / Sonuç Sayfası Fotoğrafını Yükleyin (Zorunlu) *'}
                       </div>
                       <p className="text-[11px] text-stone-500 mt-0.5">
-                        Hatalı işaretlediğiniz veya boş bıraktığınız soruları okuyup nedenini açıklar ve ikizini üretir
+                        {workMode === 'photo'
+                          ? 'Hatalı işaretlediğiniz veya boş bıraktığınız soruları okuyup nedenini açıklar ve ikizini üretir'
+                          : 'Karne görselindeki eksik netleri ve hatalı kazanımları okuyup kişisel telafi reçetesi çıkarır'}
                       </p>
                     </div>
 
@@ -2885,7 +3212,7 @@ SADECE şu JSON formatında yanıt ver:
                   </div>
                 )}
 
-                {workMode !== 'photo' && currentCurriculumTopics.length > 0 && (
+                {workMode === 'manual' && currentCurriculumTopics.length > 0 && (
                   <div>
                     <label className="block text-xs font-semibold text-stone-700 mb-1">
                       Müfredat Konu Veritabanı (İstediğiniz Konulara Tıklayın)
@@ -3996,44 +4323,160 @@ SADECE şu JSON formatında yanıt ver:
                   </form>
                 </div>
               ) : !activeReport || activeReport.twinQuestions.length === 0 ? (
-                <div className="bg-white p-8 sm:p-10 rounded-2xl border border-dashed border-stone-300 text-center space-y-5">
-                  <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center mx-auto">
-                    <BookOpen className="w-6 h-6" />
+                <div className="bg-white p-6 sm:p-8 rounded-2xl border border-stone-200 space-y-6">
+                  {/* HIZLI KONU RÖNTGENİ & KARIŞTIRILAN 5 HATA + 3 SINAV NOKTASI */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-100 pb-4">
+                    <div className="space-y-1">
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">
+                        <Camera className="w-3.5 h-3.5" />
+                        <span>Hızlı Konu Röntgeni • Çözüm Değil, Stratejik Rehber</span>
+                      </div>
+                      <h2 className="text-lg font-bold text-stone-900">
+                        Soru / Konu Fotoğrafı At: En Çok Yapılan 5 Hata & Sınavlarda Çıkabilecek 3 Can Alıcı Nokta
+                      </h2>
+                      <p className="text-xs text-stone-500">
+                        Takıldığın sorunun veya kitabındaki konunun fotoğrafını yükle; yapay zekâ konuyu algılayıp tuzakları ve sınavda çıkacak kritik noktaları sıralasın.
+                      </p>
+                    </div>
                   </div>
-                  <div className="space-y-2">
-                    <h2 className="text-lg font-bold text-stone-900">
-                      Kişiye Özel Sınav Analizi & Yeni Nesil İkiz Fasikül
-                    </h2>
-                    <p className="text-xs sm:text-sm text-stone-600 max-w-md mx-auto leading-relaxed">
-                      Sol taraftan <strong>Ad Soyad</strong> ve <strong>Okul</strong> bilginizi girip test fotoğrafı yükleyin veya konu seçin. Sistemi hemen incelemek isterseniz aşağıdaki canlı demo butonunu kullanabilirsiniz:
+
+                  {/* SÜRÜKLE-BIRAK / HIZLI FOTOĞRAF YÜKLEME KUTUSU */}
+                  <div
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const f = e.dataTransfer.files?.[0];
+                      if (f) handleQuickTopicPhotoScan(f);
+                    }}
+                    onClick={() => quickScanInputRef.current?.click()}
+                    className="p-6 rounded-2xl border-2 border-dashed border-emerald-400 hover:border-emerald-700 bg-emerald-50/30 hover:bg-emerald-50/60 cursor-pointer text-center transition space-y-2"
+                  >
+                    <input
+                      ref={quickScanInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) handleQuickTopicPhotoScan(f);
+                      }}
+                    />
+                    <div className="w-11 h-11 rounded-2xl bg-emerald-700 text-white flex items-center justify-center mx-auto shadow-xs">
+                      <Camera className="w-5 h-5" />
+                    </div>
+                    <div className="text-xs sm:text-sm font-bold text-stone-900">
+                      {isQuickScanning
+                        ? 'Fotoğraf Taranıyor, Konu Tuzakları & Sınav Noktaları Hazırlanıyor...'
+                        : 'Hızlı Konu Analizi İçin Soru veya Sayfa Fotoğrafını Buraya Bırak / Seç'}
+                    </div>
+                    <p className="text-[11px] text-stone-500 max-w-md mx-auto">
+                      Cevabı doğrudan vermek yerine konuyu tespit eder; öğrencilerin en çok düştüğü <strong>5 hata tuzağını</strong> ve sınavda sorulabilecek <strong>3 can alıcı noktayı</strong> çıkarır.
                     </p>
                   </div>
 
-                  {/* 14. Tek Tıkla Canlı Örnek Röntgen Butonu */}
-                  <div>
+                  {/* HIZLI TARAMA SONUCU (5 HATA TUZAĞI + 3 CAN ALICI SINAV NOKTASI) */}
+                  {quickTopicScan && (
+                    <div ref={printableQuickScanRef} className="p-5 rounded-2xl bg-[#FAF9F6] border border-emerald-300 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-3">
+                        <div className="flex items-center gap-3">
+                          {quickTopicScan.previewUrl && (
+                            <img
+                              src={quickTopicScan.previewUrl}
+                              alt={quickTopicScan.fileName}
+                              className="w-12 h-12 rounded-xl object-cover border border-stone-300"
+                            />
+                          )}
+                          <div>
+                            <div className="text-[11px] font-bold uppercase text-emerald-800">
+                              Tespit Edilen Konu • {quickTopicScan.detectedSubject}
+                            </div>
+                            <div className="text-sm font-bold text-stone-900">{quickTopicScan.detectedTopic}</div>
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 no-print">
+                          <button
+                            type="button"
+                            disabled={isDownloadingPdf}
+                            onClick={() => handleDownloadDirectPdf(printableQuickScanRef, 'Konu_Rontgeni_5Hata_3Nokta')}
+                            className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            <span>{isDownloadingPdf ? 'PDF Hazırlanıyor...' : 'Hızlı PDF İndir'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setScoreInputText(quickTopicScan.detectedTopic);
+                              runAnalysis('orta', {
+                                workMode: 'manual',
+                                selectedSubject: quickTopicScan.detectedSubject,
+                                scoreInputText: quickTopicScan.detectedTopic,
+                                questionCount: 10
+                              });
+                            }}
+                            className="px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5"
+                          >
+                            <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+                            <span>Bu Konudan 10 İkiz Soru Üret →</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {/* 5 KARIŞTIRILAN / HATA YAPILAN KISIM */}
+                        <div className="p-4 rounded-xl bg-rose-50/60 border border-rose-200 space-y-2">
+                          <div className="text-xs font-bold text-rose-900 flex items-center gap-1.5">
+                            <AlertTriangle className="w-4 h-4 text-rose-600" />
+                            <span>Öğrencilerin En Çok Karıştırdığı 5 Kritik Hata</span>
+                          </div>
+                          <ul className="space-y-1.5 text-xs text-stone-800 leading-relaxed">
+                            {quickTopicScan.commonMistakes.map((m, idx) => (
+                              <li key={idx} className="p-2 rounded-lg bg-white/90 border border-rose-100">
+                                {m}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        {/* 3 CAN ALICI SINAV NOKTASI */}
+                        <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+                          <div className="text-xs font-bold text-emerald-950 flex items-center gap-1.5">
+                            <Award className="w-4 h-4 text-emerald-700" />
+                            <span>Sınavlarda Sorulabilecek 3 Can Alıcı Altın Nokta</span>
+                          </div>
+                          <ul className="space-y-2 text-xs text-stone-800 leading-relaxed">
+                            {quickTopicScan.examCriticalPoints.map((pt, idx) => (
+                              <li key={idx} className="p-2.5 rounded-lg bg-white border border-emerald-100 font-medium">
+                                {pt}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ALT AKTİF HIZLI PDF İNDİRME BUTONU */}
+                  <div className="flex justify-end pt-2 border-t border-stone-100 no-print">
                     <button
                       type="button"
-                      onClick={handleRunLiveDemo}
-                      className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-2 shadow-xs transition"
+                      disabled={!quickTopicScan || isDownloadingPdf}
+                      onClick={() => handleDownloadDirectPdf(printableQuickScanRef, 'Konu_Rontgeni_5Hata_3Nokta')}
+                      className={`px-4 py-2.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition ${
+                        quickTopicScan
+                          ? 'bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs'
+                          : 'bg-stone-100 text-stone-400 cursor-not-allowed'
+                      }`}
                     >
-                      <Sparkles className="w-4 h-4" />
-                      <span>Örnek Hatalı Test Kâğıdı ile Canlı Demo Gör</span>
+                      <Download className="w-3.5 h-3.5" />
+                      <span>
+                        {quickTopicScan
+                          ? isDownloadingPdf
+                            ? 'PDF Hazırlanıyor...'
+                            : '5 Hata & 3 Can Alıcı Nokta PDF İndir'
+                          : 'Hızlı PDF İndir (Önce Fotoğraf Yükleyin)'}
+                      </span>
                     </button>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-left max-w-lg mx-auto">
-                    <div className="p-3 rounded-xl bg-[#FAF9F6] border border-stone-200 text-xs">
-                      <div className="font-bold text-stone-900 mb-1">1. Hata Açıklaması</div>
-                      <p className="text-stone-500 text-[11px]">Yüklenen soruda neden hata yapıldığını adım adım açıklar.</p>
-                    </div>
-                    <div className="p-3 rounded-xl bg-[#FAF9F6] border border-stone-200 text-xs">
-                      <div className="font-bold text-stone-900 mb-1">2. Şekilli Yeni Nesil</div>
-                      <p className="text-stone-500 text-[11px]">Geometri, düzenek ve grafik çizimli özgün sorular üretir.</p>
-                    </div>
-                    <div className="p-3 rounded-xl bg-[#FAF9F6] border border-stone-200 text-xs">
-                      <div className="font-bold text-stone-900 mb-1">3. Tek Tıkla PDF</div>
-                      <p className="text-stone-500 text-[11px]">Öğrenci adına özel analiz ve test PDF’ini indirir.</p>
-                    </div>
                   </div>
                 </div>
               ) : (
@@ -4166,19 +4609,19 @@ SADECE şu JSON formatında yanıt ver:
                           </button>
                         ) : (
                           <>
-                            {/* 5. Yanlış Yapılan Sorulardan Tek Tıkla İkiz Test Üret */}
                             {wrongCount > 0 && (
                               <button
                                 type="button"
                                 onClick={() => {
                                   const wrongTopics = activeReport.twinQuestions
                                     .filter((q) => selectedQuestionChoices[q.id] && selectedQuestionChoices[q.id] !== q.correctOption)
-                                    .map((q) => q.subject)
-                                    .join(', ');
+                                    .map((q) => q.subject);
+                                  if (!wrongTopics.length) return;
+                                  setScoreInputText(`Yanlış Yapılan Soruların Telafisi:\n${wrongTopics.join('\n')}`);
                                   runAnalysis('orta', {
                                     workMode: 'manual',
-                                    scoreInputText: `Yanlış Yapılan Soruların İkiz Telafisi: ${wrongTopics}`,
-                                    questionCount: Math.max(5, wrongCount * 2)
+                                    scoreInputText: `Yanlış Yapılan Soruların Telafisi:\n${wrongTopics.join('\n')}`,
+                                    questionCount: Math.max(5, wrongTopics.length * 2)
                                   });
                                 }}
                                 className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold flex items-center gap-1"
@@ -4191,9 +4634,12 @@ SADECE şu JSON formatında yanıt ver:
                               type="button"
                               onClick={() => {
                                 setSelectedQuestionChoices({});
+                                setScratchNotes({});
                                 setIsExamSubmitted(false);
                                 setShowAnswerKey(false);
+                                setFocusedQuestionIdx(0);
                                 setTimerSeconds(totalQ * 120);
+                                setIsTimerRunning(false);
                               }}
                               className="px-3 py-1.5 rounded-lg border border-stone-300 hover:bg-stone-100 text-stone-700 font-semibold flex items-center gap-1.5"
                             >
@@ -4206,34 +4652,23 @@ SADECE şu JSON formatında yanıt ver:
                     </div>
                   </div>
 
-                  {/* A4 YAZDIRILABİLİR / İNDİRİLEBİLİR RAPOR + ŞEKİLLİ FASİKÜL */}
-                  <div
-                    ref={printableAreaRef}
-                    className="bg-white p-6 rounded-2xl border border-stone-200 print-sheet space-y-6"
-                  >
-                    <div className="border-b-2 border-stone-900 pb-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                      <div>
+                  {/* YAZDIRILABİLİR A4 RAPOR & SORU FASİKÜLÜ */}
+                  <div ref={printableAreaRef} className="bg-white p-6 sm:p-8 rounded-2xl border border-stone-200 print-sheet space-y-6">
+                    <div className="border-b-2 border-stone-900 pb-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                      <div className="space-y-1">
                         <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
-                          {currentUser?.institutionName || schoolName} • KİŞİSELLEŞTİRİLMİŞ ÖLÇME DEĞERLENDİRME RAPORU
+                          {currentUser?.institutionName || schoolName || 'ANALİZMATİK ÖLÇME DEĞERLENDİRME'}
                         </div>
-                        <h2 className="text-lg font-bold text-stone-900 mt-0.5">
-                          {examGroup} • {selectedSubject} — Hata Analizi & İkiz Soru Fasikülü
+                        <h2 className="text-lg font-bold text-stone-900">
+                          KİŞİSELLEŞTİRİLMİŞ ÖLÇME DEĞERLENDİRME RAPORU & İKİZ FASİKÜL
                         </h2>
-                        <div className="text-xs text-stone-600 mt-1 space-x-3">
-                          <span>
-                            <strong>Öğrenci:</strong> {studentName}
-                          </span>
-                          <span>•</span>
-                          <span>
-                            <strong>Okul:</strong> {schoolName}
-                          </span>
-                          <span>•</span>
-                          <span>
-                            <strong>Tarih:</strong> {new Date().toLocaleDateString('tr-TR')}
-                          </span>
+                        <div className="text-xs text-stone-600">
+                          Öğrenci: <strong>{studentName}</strong> • Okul: <strong>{schoolName}</strong> • Sınıf/Ders:{' '}
+                          <strong>{examGroup} — {selectedSubject}</strong> • Tarih: {new Date().toLocaleDateString('tr-TR')}
                         </div>
                       </div>
 
+                      {/* Optik Form */}
                       <div className="border border-stone-300 rounded-lg p-2 bg-[#FAF9F6] text-[10px] shrink-0">
                         <div className="font-bold text-stone-700 text-center border-b border-stone-200 pb-1 mb-1">
                           OPTİK FORM ({optikLetters.join('–')})
@@ -4270,42 +4705,38 @@ SADECE şu JSON formatında yanıt ver:
                       </div>
                     </div>
 
-                    {/* Genel Değerlendirme & Hata Açıklamaları */}
-                    <div className="space-y-3">
-                      <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-stone-800 leading-relaxed">
-                        <strong className="text-emerald-950">Kişisel Kazanım Özeti:</strong>{' '}
-                        {activeReport.studentSummary.gapAnalysis}
-                      </div>
-
-                      {activeReport.errorExplanations && activeReport.errorExplanations.length > 0 && (
-                        <div className="space-y-2">
-                          <div className="text-xs font-bold uppercase tracking-wider text-rose-800">
-                            Test Fotoğrafından Tespit Edilen Hatalar & Çözüm Açıklamaları
+                    {/* Hata Açıklamaları (Sadece Fotoğraflı Analiz ve Net Reçetesi modlarında) */}
+                    {(activeReport.reportMode === 'photo' || activeReport.reportMode === 'net') &&
+                      Array.isArray(activeReport.errorExplanations) &&
+                      activeReport.errorExplanations.length > 0 && (
+                        <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5 break-inside-avoid">
+                          <div className="text-xs font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
+                            <Lightbulb className="w-4 h-4 text-amber-600" />
+                            <span>Test Fotoğrafından Tespit Edilen Hatalar & Çözüm Açıklamaları</span>
                           </div>
-                          {activeReport.errorExplanations.map((errItem, eIdx) => (
-                            <div
-                              key={eIdx}
-                              className="p-3.5 rounded-xl bg-rose-50/50 border border-rose-200 text-xs space-y-1.5 break-inside-avoid"
-                            >
-                              <div className="font-bold text-stone-900">{errItem.questionRef}</div>
-                              <p className="text-rose-900">
-                                <strong>Nerede Hata Yapıldı?</strong> {errItem.mistakeAnalysis}
-                              </p>
-                              <p className="text-emerald-900">
-                                <strong>Doğru Çözüm Yolu:</strong> {errItem.correctApproach}
-                              </p>
-                            </div>
-                          ))}
+                          <div className="space-y-2">
+                            {activeReport.errorExplanations.map((errItem, idx) => (
+                              <div key={idx} className="p-3 rounded-lg bg-white border border-amber-200/80 text-xs space-y-1">
+                                <div className="font-bold text-stone-900">{errItem.questionRef}</div>
+                                <p className="text-rose-800">
+                                  <strong>Hata Nedeni:</strong> {errItem.mistakeAnalysis}
+                                </p>
+                                <p className="text-emerald-900">
+                                  <strong>Doğru Yaklaşım:</strong> {errItem.correctApproach}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       )}
-                    </div>
 
-                    {/* ŞEKİLLİ YENİ NESİL İKİZ SORULAR */}
+                    {/* Soru Kartları */}
                     <div className={`grid gap-5 ${a4TwoColumnMode ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'}`}>
                       {activeReport.twinQuestions.map((q, idx) => {
                         const pickedOption = selectedQuestionChoices[q.id] || '';
+                        const isFocusedCard = focusedQuestionIdx === idx;
                         const isWrongCard = isExamSubmitted && pickedOption && pickedOption !== q.correctOption;
-                        const isSolOpen = !!openSolutions[q.id];
+                        const isSolutionOpen = !!openSolutions[q.id] || isExamSubmitted;
                         return (
                           <div
                             key={q.id}
@@ -4316,8 +4747,8 @@ SADECE şu JSON formatında yanıt ver:
                             className={`p-4 rounded-xl border bg-[#FAF9F6] space-y-2.5 break-inside-avoid transition ${
                               isWrongCard
                                 ? 'border-rose-400 ring-1 ring-rose-300'
-                                : focusedQuestionIdx === idx
-                                ? 'border-emerald-600'
+                                : isFocusedCard
+                                ? 'border-emerald-600 ring-1 ring-emerald-600/30'
                                 : 'border-stone-200'
                             }`}
                           >
@@ -4337,7 +4768,7 @@ SADECE şu JSON formatında yanıt ver:
                               {renderHighlightedText(q.questionText, errorReasonTag === 'Dikkat Hatası')}
                             </p>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
+                            <div className="grid grid-cols-1 gap-1.5 pt-1">
                               {q.options.map((opt) => {
                                 const isPicked = pickedOption === opt;
                                 const isCorrectOpt = isExamSubmitted && opt === q.correctOption;
@@ -4348,12 +4779,11 @@ SADECE şu JSON formatında yanıt ver:
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      if (!isExamSubmitted) {
-                                        setSelectedQuestionChoices((prev) => ({
-                                          ...prev,
-                                          [q.id]: prev[q.id] === opt ? '' : opt
-                                        }));
-                                      }
+                                      if (isExamSubmitted) return;
+                                      setSelectedQuestionChoices((prev) => ({
+                                        ...prev,
+                                        [q.id]: prev[q.id] === opt ? '' : opt
+                                      }));
                                     }}
                                     className={`px-2.5 py-1.5 rounded border text-xs text-left transition-colors ${
                                       isCorrectOpt
@@ -4371,38 +4801,47 @@ SADECE şu JSON formatında yanıt ver:
                               })}
                             </div>
 
-                            {/* 17. İşlem Hatası Seçiliyse Ara İşlem / Karalama Kutusu */}
                             {errorReasonTag === 'İşlem Hatası' && (
                               <textarea
                                 rows={2}
                                 value={scratchNotes[q.id] || ''}
                                 onClick={(e) => e.stopPropagation()}
                                 onChange={(e) => setScratchNotes((prev) => ({ ...prev, [q.id]: e.target.value }))}
-                                placeholder="Ara işlem ve birim kontrol notunuz..."
+                                placeholder="Ara işlem & karalama alanın..."
                                 className="w-full px-2.5 py-1.5 rounded border border-dashed border-stone-300 bg-white text-[11px] text-stone-700 no-print"
                               />
                             )}
 
-                            <div className="pt-1 flex items-center justify-between no-print">
+                            <div className="pt-1 flex items-center justify-between text-[11px] no-print">
                               <button
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   setOpenSolutions((prev) => ({ ...prev, [q.id]: !prev[q.id] }));
                                 }}
-                                className="text-[11px] font-semibold text-emerald-700 hover:underline flex items-center gap-1"
+                                className="text-emerald-700 font-semibold hover:underline"
                               >
-                                <Lightbulb className="w-3 h-3" />
-                                <span>{isSolOpen ? 'Çözümü Gizle' : 'Adım Adım Çözümü Gör'}</span>
+                                {isSolutionOpen ? 'Çözümü Gizle' : 'Adım Adım Çözümü Gör'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setCoachQuestion(`Soru ${idx + 1} (${q.subject}) için ilk çözüm ipucunu verir misin?`);
+                                  setActiveTab('koc');
+                                }}
+                                className="text-stone-500 hover:text-stone-900 font-semibold"
+                              >
+                                Koça Sor →
                               </button>
                             </div>
 
-                            {isSolOpen && (
-                              <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] text-stone-800 space-y-1 no-print">
+                            {isSolutionOpen && (
+                              <div className="p-2.5 rounded-lg bg-emerald-50/70 border border-emerald-200 text-[11px] text-stone-800 space-y-1">
                                 <div className="font-bold text-emerald-900">Doğru Cevap: {q.correctOption}</div>
-                                <p>
+                                <div>
                                   <strong>Çözüm:</strong> {q.solutionSteps}
-                                </p>
+                                </div>
                               </div>
                             )}
                           </div>
@@ -4410,18 +4849,18 @@ SADECE şu JSON formatında yanıt ver:
                       })}
                     </div>
 
-                    {/* CEVAP ANAHTARI */}
+                    {/* Cevap Anahtarı */}
                     <div className="pt-5 border-t border-dashed border-stone-300 page-break space-y-3">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-stone-700">
-                          Cevap Anahtarı & Adım Adım Çözüm Rehberi
+                          Cevap Anahtarı & Kazanım Özeti
                         </span>
                         <button
                           type="button"
                           onClick={() => setShowAnswerKey(!showAnswerKey)}
                           className="text-xs font-semibold text-emerald-700 hover:underline no-print"
                         >
-                          {showAnswerKey ? 'Cevapları Gizle' : 'Tüm Cevapları Göster'}
+                          {showAnswerKey ? 'Cevap Anahtarını Gizle' : 'Cevap Anahtarını Göster'}
                         </button>
                       </div>
 
@@ -4437,7 +4876,7 @@ SADECE şu JSON formatında yanıt ver:
                                 <span className="text-emerald-700">{q.correctOption}</span>
                               </div>
                               <p className="text-stone-600">
-                                <strong>Dikkat Edilecek Nokta:</strong> {q.distractorTrap}
+                                <strong>Tuzak:</strong> {q.distractorTrap}
                               </p>
                               <p className="text-stone-700">
                                 <strong>Çözüm:</strong> {q.solutionSteps}
@@ -4455,7 +4894,7 @@ SADECE şu JSON formatında yanıt ver:
         </div>
       </section>
 
-      {/* ÇIKMIŞ SORU KALIP & İKİZ TEST ÜRETİCİSİ (1. Branş Kilidi Kaldırıldı) */}
+      {/* ÇIKMIŞ SORU KALIP & İKİZ TEST ÜRETİCİSİ */}
       <section id="soru-matrisi" className="py-16 bg-white border-t border-stone-200 no-print">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
