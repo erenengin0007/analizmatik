@@ -626,6 +626,47 @@ const EXAM_TOPIC_MATRIX = {
       sampleCloneQuestion:
         'Çevresi 48 cm olan bir dikdörtgenin alanının en büyük değeri için kısa kenarı kaç cm olmalıdır?'
     }
+  ],
+  '9. Sınıf Maarif (2026)': [
+    {
+      topic: 'Sayılar & Gerçek Sayı Aralıkları (MAT.9.1)',
+      totalCount: 64,
+      recurringPattern: 'Üslü-köklü gösterim dönüşümleri ve mutlak değerli tolerans aralığı problemleri.',
+      sampleCloneQuestion:
+        'Üretim bandında boyu (4, 12) açık aralığında onaylanan parçanın mutlak değerli eşitsizlik gösterimi nedir?'
+    },
+    {
+      topic: 'Eşlik, Benzerlik & Öklid-Tales (MAT.9.4)',
+      totalCount: 58,
+      recurringPattern: 'Dik üçgende yükseklik bağıntıları ve gölge boyu benzerlik oranı uygulamaları.',
+      sampleCloneQuestion:
+        'ABC dik üçgeninde |BH| = 4 cm ve |HC| = 9 cm ise |AH| + |AB| toplamı kaç santimetredir?'
+    }
+  ],
+  '10. Sınıf Maarif (2026)': [
+    {
+      topic: 'Dik Üçgende Trigonometri & Sinüs-Kosinüs (MAT.10.1)',
+      totalCount: 52,
+      recurringPattern: 'Eğim açısı hesaplama ve birim çember üzerinde trigonometrik oran sıralaması.',
+      sampleCloneQuestion:
+        'Eğimi 3/4 olan bir rampanın yatay uzunluğu 16 m ise rampanın eğik yüzey uzunluğu kaç metredir?'
+    },
+    {
+      topic: 'Koşullu Olasılık & Bağımsız Olaylar (MAT.10.7)',
+      totalCount: 46,
+      recurringPattern: 'İki yönlü tablolardan koşullu olasılık okuma ve ardışık seçim problemleri.',
+      sampleCloneQuestion:
+        'İki torbadan rastgele seçilen bir bilyenin kırmızı olduğu bilindiğine göre A torbasından gelme olasılığı kaçtır?'
+    }
+  ],
+  '11. Sınıf Maarif (2026)': [
+    {
+      topic: 'Trigonometrik & Logaritmik Fonksiyonlar (MAT.11.3)',
+      totalCount: 68,
+      recurringPattern: 'Periyot belirleme, pH/deprem ölçeği ve üstel büyüme-azalma modelleri.',
+      sampleCloneQuestion:
+        'Büyüklüğü 6,4 olan depremin dalga şiddeti büyüklüğü 4,4 olan depremin şiddetinin kaç katıdır?'
+    }
   ]
 };
 
@@ -784,6 +825,7 @@ export default function App() {
   const [calcExamType, setCalcExamType] = useState('LGS');
   const [calcFieldTrack, setCalcFieldTrack] = useState('Sayısal');
   const [calcObpScore, setCalcObpScore] = useState('85');
+  const [calcAytNet, setCalcAytNet] = useState('42');
   const [calcTargetScore, setCalcTargetScore] = useState('465');
   const [calcInputs, setCalcInputs] = useState({
     turkce: { label: 'Türkçe', d: 14, y: 4, max: 20, weight: 4.35, boostPriority: 1 },
@@ -817,6 +859,7 @@ export default function App() {
   });
   const [historyDrawerOpen, setHistoryDrawerOpen] = useState(false);
   const [selectedMatrixExam, setSelectedMatrixExam] = useState('LGS Matematik & Fen');
+  const [selectedMatrixTopics, setSelectedMatrixTopics] = useState([]);
   const [matrixSearch, setMatrixSearch] = useState('');
   const [orderModalOpen, setOrderModalOpen] = useState(false);
   const [selectedPlanName, setSelectedPlanName] = useState('Dijital Pro Paketi (1.490 ₺/Ay)');
@@ -853,6 +896,7 @@ export default function App() {
   const printableAreaRef = useRef(null);
   const printablePlanRef = useRef(null);
   const printableQuickScanRef = useRef(null);
+  const printableBoostRef = useRef(null);
   const questionCardRefs = useRef([]);
 
   const notify = (msg) => {
@@ -1389,6 +1433,7 @@ SADECE JSON döndür:
     const penalty = calcExamType === 'LGS' ? 1 / 3 : 0.25;
     const baseScore = calcExamType === 'LGS' ? 194.75 : 100;
     const obpBonus = calcExamType === 'TYT' ? Math.min(100, Math.max(50, Number(calcObpScore) || 85)) * 0.6 : 0;
+    const aytBonus = calcExamType === 'TYT' ? Math.min(80, Math.max(0, Number(calcAytNet) || 0)) * 2.1 : 0;
 
     let totalNet = 0;
     let totalScore = baseScore;
@@ -1400,14 +1445,20 @@ SADECE JSON döndür:
       return { key, label: item.label, net, max: item.max, roomToGrow, weight: item.weight };
     });
 
-    const placementScore = totalScore + obpBonus;
+    const placementScore = totalScore + obpBonus + aytBonus;
     const targetNum = parseFloat(String(calcTargetScore).replace(',', '.')) || (calcExamType === 'LGS' ? 465 : 395);
     const scoreGap = Math.max(0, targetNum - (calcExamType === 'TYT' ? placementScore : totalScore));
     const avgWeight = calcExamType === 'LGS' ? 3.5 : 3.35;
     const neededNet = Math.max(0, Math.ceil(scoreGap / avgWeight));
 
     const priorityOrder =
-      calcExamType === 'LGS' ? ['turkce', 'inkilap', 'din', 'ingilizce', 'fen', 'matematik'] : ['turkce', 'sosyal', 'fen', 'matematik'];
+      calcExamType === 'LGS'
+        ? ['turkce', 'inkilap', 'din', 'ingilizce', 'fen', 'matematik']
+        : calcFieldTrack === 'Sözel' || calcFieldTrack === 'Dil'
+        ? ['turkce', 'sosyal', 'fen', 'matematik']
+        : calcFieldTrack === 'Eşit Ağırlık'
+        ? ['turkce', 'sosyal', 'matematik', 'fen']
+        : ['turkce', 'sosyal', 'fen', 'matematik'];
 
     const isHighTarget = calcExamType === 'LGS' ? targetNum >= 455 : targetNum >= 410;
     let remaining = neededNet;
@@ -1444,12 +1495,21 @@ SADECE JSON döndür:
     });
 
     const activeBoosts = distribution.filter((d) => d.addNet > 0);
+    const lgsPercentile =
+      targetNum >= 480
+        ? '%0,4 – %0,9 (Nitelikli Fen Lisesi Bandı)'
+        : targetNum >= 455
+        ? '%1,2 – %2,8 (Fen & Proje Anadolu Lisesi Bandı)'
+        : targetNum >= 420
+        ? '%3,5 – %6,5 (Nitelikli Anadolu Lisesi Bandı)'
+        : '%7,0 – %14,0 (Anadolu Lisesi Bandı)';
+
     const headlineSummary =
       neededNet === 0
         ? 'Mevcut netlerin hedef puanın üzerinde! Deneme pratikleriyle hız ve dikkat koruma çalışmalarına odaklanabilirsin.'
         : isHighTarget
-        ? `Hedef puanın yüksek olduğu için hızlı net getiren Türkçe ve Sosyal/Fen alanlarından hemen puan toplarken Matematik netini de adım adım yukarı taşımamız gerekiyor.`
-        : `Önce en hızlı ve az zamanla net artışı sağlayan Türkçe ve Sosyal/Fen alanlarından puan toplayıp en son Matematiğe odaklanarak hedefine en verimli yoldan ulaşabilirsin.`;
+        ? `${calcExamType === 'TYT' ? `${calcFieldTrack} alanı için ` : ''}hedef puanın yüksek olduğu için hızlı net getiren Türkçe ve Sosyal/Fen alanlarından hemen puan toplarken Matematik netini de adım adım yukarı taşımamız gerekiyor.`
+        : `${calcExamType === 'TYT' ? `${calcFieldTrack} alanı için ` : ''}önce en hızlı ve az zamanla net artışı sağlayan Türkçe ve Sosyal/Fen alanlarından puan toplayıp en son Matematiğe odaklanarak hedefine en verimli yoldan ulaşabilirsin.`;
 
     const days = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
     const dayByDayPlan = days.map((dName, i) => {
@@ -1468,6 +1528,8 @@ SADECE JSON döndür:
       currentScore: totalScore.toFixed(2).replace('.', ','),
       placementScore: placementScore.toFixed(2).replace('.', ','),
       obpBonus: obpBonus.toFixed(2).replace('.', ','),
+      aytBonus: aytBonus.toFixed(2).replace('.', ','),
+      lgsPercentile,
       targetScore: targetNum.toFixed(2).replace('.', ','),
       totalNet: totalNet.toFixed(2).replace('.', ','),
       neededNet,
@@ -3317,30 +3379,39 @@ SADECE JSON döndür:
                   <button
                     key={track}
                     type="button"
-                    onClick={() => {
-                      setCalcFieldTrack(track);
-                      setNetBoostReport(null);
-                    }}
-                    className={`px-3 py-1.5 rounded-lg font-bold border transition ${
-                      calcFieldTrack === track
-                        ? 'bg-emerald-700 text-white border-emerald-700'
-                        : 'bg-white text-stone-700 border-stone-200 hover:border-emerald-500'
+                    onClick={() => setCalcFieldTrack(track)}
+                    className={`px-3 py-1.5 rounded-lg font-bold transition ${
+                      calcFieldTrack === track ? 'bg-emerald-700 text-white' : 'bg-white border border-stone-300 text-stone-700'
                     }`}
                   >
                     {track}
                   </button>
                 ))}
               </div>
-              <div className="flex items-center gap-2">
-                <label className="font-semibold text-stone-600">Diploma Notu (OBP 50–100):</label>
-                <input
-                  type="number"
-                  min={50}
-                  max={100}
-                  value={calcObpScore}
-                  onChange={(e) => setCalcObpScore(e.target.value)}
-                  className="w-20 px-2.5 py-1 rounded-lg border border-stone-300 bg-white font-bold text-center"
-                />
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-2">
+                  <label className="font-semibold text-stone-600">OBP (50–100):</label>
+                  <input
+                    type="number"
+                    min={50}
+                    max={100}
+                    value={calcObpScore}
+                    onChange={(e) => setCalcObpScore(e.target.value)}
+                    className="w-16 px-2 py-1 rounded-lg border border-stone-300 bg-white font-bold text-center"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <label className="font-semibold text-stone-600">AYT Neti (0–80):</label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={80}
+                    step="0.25"
+                    value={calcAytNet}
+                    onChange={(e) => setCalcAytNet(e.target.value)}
+                    className="w-16 px-2 py-1 rounded-lg border border-stone-300 bg-white font-bold text-center"
+                  />
+                </div>
               </div>
             </div>
           )}
@@ -3358,12 +3429,14 @@ SADECE JSON döndür:
                         min={0}
                         max={item.max}
                         value={item.d}
-                        onChange={(e) =>
+                        onChange={(e) => {
+                          const nextD = Math.min(item.max, Math.max(0, Number(e.target.value) || 0));
+                          const cappedY = Math.min(item.y, item.max - nextD);
                           setCalcInputs((prev) => ({
                             ...prev,
-                            [key]: { ...prev[key], d: Math.min(item.max, Math.max(0, Number(e.target.value) || 0)) }
-                          }))
-                        }
+                            [key]: { ...prev[key], d: nextD, y: cappedY }
+                          }));
+                        }}
                         className="w-full px-1.5 py-1 rounded border border-stone-300 text-center font-bold"
                       />
                     </div>
@@ -3374,12 +3447,13 @@ SADECE JSON döndür:
                         min={0}
                         max={item.max}
                         value={item.y}
-                        onChange={(e) =>
+                        onChange={(e) => {
+                          const nextY = Math.min(item.max - item.d, Math.max(0, Number(e.target.value) || 0));
                           setCalcInputs((prev) => ({
                             ...prev,
-                            [key]: { ...prev[key], y: Math.min(item.max, Math.max(0, Number(e.target.value) || 0)) }
-                          }))
-                        }
+                            [key]: { ...prev[key], y: nextY }
+                          }));
+                        }}
                         className="w-full px-1.5 py-1 rounded border border-stone-300 text-center font-bold"
                       />
                     </div>
@@ -3413,21 +3487,28 @@ SADECE JSON döndür:
                   Sol taraftan doğru-yanlış sayılarınızı girip <strong>"Net Artış Reçetesi Çıkar"</strong> butonuna basın; yapay zekâ hangi dersten kaç net artırmanız gerektiğini çıkarsın.
                 </div>
               ) : (
-                <div className="p-5 rounded-2xl bg-emerald-50/40 border border-emerald-200 space-y-4">
+                <div ref={printableBoostRef} className="p-5 rounded-2xl bg-emerald-50/40 border border-emerald-200 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200 pb-3">
                     <div>
                       <div className="text-[11px] font-bold uppercase text-emerald-800">
-                        {calcExamType === 'TYT' ? 'Ham TYT & Yerleştirme Puanı (OBP Dahil)' : 'Hesaplanan Tahmini LGS Puanı'}
+                        {calcExamType === 'TYT' ? 'Ham TYT & Yerleştirme Puanı (OBP + AYT Dahil)' : 'Hesaplanan Tahmini LGS Puanı'}
                       </div>
                       <div className="text-2xl font-extrabold text-stone-900">
                         {calcExamType === 'TYT' ? netBoostReport.placementScore : netBoostReport.currentScore} Puan{' '}
                         <span className="text-xs font-semibold text-stone-500">
                           ({netBoostReport.totalNet} Net
-                          {calcExamType === 'TYT' ? ` • Ham: ${netBoostReport.currentScore} + OBP: ${netBoostReport.obpBonus}` : ''})
+                          {calcExamType === 'TYT'
+                            ? ` • Ham: ${netBoostReport.currentScore} + OBP: ${netBoostReport.obpBonus} + AYT: ${netBoostReport.aytBonus}`
+                            : ''})
                         </span>
                       </div>
+                      {calcExamType === 'LGS' && (
+                        <div className="text-[11px] font-semibold text-emerald-900 mt-0.5">
+                          Hedef Yüzdelik Dilim Karşılığı: {netBoostReport.lgsPercentile}
+                        </div>
+                      )}
                     </div>
-                    <div className="text-right">
+                    <div className="text-right space-y-1">
                       <div className="text-[11px] font-semibold text-stone-500">Hedef: {netBoostReport.targetScore}</div>
                       <span className="inline-block px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold">
                         Hedefe Kalan: +{netBoostReport.neededNet} Net
@@ -3455,6 +3536,37 @@ SADECE JSON döndür:
                     ))}
                   </div>
 
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 no-print">
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadDirectPdf(printableBoostRef, 'Net_Artis_Recetesi')}
+                      className="py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 text-xs font-bold flex items-center justify-center gap-1.5"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Reçeteyi PDF İndir</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const weakest = [...netBoostReport.distribution].sort((a, b) => b.addNet - a.addNet)[0];
+                        setExamHistoryRecords((prev) => [
+                          ...prev,
+                          {
+                            id: `ex-calc-${Date.now()}`,
+                            title: `${calcExamType} Simülasyon (${new Date().toLocaleDateString('tr-TR')})`,
+                            net: parseFloat(netBoostReport.totalNet.replace(',', '.')) || 0,
+                            weakTopic: weakest ? `${weakest.label} (+${weakest.addNet} Hedef)` : 'Genel Tekrar',
+                            date: new Date().toLocaleDateString('tr-TR')
+                          }
+                        ]);
+                        notify('Mevcut netler 5+ Deneme Analizi Havuzuna aktarıldı!');
+                      }}
+                      className="py-2 rounded-xl border border-emerald-400 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-bold"
+                    >
+                      + Deneme Havuzuna Kaydet
+                    </button>
+                  </div>
+
                   <button
                     type="button"
                     onClick={() => {
@@ -3463,7 +3575,7 @@ SADECE JSON döndür:
                       scrollToSection('canli-analiz');
                       notify('Net artış hedeflerine göre 7 günlük program oluşturuldu!');
                     }}
-                    className="w-full py-2.5 rounded-xl bg-stone-900 hover:bg-emerald-800 text-white text-xs font-bold"
+                    className="w-full py-2.5 rounded-xl bg-stone-900 hover:bg-emerald-800 text-white text-xs font-bold no-print"
                   >
                     Haydi İlk Adımı Atıp Bu Eksiklere Göre Gün Gün Program Yapalım →
                   </button>
@@ -3481,18 +3593,52 @@ SADECE JSON döndür:
         <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <h2 className="text-xl sm:text-2xl font-bold text-stone-900">MEB / ÖSYM Çıkmış Soru Kalıp & İkiz Test Üreticisi</h2>
+              <h2 className="text-xl sm:text-2xl font-bold text-stone-900">MEB / ÖSYM & 2026 Maarif Çıkmış Soru İkiz Test Üreticisi</h2>
               <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
-                Seçtiğiniz çıkmış soru kalıbının birebir ikizlerinden oluşan 10 soruluk testi doğrudan üretin.
+                Tek konu seçebilir veya birden fazla konuyu işaretleyip karma ikiz test üretebilirsiniz.
               </p>
             </div>
-            <input
-              type="text"
-              value={matrixSearch}
-              onChange={(e) => setMatrixSearch(e.target.value)}
-              placeholder="Konu ara..."
-              className="px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs w-full sm:w-64"
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              {selectedMatrixTopics.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const targetGrade = selectedMatrixExam.includes('LGS')
+                      ? '8. Sınıf (LGS)'
+                      : selectedMatrixExam.includes('9. Sınıf')
+                      ? '9. Sınıf (Maarif Modeli)'
+                      : selectedMatrixExam.includes('10. Sınıf')
+                      ? '10. Sınıf (Maarif Modeli)'
+                      : selectedMatrixExam.includes('11. Sınıf')
+                      ? '11. Sınıf (Maarif Modeli)'
+                      : '12. Sınıf (Maarif Modeli / YKS)';
+                    const joined = selectedMatrixTopics.join(', ');
+                    setExamGroup(targetGrade);
+                    setSelectedSubject('Matematik');
+                    setScoreInputText(`Çoklu Konu Karma Test: ${joined}`);
+                    runAnalysis('orta', {
+                      skipProfileCheck: true,
+                      workMode: 'manual',
+                      examGroup: targetGrade,
+                      selectedSubject: 'Matematik',
+                      scoreInputText: `Çoklu Konu Karma Test: ${joined}`,
+                      questionCount: 15
+                    });
+                    scrollToSection('canli-analiz');
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold"
+                >
+                  Seçili {selectedMatrixTopics.length} Konudan 15 Soruluk Karma Test Üret →
+                </button>
+              )}
+              <input
+                type="text"
+                value={matrixSearch}
+                onChange={(e) => setMatrixSearch(e.target.value)}
+                placeholder="Konu ara..."
+                className="px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs w-full sm:w-56"
+              />
+            </div>
           </div>
 
           <div className="flex flex-wrap gap-1.5">
@@ -3510,43 +3656,76 @@ SADECE JSON döndür:
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {filteredMatrixTopics.map((item) => (
-              <div key={item.topic} className="p-5 rounded-2xl bg-white border border-stone-200 flex flex-col justify-between space-y-4">
-                <div className="space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-sm font-bold text-stone-900">{item.topic}</h3>
-                    <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded shrink-0">
-                      {item.totalCount} Soru
-                    </span>
-                  </div>
-                  <p className="text-xs text-stone-600 leading-relaxed">{item.recurringPattern}</p>
-                  <div className="p-3 rounded-lg bg-stone-50 text-xs text-stone-700 border border-stone-100">
-                    <strong>Örnek İkiz Kalıp:</strong> {item.sampleCloneQuestion}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const targetGrade = selectedMatrixExam.includes('LGS') ? '8. Sınıf (LGS)' : '12. Sınıf (Maarif Modeli / YKS)';
-                    setExamGroup(targetGrade);
-                    setSelectedSubject('Matematik');
-                    setScoreInputText(`${item.topic}\n${item.recurringPattern}`);
-                    runAnalysis('orta', {
-                      skipProfileCheck: true,
-                      workMode: 'manual',
-                      examGroup: targetGrade,
-                      selectedSubject: 'Matematik',
-                      scoreInputText: `${item.topic}\n${item.recurringPattern}`,
-                      questionCount: 10
-                    });
-                    scrollToSection('canli-analiz');
-                  }}
-                  className="w-full py-2.5 rounded-xl bg-stone-900 hover:bg-emerald-800 text-white text-xs font-bold transition-colors"
+            {filteredMatrixTopics.map((item) => {
+              const isMultiSelected = selectedMatrixTopics.includes(item.topic);
+              return (
+                <div
+                  key={item.topic}
+                  className={`p-5 rounded-2xl bg-white border flex flex-col justify-between space-y-4 transition ${
+                    isMultiSelected ? 'border-emerald-600 ring-1 ring-emerald-500/30' : 'border-stone-200'
+                  }`}
                 >
-                  Bu Konudan Çıkmış Soru İkizi Test Üret (10 Soru)
-                </button>
-              </div>
-            ))}
+                  <div className="space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="text-sm font-bold text-stone-900">{item.topic}</h3>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedMatrixTopics((prev) =>
+                              isMultiSelected ? prev.filter((t) => t !== item.topic) : [...prev, item.topic]
+                            )
+                          }
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                            isMultiSelected
+                              ? 'bg-emerald-700 text-white border-emerald-700'
+                              : 'bg-stone-50 text-stone-700 border-stone-200'
+                          }`}
+                        >
+                          {isMultiSelected ? '✓ Karmada' : '+ Karmaya Ekle'}
+                        </button>
+                        <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded">
+                          {item.totalCount} Soru
+                        </span>
+                      </div>
+                    </div>
+                    <p className="text-xs text-stone-600 leading-relaxed">{item.recurringPattern}</p>
+                    <div className="p-3 rounded-lg bg-stone-50 text-xs text-stone-700 border border-stone-100">
+                      <strong>Örnek İkiz Kalıp:</strong> {item.sampleCloneQuestion}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const targetGrade = selectedMatrixExam.includes('LGS')
+                        ? '8. Sınıf (LGS)'
+                        : selectedMatrixExam.includes('9. Sınıf')
+                        ? '9. Sınıf (Maarif Modeli)'
+                        : selectedMatrixExam.includes('10. Sınıf')
+                        ? '10. Sınıf (Maarif Modeli)'
+                        : selectedMatrixExam.includes('11. Sınıf')
+                        ? '11. Sınıf (Maarif Modeli)'
+                        : '12. Sınıf (Maarif Modeli / YKS)';
+                      setExamGroup(targetGrade);
+                      setSelectedSubject('Matematik');
+                      setScoreInputText(`${item.topic}\n${item.recurringPattern}`);
+                      runAnalysis('orta', {
+                        skipProfileCheck: true,
+                        workMode: 'manual',
+                        examGroup: targetGrade,
+                        selectedSubject: 'Matematik',
+                        scoreInputText: `${item.topic}\n${item.recurringPattern}`,
+                        questionCount: 10
+                      });
+                      scrollToSection('canli-analiz');
+                    }}
+                    className="w-full py-2.5 rounded-xl bg-stone-900 hover:bg-emerald-800 text-white text-xs font-bold transition-colors"
+                  >
+                    Bu Konudan Çıkmış Soru İkizi Test Üret (10 Soru)
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
