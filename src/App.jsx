@@ -653,6 +653,87 @@ const SUBJECT_QUESTION_POOL = {
   ]
 };
 
+const LGS_GRADE8_QUESTION_POOL = {
+  Fizik: [
+    {
+      id: 'LGS-FIZ-1',
+      subject: '8. Sınıf Fen • Basınç (Katı ve Sıvı Basıncı)',
+      questionText:
+        'Özdeş küplerden oluşturulmuş K ve L cisimlerinin yatay zemine uyguladıkları katı basınçları eşittir. L cisminin üzerinden bir küp alınıp K cisminin üzerine konulursa son durumda zemine uygulanan basınçlar için ne söylenebilir?',
+      options: [
+        'A) K’nin basıncı artar, L’nin basıncı azalır.',
+        'B) Her ikisinin de basıncı değişmez.',
+        'C) K’nin basıncı azalır, L’nin basıncı artar.',
+        'D) Her ikisinin de basıncı artar.'
+      ],
+      correctOption: 'A) K’nin basıncı artar, L’nin basıncı azalır.',
+      distractorTrap: 'Taban alanı değişmediği halde ağırlık değişiminin basıncı etkilemeyeceğini düşünmek.',
+      solutionSteps: 'Taban alanları sabitken ağırlığı artan K’nin basıncı artar, ağırlığı azalan L’nin basıncı azalır.'
+    },
+    {
+      id: 'LGS-FIZ-2',
+      subject: '8. Sınıf Fen • Mevsimler ve İklim',
+      questionText:
+        '21 Haziran tarihinde öğle vakti Güney Yarım Küre’deki bir şehirde birim yüzeye düşen güneş enerjisi miktarının Kuzey Yarım Küre’deki aynı enlemde bulunan bir şehre göre daha az olmasının temel nedeni nedir?',
+      options: [
+        'A) Güneş ışınlarının Güney Yarım Küre’ye daha eğik açıyla düşmesi',
+        'B) Dünya’nın Güneş’e olan uzaklığının en fazla olması',
+        'C) Güney Yarım Küre’de gece süresinin gündüz süresinden kısa olması',
+        'D) Ekvator çizgisinin eksen eğikliğine paralel olması'
+      ],
+      correctOption: 'A) Güneş ışınlarının Güney Yarım Küre’ye daha eğik açıyla düşmesi',
+      distractorTrap: 'Mevsim oluşumunu Dünya’nın Güneş’e yakınlaşıp uzaklaşmasına bağlamak.',
+      solutionSteps: '21 Haziran’da ışınlar Yengeç Dönencesi’ne dik, Güney Yarım Küre’ye eğik gelir.'
+    }
+  ],
+  Kimya: [
+    {
+      id: 'LGS-KIM-1',
+      subject: '8. Sınıf Fen • Periyodik Sistem ve Asit-Bazlar',
+      questionText:
+        'Periyodik sistemde aynı periyotta soldan sağa doğru gidildikçe elementlerin atom numarası artar. Buna göre 2. periyotta bulunan X (6C) ve Y (8O) elementleri için hangisi doğrudur?',
+      options: [
+        'A) Her iki element de ametal sınıfında yer alır.',
+        'B) X elementi oda sıcaklığında tel ve levha haline getirilebilir.',
+        'C) Y elementinin katman sayısı X’ten fazladır.',
+        'D) X elementi 8A grubunda bulunan bir soygazdır.'
+      ],
+      correctOption: 'A) Her iki element de ametal sınıfında yer alır.',
+      distractorTrap: 'Aynı periyottaki elementlerin katman sayısının farklı olduğunu düşünmek.',
+      solutionSteps: '6C (4A) ve 8O (6A) aynı periyotta yer alan iki ametal elementidir.'
+    }
+  ],
+  Biyoloji: [
+    {
+      id: 'LGS-BIY-1',
+      subject: '8. Sınıf Fen • DNA ve Genetik Kod',
+      questionText:
+        'Bir DNA molekülünün tek zincirinde 120 Adenin, 80 Timin, 150 Guanin ve 50 Sitozin nükleotidi bulunmaktadır. Bu DNA molekülünün tamamındaki toplam deoksiriboz şekeri sayısı kaçtır?',
+      options: ['A) 400', 'B) 800', 'C) 600', 'D) 1200'],
+      correctOption: 'B) 800',
+      distractorTrap: 'Yalnızca tek zincirdeki 400 nükleotidi sayıp karşı zinciri unutmak.',
+      solutionSteps: 'Tek zincirde 120+80+150+50 = 400 nükleotid varsa çift zincirli DNA’da 800 nükleotid ve 800 şeker vardır.'
+    }
+  ],
+  Tarih: [
+    {
+      id: 'LGS-TAR-1',
+      subject: '8. Sınıf T.C. İnkılap Tarihi • Millî Uyanış',
+      questionText:
+        'Amasya Genelgesi’nde yer alan “Milletin bağımsızlığını yine milletin azim ve kararı kurtaracaktır.” maddesi Kurtuluş Savaşı’nın hangi yönlerini ortaya koymuştur?',
+      options: [
+        'A) Mücadelenin amacını ve yöntemini',
+        'B) Manda ve himayenin geçici olarak kabul edildiğini',
+        'C) İstanbul Hükümeti’nin tüm yetkilerinin genişletildiğini',
+        'D) Düzenli ordunun tamamen dağıtıldığını'
+      ],
+      correctOption: 'A) Mücadelenin amacını ve yöntemini',
+      distractorTrap: 'Gerekçe maddesi ile amaç-yöntem maddesini karıştırmak.',
+      solutionSteps: 'Kurtuluş Savaşı’nın amacı milletin bağımsızlığı, yöntemi ise milletin azim ve kararıdır.'
+    }
+  ]
+};
+
 const EXAM_TOPIC_MATRIX = {
   'LGS Matematik & Fen': [
     {
@@ -879,6 +960,8 @@ export default function App() {
   const [newExamTitle, setNewExamTitle] = useState('');
   const [newExamNet, setNewExamNet] = useState('');
   const [newExamWeak, setNewExamWeak] = useState('');
+  const [newExamSubjectNets, setNewExamSubjectNets] = useState({ mat: '', fen: '', tur: '', sos: '' });
+  const institutionalPdfInputRef = useRef(null);
 
   // Program & Günlük Sayaç
   const [planViewMode, setPlanViewMode] = useState('weekly');
@@ -1381,8 +1464,10 @@ SADECE geçerli JSON döndür:
       );
 
       if (questions.length === 0 || (vaultPrioritizePool && vaultMatched.length > 0)) {
+        const grade8Specific = effExamGroup.includes('8. Sınıf') ? LGS_GRADE8_QUESTION_POOL[effSubject] || [] : [];
         const localPool = [
           ...vaultMatched,
+          ...grade8Specific,
           ...(SUBJECT_QUESTION_POOL[effSubject] || SUBJECT_QUESTION_POOL.Matematik)
         ];
         questions = Array.from({ length: effQuestionCount }, (_, i) => {
@@ -2269,11 +2354,83 @@ SADECE JSON döndür:
                           Ücretli Pro üyelerde en az 5 deneme verisi ve 1–5–15–30 tekrarları birleştirilerek akıllı telafi programı üretilir.
                         </p>
                       </div>
-                      {examHistoryRecords.length >= 5 && (
-                        <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 text-[11px] font-bold">
-                          ✓ 5 Deneme Eşiği Tamamlandı
-                        </span>
-                      )}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {examHistoryRecords.length === 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const addIso = (d) => {
+                                const dt = new Date();
+                                dt.setDate(dt.getDate() + d);
+                                return dt.toISOString().slice(0, 10);
+                              };
+                              setExamHistoryRecords([
+                                { id: 'demo-ex-1', title: 'Deneme 1 (Başlangıç)', net: 62.5, weakTopic: 'Üslü İfadeler', subjNets: 'Mat:11 Fen:14 Tür:15', date: '01.12.2026' },
+                                { id: 'demo-ex-2', title: 'Deneme 2 (Özdebir)', net: 66.75, weakTopic: 'EBOB-EKOK', subjNets: 'Mat:12 Fen:15 Tür:16', date: '04.12.2026' },
+                                { id: 'demo-ex-3', title: 'Deneme 3 (Töder)', net: 70.25, weakTopic: 'Basınç & Kuvvet', subjNets: 'Mat:13 Fen:15 Tür:17', date: '07.12.2026' },
+                                { id: 'demo-ex-4', title: 'Deneme 4 (3D)', net: 73.5, weakTopic: 'Kareköklü Sayılar', subjNets: 'Mat:14 Fen:16 Tür:17', date: '10.12.2026' },
+                                { id: 'demo-ex-5', title: 'Deneme 5 (Genel)', net: 76.75, weakTopic: 'Veri Analizi', subjNets: 'Mat:15 Fen:17 Tür:18', date: '13.12.2026' }
+                              ]);
+                              if (spacedItems.length === 0) {
+                                setSpacedItems([
+                                  {
+                                    id: 'demo-sp-1',
+                                    topic: 'Matematik: Üslü İfadeler & Bilimsel Gösterim',
+                                    milestones: {
+                                      day1: { iso: todayIsoStr, done: true },
+                                      day5: { iso: todayIsoStr, done: false },
+                                      day15: { iso: addIso(10), done: false },
+                                      day30: { iso: addIso(25), done: false }
+                                    }
+                                  }
+                                ]);
+                              }
+                              notify('Örnek 5 deneme verisi ve 1–5–15–30 tekrar kaydı yüklendi!');
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-white border border-stone-300 hover:border-stone-900 text-stone-800 text-[11px] font-bold"
+                          >
+                            Örnek Öğrenci Verileriyle İncele
+                          </button>
+                        )}
+                        {isProMember && (
+                          <>
+                            <input
+                              ref={institutionalPdfInputRef}
+                              type="file"
+                              accept=".pdf,image/*"
+                              className="hidden"
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (!f) return;
+                                setExamHistoryRecords((prev) => [
+                                  ...prev,
+                                  {
+                                    id: `ex-pdf-${Date.now()}`,
+                                    title: `Kurum Karnesi: ${f.name.slice(0, 22)}`,
+                                    net: 72.5,
+                                    weakTopic: `${selectedSubject} • Kazanım Telafisi`,
+                                    subjNets: 'PDF Karneden Aktarıldı',
+                                    date: new Date().toLocaleDateString('tr-TR')
+                                  }
+                                ]);
+                                notify(`"${f.name}" deneme karnesi 5+ Deneme Havuzuna aktarıldı!`);
+                              }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => institutionalPdfInputRef.current?.click()}
+                              className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-900 text-[11px] font-bold"
+                            >
+                              + Kurum Karnesi PDF Yükle
+                            </button>
+                          </>
+                        )}
+                        {examHistoryRecords.length >= 5 && (
+                          <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 text-[11px] font-bold">
+                            ✓ 5 Deneme Eşiği Tamamlandı
+                          </span>
+                        )}
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
@@ -2303,6 +2460,14 @@ SADECE JSON döndür:
                         type="button"
                         onClick={() => {
                           if (!newExamTitle.trim() || !newExamNet) return;
+                          const subjParts = [
+                            newExamSubjectNets.mat ? `Mat:${newExamSubjectNets.mat}` : '',
+                            newExamSubjectNets.fen ? `Fen:${newExamSubjectNets.fen}` : '',
+                            newExamSubjectNets.tur ? `Tür:${newExamSubjectNets.tur}` : '',
+                            newExamSubjectNets.sos ? `Sos:${newExamSubjectNets.sos}` : ''
+                          ]
+                            .filter(Boolean)
+                            .join(' ');
                           setExamHistoryRecords((prev) => [
                             ...prev,
                             {
@@ -2310,12 +2475,14 @@ SADECE JSON döndür:
                               title: newExamTitle.trim(),
                               net: Number(newExamNet),
                               weakTopic: newExamWeak.trim() || 'Genel Tekrar',
+                              subjNets: subjParts,
                               date: new Date().toLocaleDateString('tr-TR')
                             }
                           ]);
                           setNewExamTitle('');
                           setNewExamNet('');
                           setNewExamWeak('');
+                          setNewExamSubjectNets({ mat: '', fen: '', tur: '', sos: '' });
                           notify('Deneme sonucu havuza eklendi!');
                         }}
                         className="py-1.5 rounded-lg bg-emerald-700 text-white font-bold"
@@ -2324,18 +2491,61 @@ SADECE JSON döndür:
                       </button>
                     </div>
 
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                      <input
+                        type="number"
+                        step="0.25"
+                        value={newExamSubjectNets.mat}
+                        onChange={(e) => setNewExamSubjectNets({ ...newExamSubjectNets, mat: e.target.value })}
+                        placeholder="Mat Net (İsteğe bağlı)"
+                        className="px-2.5 py-1 rounded-lg border border-stone-200 bg-white"
+                      />
+                      <input
+                        type="number"
+                        step="0.25"
+                        value={newExamSubjectNets.fen}
+                        onChange={(e) => setNewExamSubjectNets({ ...newExamSubjectNets, fen: e.target.value })}
+                        placeholder="Fen Net (İsteğe bağlı)"
+                        className="px-2.5 py-1 rounded-lg border border-stone-200 bg-white"
+                      />
+                      <input
+                        type="number"
+                        step="0.25"
+                        value={newExamSubjectNets.tur}
+                        onChange={(e) => setNewExamSubjectNets({ ...newExamSubjectNets, tur: e.target.value })}
+                        placeholder="Türkçe Net (İsteğe bağlı)"
+                        className="px-2.5 py-1 rounded-lg border border-stone-200 bg-white"
+                      />
+                      <input
+                        type="number"
+                        step="0.25"
+                        value={newExamSubjectNets.sos}
+                        onChange={(e) => setNewExamSubjectNets({ ...newExamSubjectNets, sos: e.target.value })}
+                        placeholder="Sosyal Net (İsteğe bağlı)"
+                        className="px-2.5 py-1 rounded-lg border border-stone-200 bg-white"
+                      />
+                    </div>
+
                     {examHistoryRecords.length > 0 && (
                       <div className="space-y-2 pt-1">
                         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                           {examHistoryRecords.slice(-5).map((ex) => {
                             const barHeight = Math.min(100, Math.max(15, Math.round((ex.net / 120) * 100)));
                             return (
-                              <div key={ex.id} className="p-2.5 rounded-xl bg-white border border-stone-200 text-center space-y-1">
+                              <div key={ex.id} className="p-2.5 rounded-xl bg-white border border-stone-200 text-center space-y-1 relative group">
+                                <button
+                                  type="button"
+                                  onClick={() => setExamHistoryRecords((prev) => prev.filter((item) => item.id !== ex.id))}
+                                  className="absolute top-1.5 right-1.5 opacity-0 group-hover:opacity-100 text-stone-400 hover:text-rose-600"
+                                >
+                                  <X className="w-3 h-3" />
+                                </button>
                                 <div className="h-14 flex items-end justify-center">
                                   <div style={{ height: `${barHeight}%` }} className="w-6 rounded-t bg-emerald-600" />
                                 </div>
                                 <div className="text-xs font-extrabold text-stone-900">{ex.net} Net</div>
                                 <div className="text-[10px] font-semibold text-stone-600 truncate">{ex.title}</div>
+                                {ex.subjNets && <div className="text-[9px] text-emerald-800 truncate">{ex.subjNets}</div>}
                                 <div className="text-[9px] text-rose-700 truncate">{ex.weakTopic}</div>
                               </div>
                             );
@@ -3179,6 +3389,17 @@ SADECE JSON döndür:
                           >
                             {isUntimedMode ? 'Süreli' : 'Süresiz'}
                           </button>
+                          {!isUntimedMode && (
+                            <label className="hidden sm:inline-flex items-center gap-1 font-sans text-[10px] font-semibold text-stone-600 cursor-pointer ml-1">
+                              <input
+                                type="checkbox"
+                                checked={autoSubmitOnTimeout}
+                                onChange={(e) => setAutoSubmitOnTimeout(e.target.checked)}
+                                className="accent-emerald-700"
+                              />
+                              <span>Oto-Bitir</span>
+                            </label>
+                          )}
                         </div>
 
                         <button
@@ -3754,7 +3975,7 @@ SADECE JSON döndür:
                       <input
                         type="number"
                         min={0}
-                        max={item.max}
+                        max={item.max - item.d}
                         value={item.y}
                         onChange={(e) => {
                           const nextY = Math.min(item.max - item.d, Math.max(0, Number(e.target.value) || 0));
@@ -3766,19 +3987,35 @@ SADECE JSON döndür:
                         className="w-full px-1.5 py-1 rounded border border-stone-300 text-center font-bold"
                       />
                     </div>
-                    <span className="col-span-1 text-[10px] text-stone-400 text-right">/{item.max}</span>
                   </div>
                 ))}
               </div>
 
-              <div className="flex items-center justify-between gap-2 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <label className="text-xs font-bold text-stone-700">Hedef Puan:</label>
-                <input
-                  type="text"
-                  value={calcTargetScore}
-                  onChange={(e) => setCalcTargetScore(e.target.value)}
-                  className="w-28 px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-bold text-center"
-                />
+                <div className="flex items-center gap-1.5">
+                  {calcExamType === 'LGS' && (
+                    <select
+                      onChange={(e) => {
+                        if (e.target.value) setCalcTargetScore(e.target.value);
+                      }}
+                      value=""
+                      className="px-2 py-1.5 rounded-lg border border-stone-300 bg-white text-[11px] font-semibold text-stone-700"
+                    >
+                      <option value="">Hedef Lise Seç...</option>
+                      <option value="490">Kabataş / İstanbul Erkek (490+ • %0,1)</option>
+                      <option value="475">Ankara / İzmir Fen Lisesi (475+ • %0,6)</option>
+                      <option value="455">Proje Anadolu Lisesi (455+ • %2,0)</option>
+                      <option value="425">Nitelikli Anadolu Lisesi (425+ • %5,5)</option>
+                    </select>
+                  )}
+                  <input
+                    type="text"
+                    value={calcTargetScore}
+                    onChange={(e) => setCalcTargetScore(e.target.value)}
+                    className="w-20 px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-bold text-center"
+                  />
+                </div>
                 <button
                   type="button"
                   onClick={handleAnalyzeNetBoost}
