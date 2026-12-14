@@ -89,13 +89,32 @@ async function getAllVaultQuestions() {
 }
 
 async function saveQuestionsToVault(items) {
+  const existing = await getAllVaultQuestions();
+  const existingFingerprints = new Set(
+    existing.map((q) => String(q.questionText || '').trim().toLowerCase().slice(0, 75))
+  );
   const db = await openTwinVaultDB();
   return new Promise((resolve, reject) => {
     const tx = db.transaction('twin_questions', 'readwrite');
     const store = tx.objectStore('twin_questions');
-    items.forEach((item) => store.put(item));
+    items.forEach((item) => {
+      const fp = String(item.questionText || '').trim().toLowerCase().slice(0, 75);
+      if (!existingFingerprints.has(fp)) {
+        existingFingerprints.add(fp);
+        store.put(item);
+      }
+    });
     tx.oncomplete = () => resolve(true);
     tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function deleteVaultQuestionById(id) {
+  const db = await openTwinVaultDB();
+  return new Promise((resolve) => {
+    const tx = db.transaction('twin_questions', 'readwrite');
+    tx.objectStore('twin_questions').delete(id);
+    tx.oncomplete = () => resolve(true);
   });
 }
 
@@ -106,6 +125,48 @@ async function clearVaultQuestions() {
     tx.objectStore('twin_questions').clear();
     tx.oncomplete = () => resolve(true);
   });
+}
+
+async function deleteSingleVaultQuestion(id) {
+  const db = await openTwinVaultDB();
+  return new Promise((resolve) => {
+    const tx = db.transaction('twin_questions', 'readwrite');
+    tx.objectStore('twin_questions').delete(id);
+    tx.oncomplete = () => resolve(true);
+  });
+}
+
+async function extractTextChunksFromPdf(file, onProgress) {
+  try {
+    if (!window.pdfjsLib) {
+      await new Promise((resolve, reject) => {
+        const sc = document.createElement('script');
+        sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+        sc.onload = resolve;
+        sc.onerror = reject;
+        document.head.appendChild(sc);
+      });
+      if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+    }
+    if (!window.pdfjsLib) return [];
+    const buf = await file.arrayBuffer();
+    const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+    const totalPages = Math.min(pdf.numPages, 60);
+    const chunks = [];
+    for (let p = 1; p <= totalPages; p++) {
+      if (onProgress) onProgress(Math.round((p / totalPages) * 100), p, totalPages);
+      const page = await pdf.getPage(p);
+      const txtContent = await page.getTextContent();
+      const pageText = txtContent.items.map((it) => it.str).join(' ').trim();
+      if (pageText.length > 40) chunks.push({ pageNum: p, text: pageText.slice(0, 2200) });
+    }
+    return chunks;
+  } catch (_) {
+    return [];
+  }
 }
 
 // ============================================================================
@@ -693,6 +754,10 @@ export default function App() {
   const [vaultQuestions, setVaultQuestions] = useState([]);
   const [vaultGrade, setVaultGrade] = useState('8. Sınıf (LGS)');
   const [vaultSubject, setVaultSubject] = useState('Matematik');
+  const [vaultUnitTag, setVaultUnitTag] = useState('');
+  const [vaultPrioritizePool, setVaultPrioritizePool] = useState(true);
+  const [vaultProgressPct, setVaultProgressPct] = useState(0);
+  const [vaultSearchFilter, setVaultSearchFilter] = useState('');
   const [vaultProcessingStatus, setVaultProcessingStatus] = useState('');
   const [isVaultImporting, setIsVaultImporting] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -895,6 +960,7 @@ export default function App() {
   const fileInputRef = useRef(null);
   const quickScanInputRef = useRef(null);
   const founderPdfInputRef = useRef(null);
+  const founderJsonImportRef = useRef(null);
   const printableAreaRef = useRef(null);
   const printablePlanRef = useRef(null);
   const printableQuickScanRef = useRef(null);
@@ -1186,6 +1252,65 @@ SADECE geçerli JSON döndür:
 
     setIsAnalyzing(true);
     try {
+      const vaultMatchedAll = vaultQuestions.filter(
+        (vq) => (!vq.grade || vq.grade === effExamGroup) && (!vq.subjectName || vq.subjectName === effSubject)
+      );
+
+      // Kurucu havuzu öncelik anahtarı aktifse ve eşleşen sorular varsa doğrudan havuzdan karma/ikiz test oluştur
+      if (vaultPriorityMode && vaultMatchedAll.length >= Math.min(4, effQuestionCount) && !customOverride?.isDemo) {
+        const shuffledVault = [...vaultMatchedAll].sort(() => Math.random() - 0.5);
+        const pickedVaultQs = Array.from({ length: effQuestionCount }, (_, i) => {
+          const base = shuffledVault[i % shuffledVault.length];
+          const shuffled = shuffleOptionsWithAnswer(
+            (base.options || []).map((o) => cleanMathText(o)),
+            cleanMathText(base.correctOption)
+          );
+          return {
+            ...base,
+            id: `${base.id}-${Date.now()}-${i + 1}`,
+            difficulty: i % 3 === 0 ? 'Yeni Nesil' : i % 3 === 1 ? 'Orta Düzey' : 'Temel Kavrama',
+            questionText: cleanMathText(base.questionText),
+            options: shuffled.options,
+            correctOption: shuffled.correctOption,
+            solutionSteps: cleanMathText(base.solutionSteps)
+          };
+        });
+
+        const vaultReport = {
+          showPhotoErrorBox: effWorkMode === 'photo' || effWorkMode === 'net',
+          studentSummary: {
+            estimatedNet: 'Analiz Tamamlandı',
+            targetNet: 'Tam Hakimiyet',
+            gapAnalysis: `${effExamGroup} • ${effSubject} için Kurucu Telifsiz İkiz Soru Veritabanından ${pickedVaultQs.length} soruluk özel fasikül oluşturuldu.`,
+            priorityTopics: [effSubject]
+          },
+          twinQuestions: pickedVaultQs
+        };
+
+        setGenerationEngineLabel('Kurucu Telifsiz İkiz Veritabanı');
+        setActiveReport(vaultReport);
+        setSelectedQuestionChoices({});
+        setExamResultFilter('all');
+        setFocusedQuestionIdx(0);
+        setIsExamSubmitted(false);
+        setTimerSeconds(pickedVaultQs.length * 120);
+        setActiveTab('fasikul');
+        setSavedReports((prev) => [
+          {
+            id: `rep-${Date.now()}`,
+            studentName: effStudentName,
+            schoolName: effSchoolName,
+            examGroup: `${effExamGroup} • ${effSubject}`,
+            date: new Date().toLocaleDateString('tr-TR'),
+            summary: `${pickedVaultQs.length} Soru • ${effSubject} (Kurucu Havuzu)`,
+            report: vaultReport
+          },
+          ...prev
+        ]);
+        notify(`${pickedVaultQs.length} soruluk telifsiz ikiz fasikül veritabanından hazırlandı!`);
+        return;
+      }
+
       const prompt = `Sen 2026 Türkiye Yüzyılı Maarif Modeli ve LGS-YKS sınav sistemine hakim uzman bir ölçme-değerlendirme öğretmenisin.
 Öğrenci: ${effStudentName} (${effSchoolName}), Düzey: ${effExamGroup}, Branş: ${effSubject}, Zorluk: ${effPace}.
 Girdi / Konu / Not: "${effInputText}".
@@ -1251,10 +1376,11 @@ SADECE geçerli JSON döndür:
 
       setGenerationEngineLabel(usedAi ? 'Gemini AI Motoru' : 'Hızlı Yerel / Kurucu Havuzu Motoru');
 
-      if (questions.length === 0) {
-        const vaultMatched = vaultQuestions.filter(
-          (vq) => (!vq.grade || vq.grade === effExamGroup) && (!vq.subjectName || vq.subjectName === effSubject)
-        );
+      const vaultMatched = vaultQuestions.filter(
+        (vq) => (!vq.grade || vq.grade === effExamGroup) && (!vq.subjectName || vq.subjectName === effSubject)
+      );
+
+      if (questions.length === 0 || (vaultPrioritizePool && vaultMatched.length > 0)) {
         const localPool = [
           ...vaultMatched,
           ...(SUBJECT_QUESTION_POOL[effSubject] || SUBJECT_QUESTION_POOL.Matematik)
@@ -1330,40 +1456,49 @@ SADECE geçerli JSON döndür:
     }
 
     setIsVaultImporting(true);
+    setVaultProgressPct(5);
     let totalAdded = 0;
 
     try {
+      const existingStems = new Set(vaultQuestions.map((vq) => String(vq.questionText || '').slice(0, 65).toLowerCase()));
+
       for (const file of files) {
         const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
-        setVaultProcessingStatus(`"${file.name}" (${sizeMb} MB) okunuyor ve telifsiz ikiz sorulara dönüştürülüyor...`);
+        setVaultProcessingStatus(`"${file.name}" (${sizeMb} MB) sayfa sayfa okunuyor...`);
 
-        // PDF içeriğini parçalar halinde okuyup orijinal metni değiştiren telifsiz ikiz kalıplar üret
-        const sliceCount = Math.min(12, Math.max(3, Math.ceil(file.size / (8 * 1024 * 1024))));
+        const pdfChunks = await extractTextChunksFromPdf(file, (pct, cur, tot) => {
+          setVaultProgressPct(Math.max(5, Math.round(pct * 0.5)));
+          setVaultProcessingStatus(`"${file.name}" okunuyor: Sayfa ${cur} / ${tot} (%${pct})`);
+        });
+
+        const workUnits =
+          pdfChunks.length > 0
+            ? pdfChunks.slice(0, 15)
+            : Array.from({ length: Math.min(10, Math.max(3, Math.ceil(file.size / (8 * 1024 * 1024)))) }, (_, idx) => ({
+                pageNum: idx + 1,
+                text: ''
+              }));
+
         const generatedBatch = [];
+        const unitLabel = vaultUnitTag.trim() || `${vaultSubject} • Kazanım`;
 
-        for (let s = 0; s < sliceCount; s++) {
-          const sliceSize = 350 * 1024;
-          const startByte = Math.min(Math.max(0, file.size - sliceSize), Math.floor((file.size / sliceCount) * s));
-          const blobSlice = file.slice(startByte, startByte + sliceSize);
-          const base64Chunk = await new Promise((resolve) => {
-            const r = new FileReader();
-            r.onload = () => {
-              const res = String(r.result || '');
-              resolve(res.includes(',') ? res.split(',')[1] : '');
-            };
-            r.onerror = () => resolve('');
-            r.readAsDataURL(blobSlice);
-          });
+        for (let s = 0; s < workUnits.length; s++) {
+          const unit = workUnits[s];
+          setVaultProgressPct(50 + Math.round(((s + 1) / workUnits.length) * 50));
+          setVaultProcessingStatus(`"${file.name}" — Bölüm ${s + 1}/${workUnits.length} telifsiz ikiz sorulara dönüştürülüyor...`);
 
-          const aiPrompt = `Sen telif haklarına %100 saygılı bir ${vaultGrade} - ${vaultSubject} soru yazarısın.
-Kaynak dosya adı: "${file.name}" (Bölüm ${s + 1}/${sliceCount}).
-Ekteki veri parçasındaki soru mantığını analiz et; ancak ORİJİNAL METNİ ASLA KOPYALAMA!
-Hikâyeyi, isimleri, birimleri ve sayıları tamamen değiştirerek 3 ADET özgün, telifsiz ikiz çoktan seçmeli soru üret.
+          const aiPrompt = `Sen telif haklarına %100 saygılı bir ${vaultGrade} - ${vaultSubject} (${unitLabel}) soru yazarısın.
+Kaynak: "${file.name}" (Sayfa ${unit.pageNum}).
+${unit.text ? `Sayfa İçeriği Özeti:\n${unit.text}\n` : ''}
+ORİJİNAL METNİ ASLA KOPYALAMA! Hikâyeyi, isimleri, birimleri ve sayıları tamamen değiştirerek 2 ADET özgün, telifsiz ikiz çoktan seçmeli soru üret.
+Uygun bir görsel şablon varsa "visualTemplate" alanına yaz ("GRID_PARCEL", "THREE_SQUARES_TRIANGLE", "BERNOULLI_PIPE", "PARABOLA_GRAPH", "TRIANGLE_EUCLID", "ELECTRIC_CIRCUIT", "GALVANIC_CELL", "COORDINATE_FUNCTION", "CELL_DNA_MODEL" veya "").
 SADECE JSON döndür:
 {
   "items": [
     {
-      "topic": "${vaultSubject} • Kazanım",
+      "topic": "${unitLabel}",
+      "visualTemplate": "",
+      "visualParams": {},
       "questionText": "Tamamen özgün kurgulu soru...",
       "options": ["A) ...", "B) ...", "C) ...", "D) ..."],
       "correctOption": "B) ...",
@@ -1374,12 +1509,7 @@ SADECE JSON döndür:
 }`;
 
           const raw = await callGeminiSecure({
-            parts: [
-              { text: aiPrompt },
-              ...(base64Chunk && file.size <= 18 * 1024 * 1024
-                ? [{ inlineData: { mimeType: file.type || 'application/pdf', data: base64Chunk } }]
-                : [])
-            ],
+            parts: [{ text: aiPrompt }],
             responseMimeType: 'application/json'
           });
 
@@ -1398,7 +1528,9 @@ SADECE JSON döndür:
             const mult = s + 2;
             parsedItems = [
               {
-                topic: `${vaultSubject} • ${file.name.replace(/\.pdf$/i, '')} (Kalıp ${s + 1})`,
+                topic: `${unitLabel} (Sayfa ${unit.pageNum})`,
+                visualTemplate: vaultSubject === 'Matematik' && s % 2 === 0 ? 'GRID_PARCEL' : '',
+                visualParams: { v1: `${120 + mult * 12} cm`, v2: `${75 + mult * 8} cm`, labelA: unitLabel },
                 questionText: cleanMathText(
                   pick.questionText.replace(/\d+/g, (num) => String(Math.max(2, Number(num) + mult)))
                 ),
@@ -1411,13 +1543,20 @@ SADECE JSON döndür:
           }
 
           parsedItems.forEach((it, idx) => {
+            const cleanedQ = cleanMathText(it.questionText);
+            const fingerprint = cleanedQ.slice(0, 65).toLowerCase();
+            if (existingStems.has(fingerprint)) return;
+            existingStems.add(fingerprint);
+
             generatedBatch.push({
               id: `vault-${Date.now()}-${s}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
               grade: vaultGrade,
               subjectName: vaultSubject,
-              subject: it.topic || `${vaultSubject} • İkiz Kalıp`,
+              unitTag: unitLabel,
+              subject: it.topic || unitLabel,
               sourceLabel: file.name,
-              questionText: cleanMathText(it.questionText),
+              svgVisual: it.visualTemplate ? renderParametricVisual(it.visualTemplate, it.visualParams || {}) : '',
+              questionText: cleanedQ,
               options: (it.options || []).map((o) => cleanMathText(o)),
               correctOption: cleanMathText(it.correctOption),
               distractorTrap: it.distractorTrap || 'Birim ve işlem adımı kontrolü',
@@ -1426,13 +1565,16 @@ SADECE JSON döndür:
           });
         }
 
-        await saveQuestionsToVault(generatedBatch);
-        totalAdded += generatedBatch.length;
+        if (generatedBatch.length > 0) {
+          await saveQuestionsToVault(generatedBatch);
+          totalAdded += generatedBatch.length;
+        }
       }
 
       const updatedAll = await getAllVaultQuestions();
       setVaultQuestions(updatedAll);
-      setVaultProcessingStatus(`Tamamlandı! ${totalAdded} yeni telifsiz ikiz soru veritabanına kaydedildi.`);
+      setVaultProgressPct(100);
+      setVaultProcessingStatus(`Tamamlandı! ${totalAdded} yeni benzersiz telifsiz ikiz soru veritabanına kaydedildi.`);
       notify(`${totalAdded} telifsiz ikiz soru veritabanına kaydedildi!`);
     } finally {
       setIsVaultImporting(false);
@@ -4073,8 +4215,8 @@ SADECE JSON döndür:
       {/* SADECE KURUCUYA ÖZEL: 500 MB PDF -> TELİFSİZ İKİZ SORU VERİTABANI MODALI */}
       {isFounderMode && founderModalOpen && (
         <div className="fixed inset-0 z-50 bg-stone-950/75 backdrop-blur-xs flex items-center justify-center p-4 no-print">
-          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-stone-200 relative space-y-5">
-            <div className="flex items-center justify-between border-b border-stone-200 pb-3">
+          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-stone-200 relative space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-3">
               <div className="flex items-center gap-2">
                 <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
                   <Lock className="w-4 h-4" />
@@ -4082,16 +4224,59 @@ SADECE JSON döndür:
                 <div>
                   <h3 className="text-base font-bold text-stone-900">Kurucu Özel Telifsiz İkiz Soru Havuzu (Maks. 500 MB)</h3>
                   <p className="text-[11px] text-stone-500">
-                    Yüklediğiniz PDF ve kitaplar sayfa/parça bazlı okunur; orijinal metin saklanmadan sayıları ve hikâyesi değiştirilmiş telifsiz ikiz sorular olarak IndexedDB veritabanına kaydedilir.
+                    PDF sayfaları `pdf.js` ile okunur; orijinal metin saklanmadan sayıları ve hikâyesi değiştirilmiş telifsiz ikiz sorular olarak kaydedilir.
                   </p>
                 </div>
               </div>
-              <button onClick={() => setFounderModalOpen(false)} className="p-1.5 rounded-lg hover:bg-stone-100 text-stone-500">
-                <X className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsFounderMode(false);
+                    setFounderModalOpen(false);
+                    sessionStorage.removeItem('am_is_founder');
+                    notify('Kurucu oturumu güvenli şekilde kilitlendi.');
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-1"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Kurucu Çıkış</span>
+                </button>
+                <button onClick={() => setFounderModalOpen(false)} className="p-1.5 rounded-lg hover:bg-stone-100 text-stone-500">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            {/* Branş Bazlı Soru Dağılım Sayacı & Havuz Öncelik Ayarı */}
+            <div className="p-3.5 rounded-xl bg-[#FAF9F6] border border-stone-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="flex flex-wrap gap-1.5">
+                {SUBJECT_OPTIONS.map((subj) => {
+                  const cnt = vaultQuestions.filter((q) => q.subjectName === subj).length;
+                  return (
+                    <span
+                      key={subj}
+                      className={`px-2 py-0.5 rounded border font-semibold ${
+                        cnt > 0 ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-white border-stone-200 text-stone-400'
+                      }`}
+                    >
+                      {subj}: {cnt}
+                    </span>
+                  );
+                })}
+              </div>
+              <label className="inline-flex items-center gap-1.5 font-bold text-stone-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={vaultPrioritizePool}
+                  onChange={(e) => setVaultPrioritizePool(e.target.checked)}
+                  className="accent-emerald-700"
+                />
+                <span>Test Üretiminde Önce Kurucu Havuzunu Kullan</span>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <div>
                 <label className="block font-bold text-stone-700 mb-1">Hedef Sınıf / Sınav Grubu</label>
                 <select
@@ -4120,11 +4305,21 @@ SADECE JSON döndür:
                   ))}
                 </select>
               </div>
+              <div>
+                <label className="block font-bold text-stone-700 mb-1">Konu / Ünite Etiketi (İsteğe Bağlı)</label>
+                <input
+                  type="text"
+                  value={vaultUnitTag}
+                  onChange={(e) => setVaultUnitTag(e.target.value)}
+                  placeholder="Örn: Üslü İfadeler / Parabol"
+                  className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white font-medium"
+                />
+              </div>
             </div>
 
             <div
               onClick={() => !isVaultImporting && founderPdfInputRef.current?.click()}
-              className="p-6 rounded-2xl border-2 border-dashed border-amber-400 hover:border-amber-600 bg-amber-50/40 cursor-pointer text-center space-y-2 transition"
+              className="p-5 rounded-2xl border-2 border-dashed border-amber-400 hover:border-amber-600 bg-amber-50/40 cursor-pointer text-center space-y-2 transition"
             >
               <input
                 ref={founderPdfInputRef}
@@ -4136,10 +4331,17 @@ SADECE JSON döndür:
               />
               <Upload className="w-7 h-7 text-amber-700 mx-auto" />
               <div className="text-sm font-bold text-stone-900">
-                {isVaultImporting ? 'PDF Parçalanıyor ve İkiz Sorular Üretiliyor...' : 'PDF Kitap veya Deneme Dosyalarını Seçin (Dosya Başına 500 MB Sınır)'}
+                {isVaultImporting
+                  ? `PDF Sayfaları İşleniyor... (%${vaultProgressPct})`
+                  : 'PDF Kitap veya Deneme Dosyalarını Seçin (Dosya Başına 500 MB Sınır)'}
               </div>
+              {isVaultImporting && (
+                <div className="max-w-md mx-auto w-full h-2 bg-stone-200 rounded-full overflow-hidden">
+                  <div style={{ width: `${vaultProgressPct}%` }} className="h-full bg-amber-600 transition-all" />
+                </div>
+              )}
               <p className="text-xs text-stone-500">
-                Çoklu PDF seçebilirsiniz. Sistem orijinal PDF’i tutmaz, yalnızca telifsiz ikiz soru kalıplarını kalıcı veritabanına işler.
+                Çoklu PDF seçebilirsiniz. Benzerlik filtresi aynı sorunun iki kez kaydedilmesini otomatik önler.
               </p>
             </div>
 
@@ -4153,7 +4355,37 @@ SADECE JSON döndür:
               <div className="font-bold text-stone-800">
                 Veritabanındaki Toplam Telifsiz İkiz Soru: <span className="text-emerald-700">{vaultQuestions.length} Adet</span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={founderJsonImportRef}
+                  type="file"
+                  accept=".json,application/json"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const jf = e.target.files?.[0];
+                    if (!jf) return;
+                    try {
+                      const txt = await jf.text();
+                      const arr = JSON.parse(txt);
+                      if (Array.isArray(arr) && arr.length > 0) {
+                        await saveQuestionsToVault(arr);
+                        const all = await getAllVaultQuestions();
+                        setVaultQuestions(all);
+                        notify(`${arr.length} adet ikiz soru JSON yedeğinden geri yüklendi!`);
+                      }
+                    } catch (_) {
+                      notify('JSON dosyası okunamadı.');
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => founderJsonImportRef.current?.click()}
+                  className="px-3 py-1.5 rounded-lg border border-stone-300 hover:bg-stone-50 text-stone-800 font-semibold flex items-center gap-1"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>JSON İçe Aktar</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -4185,72 +4417,54 @@ SADECE JSON döndür:
                 )}
               </div>
             </div>
-          </div>
-        </div>
-      )}
 
-      {orderModalOpen && (
-        <div className="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-stone-200 relative space-y-4">
-            <button onClick={() => setOrderModalOpen(false)} className="absolute top-4 right-4 p-1.5 rounded-lg text-stone-400">
-              <X className="w-4 h-4" />
-            </button>
-            <h3 className="text-lg font-bold text-stone-900">{selectedPlanName}</h3>
-            {!orderSubmitted ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setOrderSubmitted(true);
-                }}
-                className="space-y-3 text-xs"
-              >
-                <input
-                  type="text"
-                  required
-                  value={orderForm.parentOrStudentName}
-                  onChange={(e) => setOrderForm({ ...orderForm, parentOrStudentName: e.target.value })}
-                  placeholder="Veli / Öğrenci Ad Soyad *"
-                  className="w-full px-3 py-2 rounded-lg border border-stone-300"
-                />
-                <input
-                  type="tel"
-                  required
-                  value={orderForm.phone}
-                  onChange={(e) => setOrderForm({ ...orderForm, phone: e.target.value })}
-                  placeholder="Telefon Numarası (05XX...) *"
-                  className="w-full px-3 py-2 rounded-lg border border-stone-300"
-                />
-                <button type="submit" className="w-full py-2.5 rounded-xl bg-stone-900 text-white font-semibold">
-                  Başvuruyu Tamamla
-                </button>
-              </form>
-            ) : (
-              <div className="py-4 text-center space-y-3">
-                <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
-                <div className="font-bold text-stone-900">Üyelik Başvurunuz Alındı</div>
-                <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 text-left text-xs space-y-1.5">
-                  <div className="font-bold text-stone-800">Hızlı Havale / EFT ile Anında Aktivasyon:</div>
-                  <div className="flex items-center justify-between gap-2 bg-white p-2 rounded border border-stone-200 font-mono text-[11px]">
-                    <span>TR00 0000 0000 0000 0000 0000 00</span>
-                    <button
-                      type="button"
-                      onClick={() => safeCopyToClipboard('iban', 'TR00 0000 0000 0000 0000 0000 00')}
-                      className="px-2 py-1 rounded bg-stone-900 text-white text-[10px] font-sans font-bold"
-                    >
-                      IBAN Kopyala
-                    </button>
-                  </div>
-                  <a
-                    href={`https://wa.me/?text=${encodeURIComponent(
-                      `Merhaba, ${selectedPlanName} için başvuruda bulundum (${orderForm.parentOrStudentName} - ${orderForm.phone}). Aktivasyon kodum için bilgi rica ederim.`
-                    )}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="w-full py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold flex items-center justify-center gap-1.5 mt-1"
-                  >
-                    <MessageSquare className="w-3.5 h-3.5" />
-                    <span>WhatsApp ile Hızlı Aktivasyon & Dekont İlet</span>
-                  </a>
+            {/* Havuzdaki Üretilen Soruları Önizleme & Tek Tek Silme Listesi */}
+            {vaultQuestions.length > 0 && (
+              <div className="space-y-2.5 pt-2 border-t border-stone-200">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-stone-800">Havuzdaki İkiz Sorular (Önizleme & Yönetim)</span>
+                  <input
+                    type="text"
+                    value={vaultSearchFilter}
+                    onChange={(e) => setVaultSearchFilter(e.target.value)}
+                    placeholder="Havuzda soru veya konu ara..."
+                    className="px-2.5 py-1 rounded-lg border border-stone-300 text-xs w-56"
+                  />
+                </div>
+                <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
+                  {vaultQuestions
+                    .filter(
+                      (vq) =>
+                        !vaultSearchFilter.trim() ||
+                        String(vq.questionText).toLowerCase().includes(vaultSearchFilter.toLowerCase()) ||
+                        String(vq.subject).toLowerCase().includes(vaultSearchFilter.toLowerCase())
+                    )
+                    .slice(0, 40)
+                    .map((vq, idx) => (
+                      <div key={vq.id} className="p-3 rounded-xl bg-stone-50 border border-stone-200 text-xs space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-emerald-900">
+                            {idx + 1}. {vq.grade} • {vq.subject}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await deleteSingleVaultQuestion(vq.id);
+                              setVaultQuestions((prev) => prev.filter((item) => item.id !== vq.id));
+                              notify('Soru havuzdan silindi.');
+                            }}
+                            className="text-stone-400 hover:text-rose-600"
+                            title="Bu soruyu havuzdan sil"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        <p className="text-stone-700 line-clamp-2">{vq.questionText}</p>
+                        <div className="text-[11px] text-stone-500">
+                          Doğru Cevap: <strong className="text-emerald-700">{vq.correctOption}</strong> • Kaynak: {vq.sourceLabel || 'PDF'}
+                        </div>
+                      </div>
+                    ))}
                 </div>
               </div>
             )}
