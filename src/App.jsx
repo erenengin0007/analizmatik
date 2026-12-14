@@ -629,6 +629,43 @@ export default function App() {
   const [focusedQuestionIdx, setFocusedQuestionIdx] = useState(0);
   const [statusToast, setStatusToast] = useState('');
 
+  // Paket A: Pedagojik Envanter, Ücretsiz Müsait Saat Üreticisi, Randevu & KVKK Modalları
+  const [pedagogicalProfile, setPedagogicalProfile] = useState(() => {
+    try {
+      const saved = localStorage.getItem('am_pedagogical_v1');
+      return saved
+        ? JSON.parse(saved)
+        : {
+            motivationGoal: '',
+            biggestChallenge: '',
+            studyHabit: '',
+            barriers: [],
+            learningStyle: 'Görsel (Şekil & Şema)',
+            peakHours: 'Öğleden Sonra (15:00 - 19:00)',
+            attentionSpan: '40 dk Blok + 10 dk Mola',
+            completed: false
+          };
+    } catch (_) {
+      return {
+        motivationGoal: '',
+        biggestChallenge: '',
+        studyHabit: '',
+        barriers: [],
+        learningStyle: 'Görsel (Şekil & Şema)',
+        peakHours: 'Öğleden Sonra (15:00 - 19:00)',
+        attentionSpan: '40 dk Blok + 10 dk Mola',
+        completed: false
+      };
+    }
+  });
+  const [freeSlotSelection, setFreeSlotSelection] = useState('Hafta İçi Akşam (18:00 - 21:30)');
+  const [freeDailyHours, setFreeDailyHours] = useState('3 Saat');
+  const [freePlanUsed, setFreePlanUsed] = useState(false);
+  const [consultationModalOpen, setConsultationModalOpen] = useState(false);
+  const [consultationForm, setConsultationForm] = useState({ name: '', phone: '', preferredDay: 'Hafta İçi Akşam' });
+  const [consultationSent, setConsultationSent] = useState(false);
+  const [legalModalTitle, setLegalModalTitle] = useState('');
+
   // Hızlı Konu Röntgeni (5 Hata + 3 Can Alıcı Nokta)
   const [quickTopicScan, setQuickTopicScan] = useState(null);
   const [isQuickScanning, setIsQuickScanning] = useState(false);
@@ -784,13 +821,56 @@ export default function App() {
 
   useEffect(() => {
     try {
+      localStorage.setItem('am_student_name', studentName);
+      localStorage.setItem('am_school_name', schoolName);
+      localStorage.setItem('am_exam_group', examGroup);
+      localStorage.setItem('am_subject', selectedSubject);
+      localStorage.setItem('am_pedagogical_v1', JSON.stringify(pedagogicalProfile));
       localStorage.setItem('am_resource_books_v1', JSON.stringify(resourceBooks));
       localStorage.setItem('am_mistake_notebook_v1', JSON.stringify(mistakeNotebook));
       localStorage.setItem('am_spaced_items_v1', JSON.stringify(spacedItems));
       localStorage.setItem('am_exam_history_v1', JSON.stringify(examHistoryRecords));
       localStorage.setItem('am_saved_reports_v1', JSON.stringify(savedReports));
     } catch (_) {}
-  }, [resourceBooks, mistakeNotebook, spacedItems, examHistoryRecords, savedReports]);
+  }, [
+    studentName,
+    schoolName,
+    examGroup,
+    selectedSubject,
+    pedagogicalProfile,
+    resourceBooks,
+    mistakeNotebook,
+    spacedItems,
+    examHistoryRecords,
+    savedReports
+  ]);
+
+  // Paket A: Klavye Kısayolları (A-E şık işaretleme ve Sol/Sağ oklarla soru geçişi)
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) return;
+      if (!activeReport?.twinQuestions?.length || activeTab !== 'fasikul') return;
+      const qList = activeReport.twinQuestions;
+      if (e.key === 'ArrowRight') {
+        setFocusedQuestionIdx((prev) => Math.min(qList.length - 1, prev + 1));
+      } else if (e.key === 'ArrowLeft') {
+        setFocusedQuestionIdx((prev) => Math.max(0, prev - 1));
+      } else if (!isExamSubmitted) {
+        const keyMap = { a: 0, b: 1, c: 2, d: 3, e: 4 };
+        const idx = keyMap[e.key.toLowerCase()];
+        const currentQ = qList[focusedQuestionIdx];
+        if (idx !== undefined && currentQ?.options?.[idx]) {
+          const opt = currentQ.options[idx];
+          setSelectedQuestionChoices((prev) => ({
+            ...prev,
+            [currentQ.id]: prev[currentQ.id] === opt ? '' : opt
+          }));
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [activeReport, activeTab, focusedQuestionIdx, isExamSubmitted]);
 
   useEffect(() => {
     if (!isTimerRunning || isUntimedMode || isExamSubmitted) return;
@@ -1389,12 +1469,12 @@ SADECE JSON döndür:
     (q) => selectedQuestionChoices[q.id] && selectedQuestionChoices[q.id] === q.correctOption
   ).length;
   const wrongCount = Math.max(0, answeredCount - correctCount);
-  const calculatedNet = (correctCount - wrongCount * (isHighSchoolGrade ? 0.25 : 0.33)).toFixed(2);
-  const formattedTimer = isUntimedMode
-    ? 'Süresiz'
-    : `${String(Math.floor(timerSeconds / 60)).padStart(2, '0')}:${String(timerSeconds % 60).padStart(2, '0')}`;
-
-  const activePlanList = customPlanDays.length > 0 ? customPlanDays : [];
+  const activePlanList =
+    customPlanDays.length > 0
+      ? planViewMode === 'tomorrow'
+        ? customPlanDays.slice(0, 1)
+        : customPlanDays
+      : [];
   const filteredMatrixTopics = (EXAM_TOPIC_MATRIX[selectedMatrixExam] || []).filter((item) =>
     item.topic.toLowerCase().includes(matrixSearch.toLowerCase())
   );
@@ -1477,6 +1557,22 @@ SADECE JSON döndür:
               <span>Giriş / Kod</span>
             </button>
           </div>
+        </div>
+
+        {/* Mobil Hızlı Navigasyon Şeridi */}
+        <div className="md:hidden flex items-center gap-1.5 overflow-x-auto px-4 py-2 bg-stone-50 border-t border-stone-200 text-[11px] font-bold text-stone-700">
+          <button onClick={() => scrollToSection('canli-analiz')} className="px-2.5 py-1 rounded-lg bg-white border border-stone-200 shrink-0">
+            Karne & Fasikül
+          </button>
+          <button onClick={() => scrollToSection('puan-robotu')} className="px-2.5 py-1 rounded-lg bg-white border border-stone-200 shrink-0">
+            Puan & Net Robotu
+          </button>
+          <button onClick={() => scrollToSection('soru-matrisi')} className="px-2.5 py-1 rounded-lg bg-white border border-stone-200 shrink-0">
+            Çıkmış Soru İkizi
+          </button>
+          <button onClick={() => scrollToSection('paketler')} className="px-2.5 py-1 rounded-lg bg-white border border-stone-200 shrink-0">
+            Paketler
+          </button>
         </div>
 
         {showApiConfig && (
@@ -1797,7 +1893,7 @@ SADECE JSON döndür:
             {/* SAĞ ÇIKTI PANELİ */}
             <div className="lg:col-span-8 space-y-5">
               {activeTab === 'program' ? (
-                /* PROGRAM & 1-5-15-30 TEKRAR SEKMESİ */
+                /* PROGRAM & 1-5-15-30 TEKRAR SEKMESİ (PAKET A TAM ENTEGRASYON) */
                 <div className="bg-white p-6 rounded-2xl border border-stone-200 space-y-5">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
                     <div>
@@ -1806,7 +1902,7 @@ SADECE JSON döndür:
                         Günlük Seri: 🔥 {studyStreakDays} Gün • Bugün Çözülen: {dailySolvedCount} / {dailyGoalTarget} Soru
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         onClick={() => setDailySolvedCount((p) => p + 10)}
@@ -1823,6 +1919,319 @@ SADECE JSON döndür:
                         <span>Programı PDF İndir</span>
                       </button>
                     </div>
+                  </div>
+
+                  {/* 5+ Deneme Analizi Havuzu & Net Gelişim Grafiği */}
+                  <div className="p-4 rounded-xl bg-[#FAF9F6] border border-stone-200 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-bold text-stone-900">
+                          5+ Deneme Analizi Havuzu ({examHistoryRecords.length} / 5 Deneme)
+                        </div>
+                        <p className="text-[11px] text-stone-500">
+                          Ücretli Pro üyelerde en az 5 deneme verisi ve 1–5–15–30 tekrarları birleştirilerek akıllı telafi programı üretilir.
+                        </p>
+                      </div>
+                      {examHistoryRecords.length >= 5 && (
+                        <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 text-[11px] font-bold">
+                          ✓ 5 Deneme Eşiği Tamamlandı
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+                      <input
+                        type="text"
+                        value={newExamTitle}
+                        onChange={(e) => setNewExamTitle(e.target.value)}
+                        placeholder="Deneme Adı (Örn: Özdebir 3)"
+                        className="px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white"
+                      />
+                      <input
+                        type="number"
+                        step="0.25"
+                        value={newExamNet}
+                        onChange={(e) => setNewExamNet(e.target.value)}
+                        placeholder="Toplam Net (Örn: 74.5)"
+                        className="px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white"
+                      />
+                      <input
+                        type="text"
+                        value={newExamWeak}
+                        onChange={(e) => setNewExamWeak(e.target.value)}
+                        placeholder="En Çok Hata Yapılan Konu"
+                        className="px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!newExamTitle.trim() || !newExamNet) return;
+                          setExamHistoryRecords((prev) => [
+                            ...prev,
+                            {
+                              id: `ex-${Date.now()}`,
+                              title: newExamTitle.trim(),
+                              net: Number(newExamNet),
+                              weakTopic: newExamWeak.trim() || 'Genel Tekrar',
+                              date: new Date().toLocaleDateString('tr-TR')
+                            }
+                          ]);
+                          setNewExamTitle('');
+                          setNewExamNet('');
+                          setNewExamWeak('');
+                          notify('Deneme sonucu havuza eklendi!');
+                        }}
+                        className="py-1.5 rounded-lg bg-emerald-700 text-white font-bold"
+                      >
+                        + Deneme Ekle
+                      </button>
+                    </div>
+
+                    {examHistoryRecords.length > 0 && (
+                      <div className="space-y-2 pt-1">
+                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                          {examHistoryRecords.slice(-5).map((ex) => {
+                            const barHeight = Math.min(100, Math.max(15, Math.round((ex.net / 120) * 100)));
+                            return (
+                              <div key={ex.id} className="p-2.5 rounded-xl bg-white border border-stone-200 text-center space-y-1">
+                                <div className="h-14 flex items-end justify-center">
+                                  <div style={{ height: `${barHeight}%` }} className="w-6 rounded-t bg-emerald-600" />
+                                </div>
+                                <div className="text-xs font-extrabold text-stone-900">{ex.net} Net</div>
+                                <div className="text-[10px] font-semibold text-stone-600 truncate">{ex.title}</div>
+                                <div className="text-[9px] text-rose-700 truncate">{ex.weakTopic}</div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Ücretsiz Tek Seferlik Müsait Zaman Dilimi Üreticisi vs. Ücretli Pro Pedagojik Envanter */}
+                  {!isProMember ? (
+                    <div className="p-4 rounded-xl bg-amber-50/60 border border-amber-200 space-y-3 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="font-bold text-amber-950">
+                          Ücretsiz Genel Program Oluşturucu (Müsait Zaman Dilimine Göre)
+                        </div>
+                        <span className="px-2 py-0.5 rounded bg-white border border-amber-300 text-[10px] font-bold text-amber-900">
+                          Ücretsiz Tek Seferlik Hak
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <select
+                          value={freeSlotSelection}
+                          onChange={(e) => setFreeSlotSelection(e.target.value)}
+                          className="px-2.5 py-2 rounded-lg border border-stone-300 bg-white font-medium"
+                        >
+                          <option>Sabah & Öğle (09:00 - 14:00)</option>
+                          <option>Hafta İçi Akşam (18:00 - 21:30)</option>
+                          <option>Gece Odak (20:00 - 23:30)</option>
+                        </select>
+                        <select
+                          value={freeDailyHours}
+                          onChange={(e) => setFreeDailyHours(e.target.value)}
+                          className="px-2.5 py-2 rounded-lg border border-stone-300 bg-white font-medium"
+                        >
+                          <option>2 Saat / Gün</option>
+                          <option>3 Saat / Gün</option>
+                          <option>4+ Saat / Gün</option>
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (freePlanUsed) {
+                              notify('Ücretsiz tek seferlik program hakkınızı kullandınız. Kişisel AI takip için Pro pakete geçebilirsiniz.');
+                              return;
+                            }
+                            const days = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+                            setCustomPlanDays(
+                              days.map((d, i) => ({
+                                day: `${i + 1}. Gün • ${d}`,
+                                focus: `Tüm Dersler Dengeli Dağılım (${freeDailyHours})`,
+                                blocks: [
+                                  { time: freeSlotSelection, task: 'Türkçe Paragraf (20 Soru) + Matematik Konu & Test' },
+                                  { time: 'Gün Sonu', task: 'Fen Bilimleri / Sosyal Tekrar ve Yanlış Kontrolü' }
+                                ]
+                              }))
+                            );
+                            setFreePlanUsed(true);
+                            notify('Müsait saat diliminize göre tek seferlik genel programınız oluşturuldu!');
+                          }}
+                          className="py-2 rounded-lg bg-stone-900 hover:bg-emerald-800 text-white font-bold"
+                        >
+                          {freePlanUsed ? 'Ücretsiz Hak Kullanıldı' : 'Genel Programımı Oluştur'}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-4 rounded-xl bg-emerald-50/50 border border-emerald-200 space-y-3 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="font-bold text-emerald-950">
+                          Pedagojik Öğrenci Tanıma & Koçluk Envanteri (3 Boyutlu Profil)
+                        </div>
+                        <span className="px-2.5 py-0.5 rounded bg-emerald-700 text-white text-[10px] font-bold">
+                          {pedagogicalProfile.completed ? '✓ Envanter Kayıtlı' : 'Program Öncesi Zorunlu'}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input
+                          type="text"
+                          value={pedagogicalProfile.motivationGoal}
+                          onChange={(e) => setPedagogicalProfile({ ...pedagogicalProfile, motivationGoal: e.target.value })}
+                          placeholder="Başarılı olduğunda hayatında ne değişecek?"
+                          className="px-2.5 py-2 rounded-lg border border-stone-300 bg-white"
+                        />
+                        <input
+                          type="text"
+                          value={pedagogicalProfile.biggestChallenge}
+                          onChange={(e) => setPedagogicalProfile({ ...pedagogicalProfile, biggestChallenge: e.target.value })}
+                          placeholder="Seni en çok ne zorluyor?"
+                          className="px-2.5 py-2 rounded-lg border border-stone-300 bg-white"
+                        />
+                        <input
+                          type="text"
+                          value={pedagogicalProfile.studyHabit}
+                          onChange={(e) => setPedagogicalProfile({ ...pedagogicalProfile, studyHabit: e.target.value })}
+                          placeholder="Nasıl çalışıyorsun? (Alışkanlık)"
+                          className="px-2.5 py-2 rounded-lg border border-stone-300 bg-white"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <select
+                          value={pedagogicalProfile.learningStyle}
+                          onChange={(e) => setPedagogicalProfile({ ...pedagogicalProfile, learningStyle: e.target.value })}
+                          className="px-2.5 py-2 rounded-lg border border-stone-300 bg-white font-semibold"
+                        >
+                          <option>Görsel (Şekil & Şema)</option>
+                          <option>İşitsel (Sesli Anlatım & Tartışma)</option>
+                          <option>Dokunsal / Kinestetik (Yazarak & Uygulayarak)</option>
+                        </select>
+                        <select
+                          value={pedagogicalProfile.peakHours}
+                          onChange={(e) => setPedagogicalProfile({ ...pedagogicalProfile, peakHours: e.target.value })}
+                          className="px-2.5 py-2 rounded-lg border border-stone-300 bg-white font-semibold"
+                        >
+                          <option>Sabah Erken (07:30 - 12:00)</option>
+                          <option>Öğleden Sonra (15:00 - 19:00)</option>
+                          <option>Gece Odak (20:30 - 00:00)</option>
+                        </select>
+                        <select
+                          value={pedagogicalProfile.attentionSpan}
+                          onChange={(e) => setPedagogicalProfile({ ...pedagogicalProfile, attentionSpan: e.target.value })}
+                          className="px-2.5 py-2 rounded-lg border border-stone-300 bg-white font-semibold"
+                        >
+                          <option>25 dk Pomodoro + 5 dk Mola</option>
+                          <option>40 dk Blok + 10 dk Mola</option>
+                          <option>60 dk Derin Odak + 15 dk Mola</option>
+                        </select>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap gap-1.5">
+                          {['Erteleme Alışkanlığı', 'Sınav Kaygısı', 'Dikkat Dağınıklığı', 'Özgüven Eksikliği'].map((b) => {
+                            const active = pedagogicalProfile.barriers?.includes(b);
+                            return (
+                              <button
+                                key={b}
+                                type="button"
+                                onClick={() =>
+                                  setPedagogicalProfile((prev) => ({
+                                    ...prev,
+                                    barriers: active ? prev.barriers.filter((x) => x !== b) : [...(prev.barriers || []), b]
+                                  }))
+                                }
+                                className={`px-2 py-1 rounded border text-[11px] font-semibold ${
+                                  active ? 'bg-rose-700 text-white border-rose-700' : 'bg-white text-stone-700 border-stone-300'
+                                }`}
+                              >
+                                {active ? '✓ ' : '+ '}
+                                {b}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!pedagogicalProfile.motivationGoal.trim() || !pedagogicalProfile.biggestChallenge.trim()) {
+                              notify('Lütfen motivasyon hedefi ve zorlandığınız alanı doldurun.');
+                              return;
+                            }
+                            setPedagogicalProfile((prev) => ({ ...prev, completed: true }));
+                            notify('Pedagojik öğrenci profili kaydedildi!');
+                          }}
+                          className="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold"
+                        >
+                          Envanteri Kaydet
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Ertesi Gün (Kısa Vade) vs. Haftalık (Uzun Vade) AI Program Üreticisi */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-stone-100 text-xs">
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setPlanViewMode('tomorrow')}
+                        className={`px-3 py-1.5 rounded-lg font-bold ${
+                          planViewMode === 'tomorrow' ? 'bg-stone-900 text-white' : 'bg-white text-stone-700'
+                        }`}
+                      >
+                        Sadece Ertesi Gün (Kısa Vade)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPlanViewMode('weekly')}
+                        className={`px-3 py-1.5 rounded-lg font-bold ${
+                          planViewMode === 'weekly' ? 'bg-stone-900 text-white' : 'bg-white text-stone-700'
+                        }`}
+                      >
+                        Haftalık Program (Uzun Vade)
+                      </button>
+                    </div>
+
+                    {isProMember && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!pedagogicalProfile.completed) {
+                            notify('Lütfen önce yukarıdaki Pedagojik Öğrenci Tanıma Envanterini doldurup kaydedin.');
+                            return;
+                          }
+                          if (examHistoryRecords.length < 5) {
+                            notify(`AI bağlantılı program için en az 5 deneme kaydı gereklidir (Mevcut: ${examHistoryRecords.length}/5).`);
+                            return;
+                          }
+                          const weakList = examHistoryRecords.map((e) => e.weakTopic).slice(-3).join(', ');
+                          const days = ['Yarın • 1. Gün', '2. Gün', '3. Gün', '4. Gün', '5. Gün', '6. Gün', '7. Gün'];
+                          setCustomPlanDays(
+                            days.map((d, i) => ({
+                              day: d,
+                              focus: `${weakList} • ${pedagogicalProfile.learningStyle}`,
+                              blocks: [
+                                {
+                                  time: pedagogicalProfile.peakHours,
+                                  task: `${pedagogicalProfile.attentionSpan}: ${weakList} eksik telafisi & Hata Defteri`
+                                },
+                                {
+                                  time: 'Tekrar Bloğu',
+                                  task: `1–5–15–30. Gün Aralıklı Tekrar (${spacedItems[i % Math.max(1, spacedItems.length)]?.topic || 'Deneme Yanlışları'})`
+                                }
+                              ]
+                            }))
+                          );
+                          notify('5+ deneme ve 1–5–15–30 tekrarlarınıza bağlı AI programınız oluşturuldu!');
+                        }}
+                        className="px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold"
+                      >
+                        AI Bağlantılı Program Oluştur ({examHistoryRecords.length}/5 Deneme)
+                      </button>
+                    )}
                   </div>
 
                   {/* Kaynak Kitap Takip Çizelgesi */}
@@ -2000,42 +2409,25 @@ SADECE JSON döndür:
                     ))}
                   </div>
 
-                  {/* Gün Gün Program Çıktısı */}
-                  <div ref={printablePlanRef} className="space-y-3">
-                    {activePlanList.length > 0 &&
-                      activePlanList.every((dp, dIdx) =>
-                        dp.blocks.every((_, bIdx) => !!completedBlocks[`${planViewMode}-${dIdx}-${bIdx}`])
-                      ) && (
-                        <div className="p-3.5 rounded-xl bg-emerald-700 text-white text-xs font-bold flex items-center justify-between">
-                          <span>🎉 Harika İş! Listedeki tüm çalışma bloklarını tamamladın ve günlük serini korudun!</span>
-                          <Award className="w-5 h-5 text-amber-300 shrink-0" />
-                        </div>
-                      )}
-
-                    {activePlanList.map((dp, dIdx) => (
-                      <div key={dp.day} className="p-4 rounded-xl bg-stone-50 border border-stone-200 space-y-2">
-                        <div className="flex justify-between text-xs font-bold text-stone-900">
-                          <span>{dp.day}</span>
-                          <span className="text-emerald-800">{dp.focus}</span>
-                        </div>
-                        {dp.blocks.map((blk, bIdx) => {
-                          const key = `${planViewMode}-${dIdx}-${bIdx}`;
-                          const done = !!completedBlocks[key];
-                          return (
-                            <div
-                              key={key}
-                              onClick={() => setCompletedBlocks((prev) => ({ ...prev, [key]: !prev[key] }))}
-                              className={`p-2.5 rounded-lg border flex items-center justify-between cursor-pointer text-xs ${
-                                done ? 'bg-emerald-50 border-emerald-200 text-stone-500 line-through' : 'bg-white border-stone-200'
-                              }`}
-                            >
-                              <span>{blk.task}</span>
-                              <span className="text-[11px] text-stone-400">{blk.time}</span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ))}
+                  {/* Haftalık Otomatik Veli Raporu & WhatsApp Gönderimi */}
+                  <div className="p-4 rounded-xl bg-stone-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs no-print">
+                    <div>
+                      <div className="font-bold text-emerald-400">Haftalık Otomatik Veli Bilgilendirme Raporu</div>
+                      <p className="text-stone-300 mt-0.5">
+                        {studentName || 'Öğrenci'}: {examHistoryRecords.length} deneme analizi, {dailySolvedCount} günlük soru ve {spacedItems.length} tekrar konusu kayıtlı.
+                      </p>
+                    </div>
+                    <a
+                      href={`https://wa.me/?text=${encodeURIComponent(
+                        `AnalizMatik Haftalık Öğrenci Raporu (${studentName || 'Öğrenci'}):\n• Kayıtlı Deneme Sayısı: ${examHistoryRecords.length}\n• Bugün Çözülen Soru: ${dailySolvedCount}/${dailyGoalTarget}\n• Aktif 1-5-15-30 Tekrar Konusu: ${spacedItems.length}\n• Çalışma Serisi: ${studyStreakDays} Gün`
+                      )}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center gap-1.5 shrink-0"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5" />
+                      <span>Veliye WhatsApp Raporu Gönder</span>
+                    </a>
                   </div>
                 </div>
               ) : activeTab === 'hata-defteri' ? (
@@ -3038,8 +3430,118 @@ SADECE JSON döndür:
               </button>
             </div>
           </div>
+
+          {/* Ücretsiz 15 Dk Ön Görüşme & Karne Analizi Randevusu */}
+          <div className="p-5 rounded-2xl bg-[#FAF9F6] border border-stone-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="text-sm font-bold text-stone-900">Hangi Paketin Uygun Olduğuna Birlikte Karar Verelim</div>
+              <p className="text-xs text-stone-600">
+                Veli ve öğrencilerimiz için ücretsiz 15 dakikalık online tanışma ve deneme karnesi değerlendirme görüşmesi.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setConsultationSent(false);
+                setConsultationModalOpen(true);
+              }}
+              className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-2 shrink-0"
+            >
+              <PhoneCall className="w-4 h-4" />
+              <span>Ücretsiz 15 Dk Ön Görüşme Randevusu Al</span>
+            </button>
+          </div>
         </div>
       </section>
+
+      {/* KURUMSAL FOOTER & KVKK / İADE POLİTİKASI */}
+      <footer className="py-8 bg-[#FAF9F6] border-t border-stone-200 text-xs text-stone-500 no-print">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <span>© 2026 AnalizMatik Ölçme ve Değerlendirme Sistemleri</span>
+          <div className="flex flex-wrap items-center gap-4 font-semibold">
+            <button type="button" onClick={() => setLegalModalTitle('KVKK Aydınlatma Metni')} className="hover:text-stone-900">
+              KVKK Aydınlatma Metni
+            </button>
+            <button type="button" onClick={() => setLegalModalTitle('Kullanım Koşulları & Gizlilik')} className="hover:text-stone-900">
+              Kullanım Koşulları
+            </button>
+            <button type="button" onClick={() => setLegalModalTitle('7 Gün Koşulsuz İade Politikası')} className="hover:text-stone-900">
+              İade Politikası
+            </button>
+          </div>
+        </div>
+      </footer>
+
+      {/* ÜCRETSİZ 15 DK ÖN GÖRÜŞME RANDEVU MODALI */}
+      {consultationModalOpen && (
+        <div className="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-stone-200 relative space-y-4">
+            <button onClick={() => setConsultationModalOpen(false)} className="absolute top-4 right-4 p-1.5 rounded-lg text-stone-400">
+              <X className="w-4 h-4" />
+            </button>
+            <h3 className="text-lg font-bold text-stone-900">Ücretsiz 15 Dk Ön Görüşme Randevusu</h3>
+            {!consultationSent ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setConsultationSent(true);
+                }}
+                className="space-y-3 text-xs"
+              >
+                <input
+                  type="text"
+                  required
+                  value={consultationForm.name}
+                  onChange={(e) => setConsultationForm({ ...consultationForm, name: e.target.value })}
+                  placeholder="Veli / Öğrenci Adı Soyadı *"
+                  className="w-full px-3 py-2 rounded-lg border border-stone-300"
+                />
+                <input
+                  type="tel"
+                  required
+                  value={consultationForm.phone}
+                  onChange={(e) => setConsultationForm({ ...consultationForm, phone: e.target.value })}
+                  placeholder="Telefon Numaranız (05XX...) *"
+                  className="w-full px-3 py-2 rounded-lg border border-stone-300"
+                />
+                <select
+                  value={consultationForm.preferredDay}
+                  onChange={(e) => setConsultationForm({ ...consultationForm, preferredDay: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white"
+                >
+                  <option>Hafta İçi Akşam (18:00 - 21:00)</option>
+                  <option>Cumartesi Gündüz (11:00 - 17:00)</option>
+                  <option>Pazar Gündüz (12:00 - 18:00)</option>
+                </select>
+                <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-700 text-white font-bold">
+                  Randevu Talebi Oluştur
+                </button>
+              </form>
+            ) : (
+              <div className="py-4 text-center space-y-2 text-xs">
+                <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
+                <div className="font-bold text-stone-900 text-sm">Randevu Talebiniz Alındı</div>
+                <p className="text-stone-600">Eğitim danışmanımız seçtiğiniz zaman dilimi için sizinle iletişime geçecektir.</p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* KVKK & YASAL BİLGİLENDİRME MODALI */}
+      {legalModalTitle && (
+        <div className="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-stone-200 relative space-y-3">
+            <button onClick={() => setLegalModalTitle('')} className="absolute top-4 right-4 p-1.5 rounded-lg text-stone-400">
+              <X className="w-4 h-4" />
+            </button>
+            <h3 className="text-base font-bold text-stone-900">{legalModalTitle}</h3>
+            <p className="text-xs text-stone-600 leading-relaxed">
+              AnalizMatik platformunda girilen öğrenci adı, okul adı, deneme netleri ve çalışma programları yalnızca ölçme-değerlendirme ve kişiselleştirilmiş ders programı oluşturma amacıyla işlenir; üçüncü taraflarla paylaşılmaz. Aylık üyeliklerde taahhüt bulunmaz ve ilk 7 gün içinde koşulsuz iade hakkı geçerlidir.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* ÜYELİK & KURUCU GİRİŞ MODALI */}
       {authModalOpen && (
