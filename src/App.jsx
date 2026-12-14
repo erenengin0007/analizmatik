@@ -684,6 +684,8 @@ export default function App() {
 
   // API & Oturum Durumu
   const [customApiKey, setCustomApiKey] = useState(() => sessionStorage.getItem('am_gemini_key') || '');
+  const [serverProxyReady, setServerProxyReady] = useState(false);
+  const [generationEngineLabel, setGenerationEngineLabel] = useState('');
   const [showApiConfig, setShowApiConfig] = useState(false);
   const [isProMember, setIsProMember] = useState(() => localStorage.getItem('am_is_pro') === 'true');
   const [isFounderMode, setIsFounderMode] = useState(() => sessionStorage.getItem('am_is_founder') === 'true');
@@ -906,6 +908,12 @@ export default function App() {
 
   useEffect(() => {
     getAllVaultQuestions().then((items) => setVaultQuestions(items));
+    fetch('/api/analyze')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.configured) setServerProxyReady(true);
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -1217,12 +1225,14 @@ SADECE geçerli JSON döndür:
 
       let questions = [];
       let gapAnalysis = `${effExamGroup} • ${effSubject} için ${effQuestionCount} soruluk kişiselleştirilmiş test fasikülü hazırlandı.`;
+      let usedAi = false;
 
       if (rawText) {
         const match = rawText.match(/\{[\s\S]*\}/);
         if (match) {
           const parsed = JSON.parse(match[0]);
           if (Array.isArray(parsed.twinQuestions) && parsed.twinQuestions.length > 0) {
+            usedAi = true;
             questions = parsed.twinQuestions.map((q, idx) => ({
               ...q,
               id: q.id || `Q-${Date.now()}-${idx + 1}`,
@@ -1238,6 +1248,8 @@ SADECE geçerli JSON döndür:
           }
         }
       }
+
+      setGenerationEngineLabel(usedAi ? 'Gemini AI Motoru' : 'Hızlı Yerel / Kurucu Havuzu Motoru');
 
       if (questions.length === 0) {
         const vaultMatched = vaultQuestions.filter(
@@ -1644,6 +1656,12 @@ SADECE JSON döndür:
           </nav>
 
           <div className="flex items-center gap-2">
+            {(serverProxyReady || customApiKey.trim()) && (
+              <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Sistem Aktif</span>
+              </span>
+            )}
             {isFounderMode && (
               <button
                 onClick={() => setFounderModalOpen(true)}
@@ -2406,11 +2424,20 @@ SADECE JSON döndür:
                           return (
                             <div key={bk.id} className="p-3 rounded-xl bg-white border border-stone-200 space-y-2">
                               <div className="flex items-center justify-between gap-2">
-                                <div className="min-w-0">
+                                <div className="min-w-0 flex-1">
                                   <div className="font-bold text-stone-900 truncate">
                                     {bk.subject} • {bk.bookName}
                                   </div>
-                                  <div className="text-[11px] text-emerald-800 font-medium truncate">{bk.currentUnit}</div>
+                                  <input
+                                    type="text"
+                                    value={bk.currentUnit}
+                                    onChange={(e) =>
+                                      setResourceBooks((prev) =>
+                                        prev.map((item) => (item.id === bk.id ? { ...item, currentUnit: e.target.value } : item))
+                                      )
+                                    }
+                                    className="text-[11px] text-emerald-800 font-medium bg-transparent border-b border-dashed border-stone-200 focus:border-emerald-600 outline-none w-full"
+                                  />
                                 </div>
                                 <button
                                   type="button"
@@ -2437,7 +2464,7 @@ SADECE JSON döndür:
                                     +%10 İlerle
                                   </button>
                                 </div>
-                                <div className="w-full h-1.5 rounded-full bg-stone-200 overflow-hidden">
+                                <div className="w-full h-1.5 bg-stone-200 rounded-full overflow-hidden">
                                   <div style={{ width: `${prog}%` }} className="h-full bg-emerald-600 transition-all" />
                                 </div>
                               </div>
@@ -2448,8 +2475,19 @@ SADECE JSON döndür:
                     )}
                   </div>
 
-                  {/* 1-5-15-30 Tekrar Listesi */}
+                  {/* 1-5-15-30 Tekrar Listesi & Bugün Gelen / Geciken Uyarısı */}
                   <div className="space-y-2">
+                    {(() => {
+                      const dueCount = spacedItems.filter((sp) =>
+                        Object.values(sp.milestones || {}).some((m) => !m.done && m.iso <= todayIsoStr)
+                      ).length;
+                      return dueCount > 0 ? (
+                        <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-bold text-amber-950 flex items-center justify-between">
+                          <span>⏰ Bugün Tekrarı Gelen veya Geciken {dueCount} Konu Var!</span>
+                          <span className="text-[11px] font-semibold text-amber-800">1–5–15–30 Döngüsü</span>
+                        </div>
+                      ) : null;
+                    })()}
                     <div className="flex gap-2">
                       <input
                         type="text"
@@ -2500,6 +2538,7 @@ SADECE JSON döndür:
                             ['day30', '30. Gün']
                           ].map(([k, lbl]) => {
                             const m = sp.milestones[k];
+                            const isDueOrOverdue = !m.done && m.iso <= todayIsoStr;
                             return (
                               <button
                                 key={k}
@@ -2514,10 +2553,14 @@ SADECE JSON döndür:
                                   )
                                 }
                                 className={`px-2 py-1 rounded border text-[11px] font-semibold ${
-                                  m.done ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-white text-stone-700 border-stone-300'
+                                  m.done
+                                    ? 'bg-emerald-700 text-white border-emerald-700'
+                                    : isDueOrOverdue
+                                    ? 'bg-amber-100 text-amber-950 border-amber-400 font-bold'
+                                    : 'bg-white text-stone-700 border-stone-300'
                                 }`}
                               >
-                                {m.done ? '✓ ' : ''}
+                                {m.done ? '✓ ' : isDueOrOverdue ? '⏰ ' : ''}
                                 {lbl} ({m.iso.slice(5)})
                               </button>
                             );
@@ -2527,7 +2570,7 @@ SADECE JSON döndür:
                     ))}
                   </div>
 
-                  {/* Haftalık Otomatik Veli Raporu & WhatsApp Gönderimi */}
+                  {/* Tam Veri Yedekleme & Veli Raporu */}
                   <div className="p-4 rounded-xl bg-stone-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs no-print">
                     <div>
                       <div className="font-bold text-emerald-400">Haftalık Otomatik Veli Bilgilendirme Raporu</div>
@@ -2535,17 +2578,43 @@ SADECE JSON döndür:
                         {studentName || 'Öğrenci'}: {examHistoryRecords.length} deneme analizi, {dailySolvedCount} günlük soru ve {spacedItems.length} tekrar konusu kayıtlı.
                       </p>
                     </div>
-                    <a
-                      href={`https://wa.me/?text=${encodeURIComponent(
-                        `AnalizMatik Haftalık Öğrenci Raporu (${studentName || 'Öğrenci'}):\n• Kayıtlı Deneme Sayısı: ${examHistoryRecords.length}\n• Bugün Çözülen Soru: ${dailySolvedCount}/${dailyGoalTarget}\n• Aktif 1-5-15-30 Tekrar Konusu: ${spacedItems.length}\n• Çalışma Serisi: ${studyStreakDays} Gün`
-                      )}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center gap-1.5 shrink-0"
-                    >
-                      <MessageSquare className="w-3.5 h-3.5" />
-                      <span>Veliye WhatsApp Raporu Gönder</span>
-                    </a>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const backup = {
+                            studentName,
+                            schoolName,
+                            examHistoryRecords,
+                            spacedItems,
+                            resourceBooks,
+                            mistakeNotebook
+                          };
+                          const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+                          const url = URL.createObjectURL(blob);
+                          const a = document.createElement('a');
+                          a.href = url;
+                          a.download = `${(studentName || 'Ogrenci').replace(/\s+/g, '_')}_Tam_Yedek.json`;
+                          a.click();
+                          URL.revokeObjectURL(url);
+                          notify('Öğrenci ilerleme yedeği indirildi!');
+                        }}
+                        className="px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-700 text-stone-200 font-bold"
+                      >
+                        İlerleme Yedeği İndir
+                      </button>
+                      <a
+                        href={`https://wa.me/?text=${encodeURIComponent(
+                          `AnalizMatik Haftalık Öğrenci Raporu (${studentName || 'Öğrenci'}):\n• Kayıtlı Deneme Sayısı: ${examHistoryRecords.length}\n• Bugün Çözülen Soru: ${dailySolvedCount}/${dailyGoalTarget}\n• Aktif 1-5-15-30 Tekrar Konusu: ${spacedItems.length}\n• Çalışma Serisi: ${studyStreakDays} Gün`
+                        )}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center gap-1.5"
+                      >
+                        <MessageSquare className="w-3.5 h-3.5" />
+                        <span>Veliye WhatsApp Raporu</span>
+                      </a>
+                    </div>
                   </div>
                 </div>
               ) : activeTab === 'hata-defteri' ? (
@@ -2693,6 +2762,23 @@ SADECE JSON döndür:
                       >
                         {m.text}
                       </div>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5 text-[11px]">
+                    {[
+                      'İlk çözüm adımını söyler misin?',
+                      'Bu soruda kullanmam gereken formülü hatırlatır mısın?',
+                      'Benzer ama daha basit bir örnek verir misin?'
+                    ].map((quickPrompt) => (
+                      <button
+                        key={quickPrompt}
+                        type="button"
+                        onClick={() => setCoachQuestion(quickPrompt)}
+                        className="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-emerald-50 border border-stone-200 text-stone-700 font-semibold"
+                      >
+                        + {quickPrompt}
+                      </button>
                     ))}
                   </div>
 
@@ -2863,8 +2949,16 @@ SADECE JSON döndür:
                   <div className="p-5 rounded-2xl bg-white border border-stone-200 space-y-3 no-print">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <div className="text-xs text-stone-500 font-medium">
-                          {studentName || 'Öğrenci'} ({schoolName || 'Kurum'}) • {examGroup} • <strong className="text-emerald-800">{selectedSubject}</strong>
+                        <div className="text-xs text-stone-500 font-medium flex flex-wrap items-center gap-1.5">
+                          <span>
+                            {studentName || 'Öğrenci'} ({schoolName || 'Kurum'}) • {examGroup} •{' '}
+                            <strong className="text-emerald-800">{selectedSubject}</strong>
+                          </span>
+                          {generationEngineLabel && (
+                            <span className="px-2 py-0.5 rounded bg-stone-100 border border-stone-200 text-[10px] font-bold text-stone-700">
+                              {generationEngineLabel}
+                            </span>
+                          )}
                         </div>
                         <div className="text-sm font-bold text-stone-900">Kişiye Özel İkiz Soru Fasikülü ({totalQ} Soru)</div>
                       </div>
