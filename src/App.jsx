@@ -155,25 +155,24 @@ async function extractTextChunksFromPdf(file, onProgress, maxPagesLimit = 400) {
       const txtContent = await page.getTextContent();
       const pageText = txtContent.items.map((it) => it.str).join(' ').trim();
 
+      // Geometri, fizik ve yeni nesil şekilli soruların kaybolmaması için HER SAYFAYI yüksek çözünürlüklü JPEG olarak yakala
       let pageImageBase64 = '';
-      if (pageText.length < 350 || p % 3 === 1) {
-        try {
-          const viewport = page.getViewport({ scale: 1.15 });
-          const canvas = document.createElement('canvas');
-          canvas.width = viewport.width;
-          canvas.height = viewport.height;
-          const ctx = canvas.getContext('2d');
-          if (ctx) {
-            await page.render({ canvasContext: ctx, viewport }).promise;
-            pageImageBase64 = canvas.toDataURL('image/jpeg', 0.72).split(',')[1] || '';
-          }
-        } catch (_) {}
-      }
+      try {
+        const viewport = page.getViewport({ scale: 1.45 });
+        const canvas = document.createElement('canvas');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          await page.render({ canvasContext: ctx, viewport }).promise;
+          pageImageBase64 = canvas.toDataURL('image/jpeg', 0.84).split(',')[1] || '';
+        }
+      } catch (_) {}
 
-      if (pageText.length > 25 || pageImageBase64) {
+      if (pageText.length > 15 || pageImageBase64) {
         chunks.push({
           pageNum: p,
-          text: pageText.slice(0, 3200),
+          text: pageText.slice(0, 3500),
           imageBase64: pageImageBase64
         });
       }
@@ -182,6 +181,43 @@ async function extractTextChunksFromPdf(file, onProgress, maxPagesLimit = 400) {
   } catch (_) {
     return [];
   }
+}
+
+function cropDiagramFromPageBase64(pageBase64, bbox) {
+  return new Promise((resolve) => {
+    if (!pageBase64 || !Array.isArray(bbox) || bbox.length !== 4) {
+      resolve('');
+      return;
+    }
+    const [ymin, xmin, ymax, xmax] = bbox.map((n) => Math.max(0, Math.min(1000, Number(n) || 0)));
+    if (ymax - ymin < 40 || xmax - xmin < 40) {
+      resolve('');
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const sx = Math.floor((xmin / 1000) * img.width);
+        const sy = Math.floor((ymin / 1000) * img.height);
+        const sw = Math.max(20, Math.floor(((xmax - xmin) / 1000) * img.width));
+        const sh = Math.max(20, Math.floor(((ymax - ymin) / 1000) * img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = sw;
+        canvas.height = sh;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve('');
+          return;
+        }
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+        resolve(canvas.toDataURL('image/jpeg', 0.88));
+      } catch (_) {
+        resolve('');
+      }
+    };
+    img.onerror = () => resolve('');
+    img.src = `data:image/jpeg;base64,${pageBase64}`;
+  });
 }
 
 // ============================================================================
@@ -930,6 +966,7 @@ export default function App() {
   const [selectedSubject, setSelectedSubject] = useState(() => localStorage.getItem('am_subject') || 'Matematik');
   const [workMode, setWorkMode] = useState('photo');
   const [questionCount, setQuestionCount] = useState(10);
+  const [questionStyleMode, setQuestionStyleMode] = useState('yeni_nesil');
   const [scoreInputText, setScoreInputText] = useState('');
   const [uploadedFiles, setUploadedFiles] = useState([]);
   const [errorReasonTag, setErrorReasonTag] = useState('Bilgi Eksiği');
@@ -1561,11 +1598,15 @@ SADECE geçerli JSON döndür:
       const prompt = `Sen ÖSYM (TYT-AYT), MEB (LGS) ve 2026 Türkiye Yüzyılı Maarif Modeli için soru yazan baş ölçme-değerlendirme yazarısın.
 Öğrenci: ${effStudentName} (${effSchoolName}), Düzey: ${effExamGroup}, Branş: ${effSubject}, Zorluk: ${effPace}.
 Girdi / Konu / Not: "${effInputText}".
-KESİN KURAL (YENİ NESİL & BAĞLAM TEMELLİ SORU STANDARDI):
-1) Klasik, tek satırlık, düz işlem soruları YASAKTIR! Her soru mutlaka günlük hayat senaryosu, deney düzeneği, kademeli tarife/veri tablosu veya bilimsel bir durum içeren BAĞLAM TEMELLİ (yeni nesil) kurguya sahip olmalıdır.
-2) Mümkün olan sorularda hazır vektör infografik şablonlarından uygun olanını "visualTemplate" alanına yaz ve "visualParams" ile üzerindeki sayıları doldur:
-   - "PIE_BAR_COMBO", "STEPPED_TARIFF_TABLE", "EXPERIMENT_SETUP", "GRID_PARCEL", "THREE_SQUARES_TRIANGLE", "BERNOULLI_PIPE", "PARABOLA_GRAPH", "POPULATION_PYRAMID", "TRIANGLE_EUCLID", "ELECTRIC_CIRCUIT", "GALVANIC_CELL", "COORDINATE_FUNCTION", "CELL_DNA_MODEL" veya "".
-3) TAM ${effQuestionCount} ADET özgün çoktan seçmeli yeni nesil soru üret. LaTeX kullanma; temiz Unicode semboller kullan (√, ×, ·, ², ³, ÷, ≤, ≥).
+${
+  questionStyleMode === 'kazanim_temel'
+    ? 'ÖZEL MOD (KAZANIM ODAKLI TEMEL): Öğrenci özellikle temel kazanım pekiştirme istediği için konuyu kavratan, doğrudan kazanımı ölçen net sorular üret.'
+    : `KESİN YASAK & BİREBİR İKİZ STANDARDI:
+1) KLASİK, BASİT, TEK ADIMLI DÜZ İŞLEM SORULARI KESİNLİKLE YASAKTIR!
+2) Ekte test fotoğrafı varsa o fotoğraftaki soruların AYNI GEOMETRİK ŞEKLİNİ / DÜZENEĞİNİ / MANTIĞINI koru; SADECE RAKAMLARINI ve hafifçe hikâyesini değiştirerek birebir zorlukta ikiz sorular üret! Şekilli geometri sorusunu asla sözele çevirme!
+3) Eğer fotoğrafta şekil varsa, şeklin görseldeki koordinatlarını [ymin, xmin, ymax, xmax] (0-1000 ölçeğinde) olarak "diagramBbox" alanına yaz ki orijinal şekil doğrudan kesilip sorunun üzerine yerleştirilsin!`
+}
+4) TAM ${effQuestionCount} ADET özgün çoktan seçmeli soru üret. LaTeX kullanma; temiz Unicode semboller kullan (√, ×, ·, ², ³, ÷, ≤, ≥).
 SADECE geçerli JSON döndür:
 {
   "studentSummary": {
@@ -1578,10 +1619,10 @@ SADECE geçerli JSON döndür:
     {
       "id": "Q-1",
       "subject": "${effSubject} • Kazanım",
-      "difficulty": "Yeni Nesil",
-      "visualTemplate": "",
-      "visualParams": {},
-      "questionText": "Bağlam temelli yeni nesil soru metni...",
+      "difficulty": "${questionStyleMode === 'kazanim_temel' ? 'Kazanım Temel' : 'Yeni Nesil İkiz'}",
+      "diagramBbox": [],
+      "diagramCaption": "Şekildeki güncel değerler: ...",
+      "questionText": "Soru metni...",
       "options": ["A) ...", "B) ...", "C) ...", "D) ..."],
       "correctOption": "B) ...",
       "distractorTrap": "Çeldirici hatası",
@@ -1590,6 +1631,7 @@ SADECE geçerli JSON döndür:
   ]
 }`;
 
+      const firstImgBase64 = uploadedFiles.find((f) => f.base64)?.base64 || '';
       const imageParts = uploadedFiles.filter((f) => f.base64).map((f) => ({ inlineData: { mimeType: f.mimeType, data: f.base64 } }));
       const rawText = await callGeminiSecure({
         parts: [{ text: prompt }, ...imageParts],
@@ -1606,15 +1648,25 @@ SADECE geçerli JSON döndür:
           const parsed = JSON.parse(match[0]);
           if (Array.isArray(parsed.twinQuestions) && parsed.twinQuestions.length > 0) {
             usedAi = true;
-            questions = parsed.twinQuestions.map((q, idx) => ({
-              ...q,
-              id: q.id || `Q-${Date.now()}-${idx + 1}`,
-              questionText: cleanMathText(q.questionText),
-              options: (q.options || []).map((o) => cleanMathText(o)),
-              correctOption: cleanMathText(q.correctOption),
-              solutionSteps: cleanMathText(q.solutionSteps),
-              svgVisual: q.visualTemplate ? renderParametricVisual(q.visualTemplate, q.visualParams || {}) : ''
-            }));
+            questions = await Promise.all(
+              parsed.twinQuestions.map(async (q, idx) => {
+                const croppedImg =
+                  firstImgBase64 && Array.isArray(q.diagramBbox) && q.diagramBbox.length === 4
+                    ? await cropDiagramFromPageBase64(firstImgBase64, q.diagramBbox)
+                    : '';
+                return {
+                  ...q,
+                  id: q.id || `Q-${Date.now()}-${idx + 1}`,
+                  questionText: cleanMathText(q.questionText),
+                  options: (q.options || []).map((o) => cleanMathText(o)),
+                  correctOption: cleanMathText(q.correctOption),
+                  solutionSteps: cleanMathText(q.solutionSteps),
+                  croppedDiagramUrl: croppedImg,
+                  diagramCaption: cleanMathText(q.diagramCaption || ''),
+                  svgVisual: ''
+                };
+              })
+            );
             if (parsed.studentSummary?.gapAnalysis) {
               gapAnalysis = cleanMathText(parsed.studentSummary.gapAnalysis);
             }
@@ -1749,22 +1801,20 @@ SADECE geçerli JSON döndür:
           const aiPrompt = `Sen Türkiye'nin en seçkin yayınevlerinde soru yazan uzman bir ${vaultGrade} - ${vaultSubject} ölçme-değerlendirme yazarısın.
 Kaynak: "${file.name}" (Sayfa ${unit.pageNum}).
 ${unit.text ? `Sayfadaki Soruların Metni:\n${unit.text}\n` : ''}
-GÖREVİN (TELİFSİZ & YÜKSEK KALİTE İKİZLEME):
-1) Sayfadaki soruları (ve varsa ekteki sayfa görselindeki şekil/grafik/düzenekleri) tek tek incele ve ${perPageQuestionTarget} ADET üst düzey yeni nesil bağlam temelli çoktan seçmeli ikiz soru üret.
-2) Orijinal metni birebir kopyalama; hikâyeyi, isimleri ve sayıları değiştir ama sorunun matematiksel/bilimsel kurgusunu, zorluk seviyesini ve mantığını koru.
-3) Eğer orijinal soruda şekil, grafik, devre, üçgen veya düzenek varsa:
-   - Hazır şablonlardan biri uygunsa "visualTemplate" ve "visualParams" doldur ("PIE_BAR_COMBO", "STEPPED_TARIFF_TABLE", "EXPERIMENT_SETUP", "GRID_PARCEL", "THREE_SQUARES_TRIANGLE", "BERNOULLI_PIPE", "PARABOLA_GRAPH", "POPULATION_PYRAMID", "TRIANGLE_EUCLID", "ELECTRIC_CIRCUIT", "GALVANIC_CELL", "COORDINATE_FUNCTION", "CELL_DNA_MODEL"),
-   - Değilse sorunun şeklini temiz, okunaklı, etiketli bir inline "<svg viewBox='0 0 340 150' ...>...</svg>" kodu olarak "customSvg" alanına çiz!
-4) Her soruda güçlü çeldiriciler (4 veya 5 şık) ve adım adım anlaşılır çözüm yaz.
+GÖREVİN (BİREBİR İKİZ SORU & GERÇEK ŞEKİL KORUMA STANDARDI):
+1) Ekteki sayfa fotoğrafını ve metnini incele; sayfadaki sorulardan ${perPageQuestionTarget} ADET üst düzey ikiz soru üret.
+2) KLASİK KOLAY SORU UYDURMAK YASAKTIR! Kitaptaki orijinal sorunun AYNI GEOMETRİK ŞEKLİNİ / GRAFİĞİNİ / DÜZENEĞİNİ ve zorluk seviyesini koru; SADECE RAKAMLARINI ve hafifçe hikâyesini değiştir!
+3) Geometri ve şekilli soruları ASLA sözele çevirme! Orijinal sorunun şeklinin sayfa görselindeki koordinatlarını [ymin, xmin, ymax, xmax] (0-1000 ölçeğinde) olarak "diagramBbox" alanına yaz ki orijinal şekil doğrudan kesilip sorunun üzerine koyulsun!
+4) Yeni ikiz soruda değişen kenar uzunluğu, açı veya sayı değerlerini "diagramCaption" alanında açıkça belirt (Örn: "Şekilde |AB| = 12 cm, |AC| = 16 cm, m(BAC) = 60° alınmıştır").
+5) Her soruda güçlü çeldiriciler (4 veya 5 şık) ve adım adım net çözüm yaz.
 SADECE geçerli JSON döndür:
 {
   "items": [
     {
       "topic": "Tespit Edilen Konu / Kazanım Adı",
-      "visualTemplate": "",
-      "visualParams": {},
-      "customSvg": "",
-      "questionText": "Özgün, akıcı ve yeni nesil soru metni...",
+      "diagramBbox": [120, 80, 420, 480],
+      "diagramCaption": "Şekildeki güncel değerler: ...",
+      "questionText": "Rakamları ve hikâyesi yenilenmiş birebir ikiz soru metni...",
       "options": ["A) ...", "B) ...", "C) ...", "D) ..."],
       "correctOption": "B) ...",
       "distractorTrap": "Öğrencinin düşebileceği temel çeldirici hatası",
@@ -1816,18 +1866,17 @@ SADECE geçerli JSON döndür:
           }
 
           const generatedBatch = [];
-          parsedItems.forEach((it, idx) => {
-            if (bookAddedCount + generatedBatch.length >= vaultTargetPerBook) return;
+          for (let idx = 0; idx < parsedItems.length; idx++) {
+            const it = parsedItems[idx];
+            if (bookAddedCount + generatedBatch.length >= vaultTargetPerBook) break;
             const cleanedQ = cleanMathText(it.questionText);
             const fingerprint = cleanedQ.slice(0, 75).toLowerCase();
-            if (existingStems.has(fingerprint)) return;
+            if (existingStems.has(fingerprint)) continue;
             existingStems.add(fingerprint);
 
-            const renderedSvg =
-              it.customSvg && String(it.customSvg).includes('<svg')
-                ? String(it.customSvg)
-                : it.visualTemplate
-                ? renderParametricVisual(it.visualTemplate, it.visualParams || {})
+            const croppedDiagramUrl =
+              unit.imageBase64 && Array.isArray(it.diagramBbox) && it.diagramBbox.length === 4
+                ? await cropDiagramFromPageBase64(unit.imageBase64, it.diagramBbox)
                 : '';
 
             generatedBatch.push({
@@ -1837,14 +1886,16 @@ SADECE geçerli JSON döndür:
               unitTag: it.topic || unitLabel,
               subject: it.topic || unitLabel,
               sourceLabel: file.name,
-              svgVisual: renderedSvg,
+              croppedDiagramUrl,
+              diagramCaption: cleanMathText(it.diagramCaption || ''),
+              svgVisual: '',
               questionText: cleanedQ,
               options: (it.options || []).map((o) => cleanMathText(o)),
               correctOption: cleanMathText(it.correctOption),
               distractorTrap: it.distractorTrap || 'Birim ve işlem adımı kontrolü',
               solutionSteps: cleanMathText(it.solutionSteps || '')
             });
-          });
+          }
 
           if (generatedBatch.length > 0) {
             await saveQuestionsToVault(generatedBatch);
@@ -2443,13 +2494,12 @@ SADECE geçerli JSON döndür:
                   <option value={15}>15 Soru</option>
                 </select>
                 <select
-                  value={errorReasonTag}
-                  onChange={(e) => setErrorReasonTag(e.target.value)}
-                  className="px-2.5 py-2 rounded-lg border border-stone-300 text-xs font-semibold bg-white"
+                  value={questionStyleMode}
+                  onChange={(e) => setQuestionStyleMode(e.target.value)}
+                  className="px-2.5 py-2 rounded-lg border border-emerald-600 text-xs font-bold text-emerald-950 bg-emerald-50/40"
                 >
-                  <option value="Bilgi Eksiği">Odak: Bilgi Eksiği</option>
-                  <option value="Dikkat Hatası">Odak: Dikkat / Okuma</option>
-                  <option value="İşlem Hatası">Odak: İşlem Hatası</option>
+                  <option value="yeni_nesil">Tarz: Birebir İkiz / Yeni Nesil</option>
+                  <option value="kazanim_temel">Tarz: Kazanım Odaklı Kolay</option>
                 </select>
               </div>
 
@@ -4197,11 +4247,26 @@ SADECE geçerli JSON döndür:
                                 </div>
                               </div>
 
-                              {q.svgVisual && (
-                                <div
-                                  className="p-2 rounded-lg bg-white border border-stone-200 flex items-center justify-center"
-                                  dangerouslySetInnerHTML={{ __html: q.svgVisual }}
-                                />
+                              {q.croppedDiagramUrl ? (
+                                <div className="p-2 rounded-lg bg-white border border-stone-200 space-y-1 text-center">
+                                  <img
+                                    src={q.croppedDiagramUrl}
+                                    alt="Soru Şekli"
+                                    className="max-h-44 mx-auto rounded object-contain"
+                                  />
+                                  {q.diagramCaption && (
+                                    <div className="text-[10px] font-bold text-emerald-900 bg-emerald-50 px-2 py-0.5 rounded">
+                                      {q.diagramCaption}
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (
+                                q.svgVisual && (
+                                  <div
+                                    className="p-2 rounded-lg bg-white border border-stone-200 flex items-center justify-center"
+                                    dangerouslySetInnerHTML={{ __html: q.svgVisual }}
+                                  />
+                                )
                               )}
 
                               <p
@@ -5650,11 +5715,19 @@ SADECE geçerli JSON döndür:
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
-                        {vq.svgVisual && (
-                          <div
-                            className="max-w-[180px] p-1 bg-white rounded border border-stone-200"
-                            dangerouslySetInnerHTML={{ __html: vq.svgVisual }}
+                        {vq.croppedDiagramUrl ? (
+                          <img
+                            src={vq.croppedDiagramUrl}
+                            alt="Havuz Soru Şekli"
+                            className="max-h-24 rounded border border-stone-200 bg-white p-1"
                           />
+                        ) : (
+                          vq.svgVisual && (
+                            <div
+                              className="max-w-[180px] p-1 bg-white rounded border border-stone-200"
+                              dangerouslySetInnerHTML={{ __html: vq.svgVisual }}
+                            />
+                          )
                         )}
                         <p className="text-stone-700 line-clamp-2">{vq.questionText}</p>
                         <div className="text-[11px] text-stone-500">
