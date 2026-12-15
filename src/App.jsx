@@ -7,6 +7,7 @@ import {
   Send,
   X,
   Key,
+  UserCheck,
   LogOut,
   History,
   FileCheck2,
@@ -3037,7 +3038,7 @@ SADECE geçerli JSON döndür:
                             ['day15', '15. Gün'],
                             ['day30', '30. Gün']
                           ].map(([k, lbl]) => {
-                            const m = sp.milestones[k];
+                            const m = sp.milestones?.[k] || { iso: todayIsoStr, done: false };
                             return (
                               <button
                                 key={k}
@@ -3046,7 +3047,10 @@ SADECE geçerli JSON döndür:
                                   setSpacedItems((prev) =>
                                     prev.map((it) =>
                                       it.id === sp.id
-                                        ? { ...it, milestones: { ...it.milestones, [k]: { ...m, done: !m.done } } }
+                                        ? {
+                                            ...it,
+                                            milestones: { ...(it.milestones || {}), [k]: { ...m, done: !m.done } }
+                                          }
                                         : it
                                     )
                                   )
@@ -3056,7 +3060,7 @@ SADECE geçerli JSON döndür:
                                 }`}
                               >
                                 {m.done ? '✓ ' : ''}
-                                {lbl} ({m.iso.slice(5)})
+                                {lbl} ({String(m.iso || '').slice(5)})
                               </button>
                             );
                           })}
