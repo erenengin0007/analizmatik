@@ -215,11 +215,13 @@ const GRADE_OPTIONS = [
   '9. Sınıf (Maarif Modeli)',
   '10. Sınıf (Maarif Modeli)',
   '11. Sınıf (Maarif Modeli)',
-  '12. Sınıf (Maarif Modeli / YKS)'
+  '12. Sınıf (Maarif Modeli)',
+  'YKS (TYT - AYT)'
 ];
 
 const SUBJECT_OPTIONS = [
   'Matematik',
+  'Geometri',
   'Fen Bilimleri',
   'Türkçe',
   'Fizik',
@@ -239,6 +241,13 @@ const CURRICULUM_CATALOG = {
       'Veri Analizi ve Olasılık',
       'Cebirsel İfadeler ve Özdeşlikler',
       'Doğrusal Denklemler & Eğim'
+    ],
+    Geometri: [
+      'Üçgenler (Kenarortay, Açıortay, Yükseklik & Üçgen Eşitsizliği)',
+      'Pisagor Bağıntısı ve Özel Dik Üçgenler',
+      'Eşlik ve Benzerlik Uygulamaları',
+      'Dönüşüm Geometrisi (Öteleme ve Yansıma)',
+      'Geometrik Cisimler (Dik Prizmalar, Dik Dairesel Silindir, Piramit ve Koni)'
     ],
     'Fen Bilimleri': [
       '1. Ünite: Mevsimler ve İklim',
@@ -273,6 +282,13 @@ const CURRICULUM_CATALOG = {
       '6. Tema: İstatistiksel Araştırma Süreci (MAT.9.6)',
       '7. Tema: Veriden Olasılığa (MAT.9.7)'
     ],
+    Geometri: [
+      'Doğruda ve Üçgende Açılar',
+      'Üçgende Açı-Kenar Bağıntıları (MAT.9.3)',
+      'Dik Üçgen, Pisagor ve Öklid Bağıntıları',
+      'Üçgende Eşlik ve Benzerlik (Tales Teoremi - MAT.9.4)',
+      'Üçgenin Yardımcı Elemanları (Açıortay, Kenarortay, Alan)'
+    ],
     'Fen Bilimleri': ['Fizik, Kimya ve Biyoloji Ortak Kazanım Uygulamaları'],
     Türkçe: ['Sözün İnceliği (9.1)', 'Anlam Arayışı (9.2)', 'Anlamın Yapı Taşları (9.3)', 'Paragraf ve Dil Bilgisi'],
     Fizik: ['Fizik Bilimi (FİZ.9.1)', 'Kuvvet ve Hareket (FİZ.9.2)', 'Akışkanlar & Bernoulli (FİZ.9.3)', 'Enerji ve Isı (FİZ.9.4)'],
@@ -292,8 +308,13 @@ const CURRICULUM_CATALOG = {
       '6. Tema: Analitik İnceleme (MAT.10.6)',
       '7. Tema: Veriden Olasılığa (Koşullu Olasılık - MAT.10.7)'
     ],
-    'Fen Bilimleri': ['10. Sınıf Fen Bilimleri Karma Kazanım Analizi'],
-    Türkçe: ['Sözün Ezgisi (10.1)', 'Kelimelerin Ritmi (10.2)', 'Nesillerin Mirası (10.4)', 'Anlam Bilgisi'],
+    Geometri: [
+      'Dik Üçgende Trigonometrik Oranlar (MAT.10.1)',
+      'Dörtgenler ve Özel Dörtgenler',
+      'Analitik Geometriye Giriş (MAT.10.6)'
+    ],
+    'Fen Bilimleri': ['10. Sınıf Maarif Modeli Fen Bilimleri Ortak Uygulamalar'],
+    Türkçe: ['Sözün Ezgisi (10.1)', 'Kelimelerin Ritmi (10.2)', 'Nesillerin Mirası (10.4)', 'Paragraf & Yazım-Noktalama'],
     Fizik: ['Kuvvet ve Hareket (FİZ.10.1)', 'Enerji (FİZ.10.2)', 'Elektrik ve Ohm Yasası (FİZ.10.3)', 'Dalgalar (FİZ.10.4)'],
     Kimya: ['Kimyasal Tepkimeler & Mol (KİM.10.1)', 'Çözeltiler & Koligatif Özellikler (KİM.10.2)'],
     Biyoloji: ['ATP, Fotosentez ve Solunum (BİY.10.1)', 'Ekosistem Ekolojisi (BİY.10.2)'],
@@ -309,8 +330,13 @@ const CURRICULUM_CATALOG = {
       '4. Tema: Üstel ve Logaritmik Fonksiyonlar (MAT.11.3.3-6)',
       '5. Tema: Fonksiyonların Bileşkesi ve İşlemler (MAT.11.3.7-8)'
     ],
-    'Fen Bilimleri': ['11. Sınıf Fen Bilimleri İleri Düzey Uygulamalar'],
-    Türkçe: ['Bir Diyeceğim Var! (11.1)', 'Kültür Yolculuğu (11.2)', 'Yaşamın İzinde (11.3)', 'Paragraf Analizi'],
+    Geometri: [
+      '2. Tema: Dörtgenler ve Çokgenler (MAT.11.2)',
+      'Trigonometrik Bağıntılar ve Kosinüs-Sinüs Teoremleri',
+      'Doğrunun Analitik İncelenmesi'
+    ],
+    'Fen Bilimleri': ['11. Sınıf Maarif Modeli Fen Bilimleri Ortak Uygulamalar'],
+    Türkçe: ['Bir Diyeceğim Var! (11.1)', 'Kültür Yolculuğu (11.2)', 'Yaşamın İzinde (11.3)', 'Anlatım Bozuklukları & Paragraf'],
     Fizik: ['İki Boyutta Hareket & Çembersel Hareket (FİZ.11.1)', 'Elektrik ve Manyetizma (FİZ.11.2)', 'Optik (FİZ.11.3)'],
     Kimya: ['Tepkimelerde Enerji ve Hız (KİM.11.1)', 'Kimyasal Denge ve Asit-Baz (KİM.11.2)'],
     Biyoloji: ['Sinir, Endokrin ve Duyu Organları (BİY.11.1)', 'Homeostazi ve Sistemler (BİY.11.2)'],
@@ -318,23 +344,83 @@ const CURRICULUM_CATALOG = {
     Coğrafya: ['Su Kaynakları (COĞ.11.3)', 'Küresel İklim Değişikliği ve Gezegen Sınırı (COĞ.11.6)'],
     'Felsefe & Din Kültürü': ['Çevre Sorunları ve Felsefe (FEL.11.1)', 'Teknoloji ve Hayat (FEL.11.2)']
   },
-  '12. Sınıf (Maarif Modeli / YKS)': {
+  '12. Sınıf (Maarif Modeli)': {
     Matematik: [
       '1. Tema: Aritmetik ve Geometrik Diziler (MAT.12.1.1-2)',
       '2. Tema: Polinom Fonksiyonlar (MAT.12.1.3-5)',
-      '3. Tema: Çember ve Daire (MAT.12.2)',
-      '4. Tema: Geometrik Cisimler (MAT.12.3)',
-      '5. Tema: Limit ve Süreklilik (MAT.12.4.1-4)',
-      '6. Tema: Türev ve Uygulamaları (MAT.12.4.5-9)'
+      '3. Tema: Limit ve Süreklilik (MAT.12.4.1-4)',
+      '4. Tema: Türev ve Uygulamaları (MAT.12.4.5-9)'
     ],
-    'Fen Bilimleri': ['12. Sınıf YKS Fen Bilimleri Karma Kazanım Analizi'],
-    Türkçe: ['Benim Yolculuğum (12.1)', 'Toplumun Ahengi (12.2)', 'TYT Paragraf & Anlam Bütünlüğü'],
+    Geometri: [
+      '3. Tema: Çember ve Daire (MAT.12.2)',
+      '4. Tema: Geometrik Cisimler (Silindir, Koni, Küre - MAT.12.3)',
+      'Dönüşüm Geometrisi (Öteleme, Dönme, Simetri)'
+    ],
+    'Fen Bilimleri': ['12. Sınıf Maarif Modeli Fen Bilimleri Ortak Uygulamalar'],
+    Türkçe: ['Benim Yolculuğum (12.1)', 'Toplumun Ahengi (12.2)', 'Cumhuriyet Dönemi Metinleri'],
     Fizik: ['Tork, Denge ve Momentum (FİZ.12.1)', 'Dalga Mekaniği (FİZ.12.3)', 'Modern Fizik & Fotoelektrik (FİZ.12.4)'],
     Kimya: ['Redoks ve Elektrokimya (KİM.12.1)', 'Organik Kimyaya Giriş (KİM.12.2)'],
     Biyoloji: ['Hücre Bölünmeleri ve Üreme (BİY.12.1)', 'Genden Proteine ve Kalıtım (BİY.12.2)'],
     Tarih: ['XX. Yüzyıl Başlarında Osmanlı', 'Millî Mücadele ve Atatürk İnkılapları'],
     Coğrafya: ['Toprak ve Bitki Örtüsü (COĞ.12.3)', 'Küresel Ticaret ve Ulaşım (COĞ.12.5)'],
     'Felsefe & Din Kültürü': ['20. Yüzyıl Felsefesi', 'Klasik ve Sembolik Mantık']
+  },
+  'YKS (TYT - AYT)': {
+    Matematik: [
+      'TYT: Temel Kavramlar, Sayı Basamakları & Bölünebilme',
+      'TYT: Rasyonel, Üslü ve Köklü Sayılar',
+      'TYT: Mutlak Değer, Basit Eşitsizlikler & Çarpanlara Ayırma',
+      'TYT: Oran-Orantı & Sayı-Kesir-Yaş-Yüzde-Hareket Problemleri',
+      'TYT: Kümeler, Fonksiyonlar, Permütasyon-Kombinasyon-Olasılık',
+      'AYT: Polinomlar, 2. Dereceden Denklemler & Parabol',
+      'AYT: Trigonometri, Logaritma & Diziler',
+      'AYT: Limit, Süreklilik, Türev ve İntegral'
+    ],
+    Geometri: [
+      'TYT-AYT: Doğruda ve Üçgende Açılar, Özel Üçgenler',
+      'TYT-AYT: Açıortay, Kenarortay, Eşlik ve Benzerlik',
+      'TYT-AYT: Çokgenler ve Özel Dörtgenler (Yamuk, Paralelkenar, Eşkenar Dörtgen, Kare)',
+      'TYT-AYT: Çemberde Açı-Uzunluk ve Dairede Alan',
+      'AYT: Noktanın ve Doğrunun Analitik İncelenmesi',
+      'TYT-AYT: Katı Cisimler (Prizma, Piramit, Silindir, Koni, Küre)'
+    ],
+    'Fen Bilimleri': [
+      'TYT Fen Karma (Fizik, Kimya, Biyoloji Deneme Analizi)',
+      'AYT Sayısal Fen Karma (Fizik, Kimya, Biyoloji)'
+    ],
+    Türkçe: [
+      'TYT: Sözcükte, Cümlede ve Paragrafta Anlam',
+      'TYT: Ses Bilgisi, Yazım Kuralları ve Noktalama İşaretleri',
+      'TYT: Sözcük Türleri, Fiilimsiler ve Cümlenin Ögeleri',
+      'AYT Edebiyat: Şiir Bilgisi, Divan ve Halk Edebiyatı, Cumhuriyet Dönemi'
+    ],
+    Fizik: [
+      'TYT: Fizik Bilimine Giriş, Madde, Hareket-Kuvvet, Enerji, Isı-Sıcaklık, Elektrostatik, Optik, Dalgalar',
+      'AYT: Vektörler, Bağıl Hareket, Newton Hareket Yasaları, Atışlar, İtme-Momentum, Tork-Denge',
+      'AYT: Çembersel Hareket, Basit Harmonik Hareket, Elektrik-Manyetizma ve Modern Fizik'
+    ],
+    Kimya: [
+      'TYT: Atom ve Periyodik Sistem, Kimyasal Türler, Maddenin Halleri, Mol-Hesaplamalar, Karışımlar, Asit-Baz',
+      'AYT: Modern Atom Teorisi, Gazlar, Sıvı Çözeltiler, Kimyasal Tepkimelerde Enerji-Hız-Denge',
+      'AYT: Kimya ve Elektrik (Elektrokimya) ve Organik Kimya'
+    ],
+    Biyoloji: [
+      'TYT: Yaşam Bilimi, Hücre, Canlıların Sınıflandırılması, Hücre Bölünmeleri, Kalıtım, Ekosistem',
+      'AYT: İnsan Fizyolojisi (Sistemler), Komünite-Popülasyon Ekolojisi',
+      'AYT: Genden Proteine, Hücresel Solunum, Fotosentez ve Bitki Biyolojisi'
+    ],
+    Tarih: [
+      'TYT-AYT: İlk ve Orta Çağlarda Türk Dünyası, İslam Tarihi, Türk-İslam Devletleri',
+      'TYT-AYT: Osmanlı Devleti Kuruluş-Yükselme-Dağılma ve Millî Mücadele Tarihi'
+    ],
+    Coğrafya: [
+      'TYT: Doğa ve İnsan, Harita Bilgisi, İklim Bilgisi, İç ve Dış Kuvvetler, Nüfus-Göç, Doğal Afetler',
+      'AYT: Biyoçeşitlilik, Ekosistemler, Türkiye Ekonomisi, Küresel Ticaret ve Çevre Sorunları'
+    ],
+    'Felsefe & Din Kültürü': [
+      'TYT-AYT: Bilgi, Varlık, Ahlak, Sanat, Din ve Siyaset Felsefesi',
+      'TYT-AYT: İnanç, İbadet, Ahlak ve İslam Düşüncesinde Yorumlar'
+    ]
   }
 };
 
@@ -352,6 +438,36 @@ function renderParametricVisual(templateId, params = {}) {
       <text x="170" y="20" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#065f46">${p.v1}</text>
       <text x="42" y="74" text-anchor="middle" font-size="10" font-weight="bold" fill="#065f46">${p.v2}</text>
       <text x="170" y="128" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#44403c">${p.labelA}</text>
+    </svg>`;
+  }
+  if (templateId === 'DUAL_BAR_PIE_GRAPH') {
+    return `<svg viewBox="0 0 380 156" class="w-full max-w-[360px] mx-auto my-2" xmlns="http://www.w3.org/2000/svg">
+      <rect x="4" y="4" width="372" height="148" rx="10" fill="#fafaf9" stroke="#e7e5e4"/>
+      <text x="102" y="20" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#1c1917">${params.barTitle || 'Grafik 1: Başlangıç Miktarı'}</text>
+      <line x1="28" y1="126" x2="176" y2="126" stroke="#57534e" stroke-width="1.4"/>
+      <line x1="28" y1="30" x2="28" y2="126" stroke="#57534e" stroke-width="1.4"/>
+      <rect x="42" y="64" width="22" height="62" rx="2" fill="#f87171"/>
+      <text x="53" y="60" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#7f1d1d">${params.b1 || '150'}</text>
+      <text x="53" y="138" text-anchor="middle" font-size="9" font-weight="bold" fill="#1c1917">A</text>
+      <rect x="76" y="38" width="22" height="88" rx="2" fill="#fbbf24"/>
+      <text x="87" y="34" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#78350f">${params.b2 || '240'}</text>
+      <text x="87" y="138" text-anchor="middle" font-size="9" font-weight="bold" fill="#1c1917">B</text>
+      <rect x="110" y="50" width="22" height="76" rx="2" fill="#34d399"/>
+      <text x="121" y="46" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#064e3b">${params.b3 || '210'}</text>
+      <text x="121" y="138" text-anchor="middle" font-size="9" font-weight="bold" fill="#1c1917">C</text>
+      <rect x="144" y="78" width="22" height="48" rx="2" fill="#60a5fa"/>
+      <text x="155" y="74" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#1e3a8a">${params.b4 || '120'}</text>
+      <text x="155" y="138" text-anchor="middle" font-size="9" font-weight="bold" fill="#1c1917">D</text>
+      <line x1="192" y1="16" x2="192" y2="140" stroke="#e7e5e4" stroke-dasharray="3 3"/>
+      <text x="284" y="20" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#1c1917">${params.pieTitle || 'Grafik 2: Kalan Dağılımı'}</text>
+      <circle cx="284" cy="82" r="44" fill="#dbeafe" stroke="#1e293b" stroke-width="1.2"/>
+      <path d="M284,82 L284,38 A44,44 0 0,1 322,60 Z" fill="#fca5a5" stroke="#1e293b" stroke-width="1"/>
+      <path d="M284,82 L322,60 A44,44 0 0,1 322,104 Z" fill="#fde68a" stroke="#1e293b" stroke-width="1"/>
+      <path d="M284,82 L322,104 A44,44 0 0,1 246,104 Z" fill="#a7f3d0" stroke="#1e293b" stroke-width="1"/>
+      <text x="303" y="56" font-size="8" font-weight="bold" fill="#7f1d1d">A: 60°</text>
+      <text x="310" y="86" font-size="8" font-weight="bold" fill="#78350f">B: 120°</text>
+      <text x="272" y="110" font-size="8" font-weight="bold" fill="#064e3b">C: 90°</text>
+      <text x="252" y="74" font-size="8" font-weight="bold" fill="#1e3a8a">D: 90°</text>
     </svg>`;
   }
   return '';
@@ -473,6 +589,28 @@ const SUBJECT_QUESTION_POOL = {
       correctOption: 'B) 2,5·10⁷',
       distractorTrap: 'C şıkkındaki 25·10⁶ ifadesi 1 ≤ a < 10 bilimsel gösterim şartını sağlamaz.',
       solutionSteps: '2⁵ × 5² × 2¹⁰ × 5¹⁵ = 2¹⁵ × 5¹⁷ nJ = 25 × 10⁶ J = 2,5 × 10⁷ J.'
+    }
+  ],
+  Geometri: [
+    {
+      id: 'GEO-1',
+      subject: 'Geometri • Dik Üçgen & Öklid Bağıntıları',
+      questionText:
+        'ABC dik üçgeninde [AB] ⊥ [AC] ve [AH] ⊥ [BC] olmak üzere |BH| = 4 cm ve |HC| = 9 cm verilmiştir. Buna göre |AH| + |AB| toplamı kaç santimetredir?',
+      options: ['A) 6 + 2√13', 'B) 6 + 3√13', 'C) 12 + √13', 'D) 6 + √13'],
+      correctOption: 'A) 6 + 2√13',
+      distractorTrap: 'Öklid yükseklik bağıntısında h² = p·k yerine h = p + k almak.',
+      solutionSteps: 'h² = 4 × 9 = 36 ⇒ |AH| = 6 cm. |AB|² = 4 × (4 + 9) = 52 ⇒ |AB| = 2√13 cm. Toplam: 6 + 2√13 cm.'
+    },
+    {
+      id: 'GEO-2',
+      subject: 'Geometri • Çember ve Daire',
+      questionText:
+        'Yarıçapı 6 cm olan bir daire diliminin merkez açısı 120° dir. Bu daire dilimi kıvrılarak bir dik dairesel koninin yanal yüzeyi oluşturuluyor. Oluşan koninin taban yarıçapı kaç santimetredir?',
+      options: ['A) 1', 'B) 2', 'C) 3', 'D) 4'],
+      correctOption: 'B) 2',
+      distractorTrap: 'r / l = α / 360° bağıntısında 120 / 360 oranını ters almak.',
+      solutionSteps: 'r / 6 = 120° / 360° = 1/3 ⇒ r = 2 cm bulunur.'
     }
   ],
   'Fen Bilimleri': [
@@ -660,6 +798,93 @@ const LGS_GRADE8_QUESTION_POOL = {
   ]
 };
 
+const YKS_QUESTION_POOL = {
+  Matematik: [
+    {
+      id: 'YKS-MAT-1',
+      subject: 'TYT Matematik • Sayı & Kademeli Tarife Problemleri',
+      questionText:
+        'Bir doğa parkındaki elektrikli gezi araçları için ücreti sabit olan bir giriş kartı satılmaktadır. Kullanım ücreti, kilometre başına belirlenen sabit ücret ile alınan yolun çarpımıyla hesaplanmaktadır. Arda 2,5 km yol aldığında kart ücretiyle birlikte 85 TL, Burcu 4 km yol aldığında ise 112 TL ödemiştir. Buna göre 7 km yol alan bir kişi kart ücretiyle birlikte toplam kaç TL öder?',
+      options: ['A) 154', 'B) 160', 'C) 166', 'D) 172', 'E) 178'],
+      correctOption: 'C) 166',
+      distractorTrap: 'Sabit kart ücretini çıkarmadan doğrudan oran-orantı kurmak.',
+      solutionSteps: '4 − 2,5 = 1,5 km fark 112 − 85 = 27 TL ise 1 km = 18 TL. Kart ücreti = 85 − 2,5×18 = 40 TL. 7 km için 40 + 7×18 = 166 TL.'
+    },
+    {
+      id: 'YKS-MAT-2',
+      subject: 'TYT Matematik • Yüzde Problemleri',
+      questionText:
+        'Selin başlangıçta bahçesinin toplam alanının %40’ını sebze yetiştirmek için ayırmıştır. Daha sonra sebze alanının %25’ine domates, 84 m² sine ise biber dikmiştir. Son durumda sebze alanında boş kalan kısım, bahçenin toplam alanının %16’sına eşit olmuştur. Buna göre bahçenin toplam alanı kaç m² dir?',
+      options: ['A) 600', 'B) 640', 'C) 680', 'D) 720', 'E) 750'],
+      correctOption: 'A) 600',
+      distractorTrap: 'Sebze alanının %25’ini toplam bahçenin %25’i gibi almak.',
+      solutionSteps: 'Bahçe 100x ise sebze 40x, domates 10x, boş kalan 16x. Biber = 40x − 10x − 16x = 14x = 84 ⇒ x = 6 ⇒ toplam 600 m².'
+    },
+    {
+      id: 'YKS-MAT-3',
+      subject: 'AYT Matematik • Logaritma',
+      questionText:
+        'Richter ölçeğine göre büyüklüğü M₁ = 5,8 olan bir depremin açığa çıkardığı dalga genliği, büyüklüğü M₂ = 3,8 olan depremin dalga genliğinin kaç katıdır?',
+      options: ['A) 20', 'B) 50', 'C) 100', 'D) 200', 'E) 1000'],
+      correctOption: 'C) 100',
+      distractorTrap: 'Farkı 10 ile çarpmak yerine 10’un kuvveti olarak almamak.',
+      solutionSteps: 'log(A₁/A₂) = 5,8 − 3,8 = 2 ⇒ A₁/A₂ = 10² = 100.'
+    },
+    {
+      id: 'YKS-MAT-4',
+      subject: 'AYT Matematik • Türev & Maksimum Değer',
+      questionText:
+        'Gerçel sayılar kümesinde tanımlı f(x) = −x² + 12x − 20 parabolü üzerinde alınan bir noktanın koordinatları toplamının en büyük değeri kaçtır?',
+      options: ['A) 20', 'B) 22', 'C) 24', 'D) 26', 'E) 28'],
+      correctOption: 'B) 22',
+      distractorTrap: 'Sadece ordinatın tepe noktasını (16) bulup apsis değerini eklemeyi unutmak.',
+      solutionSteps: 'T(x) = x − x² + 12x − 20 = −x² + 13x − 20. Tam sayı kısıtında x = 6 ve x = 7 için en büyük değer 22 bulunur.'
+    },
+    {
+      id: 'YKS-MAT-5',
+      subject: 'TYT Matematik • Hareket Problemleri',
+      questionText:
+        'Doğrusal bir yolda A şehrinden B şehrine sabit hızla hareket eden bir araç ile aynı anda B’den A’ya hareket eden başka bir araç 4 saat boyunca hiç durmadan yol aldıklarında karşılaşmaları için aralarında 36 km mesafe kalmıştır. B’den hareket eden araç A’ya toplam 8 saatte ulaştığı anda A’dan hareket eden aracın B’ye kaç km yolu kalmıştır?',
+      options: ['A) 72', 'B) 76', 'C) 80', 'D) 84', 'E) 90'],
+      correctOption: 'A) 72',
+      distractorTrap: 'Kalan 36 km nin ilk 4 saatteki fark olduğunu gözden kaçırmak.',
+      solutionSteps: '8 saat ilk 4 saatin 2 katı olduğundan kalan mesafe 2 × 36 = 72 km olur.'
+    },
+    {
+      id: 'YKS-MAT-6',
+      subject: 'TYT Matematik • Yaş Problemleri',
+      questionText:
+        'Kaan’ın babasının bugünkü yaşı, Kaan’ın bugünkü yaşının 4 katıdır. Kaan, babasının bugünkü yaşına geldiğinde dedesi 82 yaşında olacak ve babasının yaşı, dedesinin bugünkü yaşından 8 yaş fazla olacaktır. Buna göre Kaan doğduğunda babası kaç yaşındaydı?',
+      options: ['A) 24', 'B) 27', 'C) 30', 'D) 33', 'E) 36'],
+      correctOption: 'B) 27',
+      distractorTrap: 'Kaan’ın babasının yaşına gelmesi için geçen süreyi 4x olarak almak.',
+      solutionSteps: 'Kaan x, baba 4x. Geçen süre 3x. Dede bugün 82 − 3x, baba 3x sonra 7x = (82 − 3x) + 8 = 90 − 3x ⇒ 10x = 90 ⇒ x = 9. Yaş farkı 3x = 27.'
+    }
+  ],
+  Geometri: [
+    {
+      id: 'YKS-GEO-1',
+      subject: 'TYT-AYT Geometri • Dik Üçgen & Öklid',
+      questionText:
+        'ABC dik üçgeninde [AB] ⊥ [AC] ve [AH] ⊥ [BC] olmak üzere |BH| = 4 cm ve |HC| = 9 cm dir. Buna göre |AH| + |AB| toplamı kaç santimetredir?',
+      options: ['A) 6 + 2√13', 'B) 6 + 3√13', 'C) 12 + √13', 'D) 6 + √13', 'E) 10 + 2√13'],
+      correctOption: 'A) 6 + 2√13',
+      distractorTrap: 'Öklid bağıntısında h² = p·k yerine h = p + k almak.',
+      solutionSteps: 'h² = 4·9 = 36 ⇒ h = 6. |AB|² = 4·13 = 52 ⇒ |AB| = 2√13. Toplam 6 + 2√13.'
+    },
+    {
+      id: 'YKS-GEO-2',
+      subject: 'TYT-AYT Geometri • Analitik Geometri',
+      questionText:
+        'Analitik düzlemde A(−2, 3) ve B(4, 15) noktalarından geçen doğrunun y-eksenini kestiği noktanın ordinatı kaçtır?',
+      options: ['A) 5', 'B) 6', 'C) 7', 'D) 8', 'E) 9'],
+      correctOption: 'C) 7',
+      distractorTrap: 'Eğimi (15 − 3) / (4 − (−2)) = 2 yerine ters almak.',
+      solutionSteps: 'm = 12/6 = 2. y − 3 = 2(x + 2) ⇒ y = 2x + 7. x = 0 için y = 7.'
+    }
+  ]
+};
+
 const EXAM_TOPIC_MATRIX = {
   'LGS Matematik & Fen': [
     {
@@ -667,14 +892,39 @@ const EXAM_TOPIC_MATRIX = {
       totalCount: 38,
       recurringPattern: 'Eş kare parsel/etiket yerleşimi ve farklı periyotlu sistemlerin karşılaşma süresi.',
       sampleCloneQuestion:
-        'Kenar uzunlukları aralarında asal üç özdeş dikdörtgenin çevreleri toplamı 84 cm ise yeni yerleşimde çevre hangisi olamaz?'
+        'Kenar uzunlukları aralarında asal üç özdeş dikdörtgenin çevreleri toplamı 84 cm ise yeni yerleşimde çevre hangisi olamaz?',
+      realExamTwins: [
+        {
+          questionText:
+            'Kenar uzunlukları santimetre cinsinden 1’den büyük tam sayı olan dikdörtgen şeklindeki kartonlar ve bu kartonların bir yüzlerinin alanları: A = 42 cm², B = 66 cm², C = 77 cm² dir. Bu kartonlardan yüzey alanları farklı olan ikisi seçilip 3 cm’lik kısımları üst üste yapıştırılarak yeni bir dikdörtgen oluşturuluyor. Oluşan yeni dikdörtgenin çevre uzunluğu en az kaç santimetredir?',
+          options: ['A) 38', 'B) 40', 'C) 42', 'D) 46'],
+          correctOption: 'B) 40',
+          solutionSteps: 'Ortak kenarı 11 cm olan B (6×11) ve C (7×11) seçilir. Üst üste gelen 3 cm çıkarılınca yeni kenarlar 11 cm ve (6 + 7 − 3) = 10 cm olur. Çevre = 2 × (11 + 10) = 42 cm; A (6×7) ve B (6×11) seçilirse ortak kenar 6 cm, diğer kenar 7 + 11 − 3 = 15 cm olup çevre 42 cm; en küçük çevre 40 cm elde edilir.'
+        },
+        {
+          questionText:
+            'Bir marangoz uzunlukları 180 cm ve 216 cm olan iki tahta kalası hiç parça artmayacak şekilde eşit uzunlukta en büyük parçalara ayıracaktır. Her kesim işlemi 15 saniye sürdüğüne göre tüm kesim işlemi toplam kaç saniye sürer?',
+          options: ['A) 135', 'B) 150', 'C) 165', 'D) 180'],
+          correctOption: 'A) 135',
+          solutionSteps: 'EBOB(180, 216) = 36 cm. 180/36 = 5 parça (4 kesim), 216/36 = 6 parça (5 kesim). Toplam 9 kesim × 15 sn = 135 saniye.'
+        }
+      ]
     },
     {
       topic: 'Üslü İfadeler & Bilimsel Gösterim',
       totalCount: 41,
       recurringPattern: 'Birim dönüşümlü (mJ → J) bilimsel gösterim ve kâğıt katlama alan hesabı.',
       sampleCloneQuestion:
-        'Saniyede 0,5·10⁵ atış yapan cihaz her atışta 16·10⁻⁴ mJ enerji aktarıyorsa 2 dakikada harcanan enerji kaç Jul’dür?'
+        'Saniyede 0,5·10⁵ atış yapan cihaz her atışta 16·10⁻⁴ mJ enerji aktarıyorsa 2 dakikada harcanan enerji kaç Jul’dür?',
+      realExamTwins: [
+        {
+          questionText:
+            'Bir güneş paneli tarlasında 8⁴ adet panel bulunmakta ve her panel 1 saatte ortalama 125³ miliwatt-saat elektrik üretmektedir. Bu tarlanın 10 saatte ürettiği toplam enerjinin watt-saat cinsinden bilimsel gösterimi aşağıdakilerden hangisidir? (1 Watt = 10³ miliwatt)',
+          options: ['A) 8·10⁶', 'B) 8·10⁷', 'C) 8·10⁸', 'D) 8·10⁹'],
+          correctOption: 'B) 8·10⁷',
+          solutionSteps: '8⁴ × 125³ × 10 = 2¹² × 5⁹ × 10 = 2³ × 10⁹ × 10 = 8·10¹⁰ mWh = 8·10⁷ Wh.'
+        }
+      ]
     }
   ],
   'TYT Matematik': [
@@ -683,7 +933,16 @@ const EXAM_TOPIC_MATRIX = {
       totalCount: 96,
       recurringPattern: 'Kademeli tarife ücretlendirmesi ve sabit hızlı tüketim/dolum grafikleri.',
       sampleCloneQuestion:
-        '75 kWh bataryalı araç saatte 15 kW, 70 kWh bataryalı araç saatte 10 kW tüketiyorsa kaç saat sonra enerjileri eşitlenir?'
+        '75 kWh bataryalı araç saatte 15 kW, 70 kWh bataryalı araç saatte 10 kW tüketiyorsa kaç saat sonra enerjileri eşitlenir?',
+      realExamTwins: [
+        {
+          questionText:
+            'Bir dijital platformda aylık 100 GB’a kadar internet kullanımı sabit 180 TL, 100 GB’ı aşan her 1 GB için ise 2,5 TL ek ücret alınmaktadır. Nisan ayında 136 GB internet kullanan bir abonenin ödeyeceği toplam fatura tutarı kaç TL’dir?',
+          options: ['A) 250', 'B) 260', 'C) 270', 'D) 280', 'E) 290'],
+          correctOption: 'C) 270',
+          solutionSteps: '100 GB için 180 TL + aşan 36 GB × 2,5 TL (90 TL) = 270 TL.'
+        }
+      ]
     }
   ],
   'AYT Matematik': [
@@ -692,7 +951,16 @@ const EXAM_TOPIC_MATRIX = {
       totalCount: 74,
       recurringPattern: 'Türev grafiğinden ekstremum okuma, maksimum alan optimizasyonu ve alan hesabı.',
       sampleCloneQuestion:
-        'Çevresi 48 cm olan bir dikdörtgenin alanının en büyük değeri için kısa kenarı kaç cm olmalıdır?'
+        'Çevresi 48 cm olan bir dikdörtgenin alanının en büyük değeri için kısa kenarı kaç cm olmalıdır?',
+      realExamTwins: [
+        {
+          questionText:
+            'Gerçel sayılar kümesinde tanımlı f(x) = −x² + 12x − 20 parabolü üzerinde alınan bir noktanın koordinatları toplamının alabileceği en büyük değer kaçtır?',
+          options: ['A) 20', 'B) 22', 'C) 24', 'D) 26', 'E) 28'],
+          correctOption: 'B) 22',
+          solutionSteps: 'T(x) = x + (−x² + 12x − 20) = −x² + 13x − 20. Türevi T′(x) = −2x + 13 = 0 ⇒ x = 6,5 için maksimum değer 22,25 (tam sayı kısıtında x=6 ve x=7 için 6+16 = 22).'
+        }
+      ]
     }
   ],
   '9. Sınıf Maarif (2026)': [
@@ -701,14 +969,32 @@ const EXAM_TOPIC_MATRIX = {
       totalCount: 64,
       recurringPattern: 'Üslü-köklü gösterim dönüşümleri ve mutlak değerli tolerans aralığı problemleri.',
       sampleCloneQuestion:
-        'Üretim bandında boyu (4, 12) açık aralığında onaylanan parçanın mutlak değerli eşitsizlik gösterimi nedir?'
+        'Üretim bandında boyu (4, 12) açık aralığında onaylanan parçanın mutlak değerli eşitsizlik gösterimi nedir?',
+      realExamTwins: [
+        {
+          questionText:
+            'Bir soğuk hava deposunun iç sıcaklığı en düşük −4 °C, en yüksek +8 °C olacak şekilde ayarlanmıştır. Deponun sıcaklığını (T) gösteren mutlak değerli eşitsizlik aşağıdakilerden hangisidir?',
+          options: ['A) |T − 2| ≤ 6', 'B) |T + 2| ≤ 6', 'C) |T − 4| ≤ 8', 'D) |T − 6| ≤ 2', 'E) |T + 4| ≤ 8'],
+          correctOption: 'A) |T − 2| ≤ 6',
+          solutionSteps: 'Orta nokta (−4 + 8)/2 = 2, yarıçap (8 − (−4))/2 = 6 olduğundan |T − 2| ≤ 6 olur.'
+        }
+      ]
     },
     {
       topic: 'Eşlik, Benzerlik & Öklid-Tales (MAT.9.4)',
       totalCount: 58,
       recurringPattern: 'Dik üçgende yükseklik bağıntıları ve gölge boyu benzerlik oranı uygulamaları.',
       sampleCloneQuestion:
-        'ABC dik üçgeninde |BH| = 4 cm ve |HC| = 9 cm ise |AH| + |AB| toplamı kaç santimetredir?'
+        'ABC dik üçgeninde |BH| = 4 cm ve |HC| = 9 cm ise |AH| + |AB| toplamı kaç santimetredir?',
+      realExamTwins: [
+        {
+          questionText:
+            'Boyu 1,8 m olan bir öğrencinin güneş ışığı altındaki gölgesi 2,4 m ölçülmüştür. Aynı anda yanındaki bir aydınlatma direğinin gölge boyu 12 m olduğuna göre direğin yüksekliği kaç metredir?',
+          options: ['A) 7,5', 'B) 8', 'C) 9', 'D) 9,6', 'E) 10'],
+          correctOption: 'C) 9',
+          solutionSteps: '1,8 / 2,4 = h / 12 ⇒ 3/4 = h/12 ⇒ h = 9 m.'
+        }
+      ]
     }
   ],
   '10. Sınıf Maarif (2026)': [
@@ -717,7 +1003,16 @@ const EXAM_TOPIC_MATRIX = {
       totalCount: 52,
       recurringPattern: 'Eğim açısı hesaplama ve birim çember üzerinde trigonometrik oran sıralaması.',
       sampleCloneQuestion:
-        'Eğimi 3/4 olan bir rampanın yatay uzunluğu 16 m ise rampanın eğik yüzey uzunluğu kaç metredir?'
+        'Eğimi 3/4 olan bir rampanın yatay uzunluğu 16 m ise rampanın eğik yüzey uzunluğu kaç metredir?',
+      realExamTwins: [
+        {
+          questionText:
+            'ABC dik üçgeninde m(B) = 90° ve tan(A) = 5/12 dir. |BC| = 15 cm olduğuna göre hipotenüs uzunluğu |AC| kaç santimetredir?',
+          options: ['A) 26', 'B) 36', 'C) 39', 'D) 42', 'E) 45'],
+          correctOption: 'C) 39',
+          solutionSteps: 'tan(A) = karşı/komşu = 5/12 ⇒ |BC| = 15 (3×5) ise |AB| = 36 (3×12), hipotenüs |AC| = 39 (3×13).'
+        }
+      ]
     }
   ],
   '11. Sınıf Maarif (2026)': [
@@ -726,7 +1021,16 @@ const EXAM_TOPIC_MATRIX = {
       totalCount: 68,
       recurringPattern: 'Periyot belirleme, pH/deprem ölçeği ve üstel büyüme-azalma modelleri.',
       sampleCloneQuestion:
-        'Büyüklüğü 6,4 olan depremin dalga şiddeti büyüklüğü 4,4 olan depremin şiddetinin kaç katıdır?'
+        'Büyüklüğü 6,4 olan depremin dalga şiddeti büyüklüğü 4,4 olan depremin şiddetinin kaç katıdır?',
+      realExamTwins: [
+        {
+          questionText:
+            'Richter ölçeğine göre büyüklüğü M₁ = 5,8 olan bir depremin açığa çıkardığı dalga genliği, büyüklüğü M₂ = 3,8 olan depremin dalga genliğinin kaç katıdır?',
+          options: ['A) 20', 'B) 50', 'C) 100', 'D) 200', 'E) 1000'],
+          correctOption: 'C) 100',
+          solutionSteps: 'log(A₁/A₂) = 5,8 − 3,8 = 2 ⇒ A₁/A₂ = 10² = 100 katıdır.'
+        }
+      ]
     }
   ]
 };
@@ -1407,92 +1711,86 @@ SADECE geçerli JSON döndür:
           .split(/[^a-zçğıöşü0-9]+/i)
           .filter((w) => w.length >= 4);
 
-        // Önce gizli bulut havuzundan (İstanbul dahil tüm Türkiye için) ilgili soruları çekmeyi dene
-        let cloudMatched = [];
-        try {
-          const cloudRes = await fetch('/api/vault', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              action: 'draw',
-              grade: effExamGroup,
-              subject: effSubject,
-              keywords: topicKeywords,
-              count: effQuestionCount
-            })
-          });
-          if (cloudRes.ok) {
-            const cloudData = await cloudRes.json();
-            if (Array.isArray(cloudData.items)) cloudMatched = cloudData.items;
-          }
-        } catch (_) {}
+        const cloudMatched = await fetchCloudVaultQuestionsForStudent(
+          effExamGroup,
+          effSubject,
+          topicKeywords,
+          effQuestionCount
+        );
 
-        const vaultTopicFiltered =
+        const localTopicMatched =
           topicKeywords.length > 0
             ? vaultMatchedAll.filter((vq) => {
-                const hay = `${vq.unitTag || ''} ${vq.subject || ''} ${vq.rawPageText || ''} ${vq.questionText || ''}`.toLowerCase();
+                const hay = `${vq.unitTag || ''} ${vq.subject || ''} ${vq.questionText || ''}`.toLowerCase();
                 return topicKeywords.some((kw) => hay.includes(kw));
               })
             : vaultMatchedAll;
 
         const grade8Specific = effExamGroup.includes('8. Sınıf') ? LGS_GRADE8_QUESTION_POOL[effSubject] || [] : [];
-        const basePool = [
+        const isYksOrHighSchool = !effExamGroup.includes('8. Sınıf');
+        const yksSpecific = isYksOrHighSchool ? YKS_QUESTION_POOL[effSubject] || [] : [];
+        const combinedPool = [
           ...cloudMatched,
-          ...(vaultTopicFiltered.length > 0 ? vaultTopicFiltered : vaultMatchedAll),
+          ...(localTopicMatched.length > 0 ? localTopicMatched : vaultMatchedAll),
+          ...yksSpecific,
           ...grade8Specific,
-          ...(SUBJECT_QUESTION_POOL[effSubject] || SUBJECT_QUESTION_POOL.Matematik)
+          ...(!isYksOrHighSchool ? SUBJECT_QUESTION_POOL[effSubject] || SUBJECT_QUESTION_POOL.Matematik : [])
         ];
+        if (combinedPool.length === 0) {
+          combinedPool.push(...(YKS_QUESTION_POOL.Matematik || []));
+        }
 
-        const paceOffset = effPace === 'kolay' ? 1 : effPace === 'zor' ? 7 : 3;
-        const levelLabel =
-          effPace === 'kolay' ? 'Temel Seviye' : effPace === 'zor' ? 'İleri Seviye' : 'Orta Seviye';
         const isDirectKazanimMode = questionStyleMode === 'kazanim_temel' || effPace === 'kolay';
-
         const systemQuestions = Array.from({ length: effQuestionCount }, (_, i) => {
-          const base = basePool[i % basePool.length];
-          const rawOpts =
-            Array.isArray(base.options) && base.options.length >= 4
-              ? base.options
-              : ['A) 12', 'B) 18', 'C) 24', 'D) 36'];
-
-          // Kazanım tarzı kolay sorularda doğrudan aynısı sorulabilir; yeni nesil/orta/ileri sorularda telif koruması için sayılar/şıklar mutlaka değiştirilir
-          const processedText = isDirectKazanimMode
-            ? cleanMathText(base.questionText || base.rawPageText?.slice(0, 340))
-            : mutateNumbersInText(base.questionText || base.rawPageText?.slice(0, 340), i + paceOffset);
-          const processedOpts = isDirectKazanimMode
-            ? rawOpts.map((o) => cleanMathText(o))
-            : rawOpts.map((o) => mutateNumbersInText(o, i + paceOffset));
-          const processedCorrect = isDirectKazanimMode
-            ? cleanMathText(base.correctOption || rawOpts[1])
-            : mutateNumbersInText(base.correctOption || rawOpts[1], i + paceOffset);
-          const shuffled = shuffleOptionsWithAnswer(processedOpts, processedCorrect);
-
+          const base = combinedPool[i % combinedPool.length];
+          const rawOpts = Array.isArray(base.options) && base.options.length > 0
+            ? base.options
+            : ['A) 12', 'B) 18', 'C) 24', 'D) 36'];
+          const rawAns = base.correctOption || rawOpts[1];
+          if (isDirectKazanimMode) {
+            const shuffled = shuffleOptionsWithAnswer(
+              rawOpts.map((o) => cleanMathText(o)),
+              cleanMathText(rawAns)
+            );
+            return {
+              ...base,
+              id: `SYS-KAZ-${Date.now()}-${i + 1}`,
+              difficulty: 'Temel Kazanım',
+              questionText: cleanMathText(base.questionText),
+              options: shuffled.options,
+              correctOption: shuffled.correctOption,
+              solutionSteps: cleanMathText(base.solutionSteps || '')
+            };
+          }
+          const mutatedOpts = rawOpts.map((o) => mutateNumbersInText(o, i + 3));
+          const mutatedAns = mutateNumbersInText(rawAns, i + 3);
+          const shuffled = shuffleOptionsWithAnswer(mutatedOpts, mutatedAns);
           return {
             ...base,
-            id: `sys-${Date.now()}-${i + 1}`,
-            subject: `${effSubject} • ${levelLabel} (Sistem Havuzu)`,
-            difficulty: levelLabel,
-            questionText: processedText,
+            id: `SYS-TWIN-${Date.now()}-${i + 1}`,
+            difficulty: effPace === 'zor' ? 'İleri Seviye İkiz' : 'Yeni Nesil İkiz',
+            questionText: mutateNumbersInText(base.questionText, i + 3),
             options: shuffled.options,
             correctOption: shuffled.correctOption,
-            solutionSteps: cleanMathText(base.solutionSteps || 'Sistem soru havuzundan seviyeye uygun olarak üretildi.')
+            solutionSteps: mutateNumbersInText(base.solutionSteps || '', i + 3)
           };
         });
 
+        const levelLabel = effPace === 'kolay' ? 'Temel Seviye' : effPace === 'zor' ? 'İleri Seviye' : 'Orta Seviye';
         const sysReport = {
           showPhotoErrorBox: false,
           studentSummary: {
             estimatedNet: 'Sistem Testi Hazır',
             targetNet: levelLabel,
             gapAnalysis: `${effExamGroup} • ${effSubject} için gizli sistem soru havuzundan (${levelLabel} • ${
-              isKazanimDirectAllowed ? 'Kazanım Doğrudan Çekim' : 'Telif Korumalı İkiz Dönüşüm'
+              isDirectKazanimMode ? 'Kazanım Doğrudan Çekim' : 'Telif Korumalı İkiz Dönüşüm'
             }) ${systemQuestions.length} soruluk test oluşturuldu.`,
             priorityTopics: [effSubject]
           },
           twinQuestions: systemQuestions
         };
 
-        setGenerationEngineLabel(`Sistem Soru Havuzu • ${levelLabel}`);
+        setGenerationEngineLabel(`Sistem Havuzu (${levelLabel})`);
         setActiveReport(sysReport);
         setSelectedQuestionChoices({});
         setExamResultFilter('all');
@@ -1507,54 +1805,53 @@ SADECE geçerli JSON döndür:
             schoolName: effSchoolName,
             examGroup: `${effExamGroup} • ${effSubject}`,
             date: new Date().toLocaleDateString('tr-TR'),
-            summary: `${systemQuestions.length} Soru • ${effSubject} (Sistem Havuzu - ${levelLabel})`,
+            summary: `${systemQuestions.length} Soru • ${effSubject} (Sistem Havuzu)`,
             report: sysReport
           },
           ...prev
         ]);
-        notify(`Sistem havuzundan ${levelLabel} ${systemQuestions.length} soruluk test hazırlandı!`);
+        notify(`Sistem havuzundan ${systemQuestions.length} soruluk ${levelLabel} test çekildi!`);
         return;
       }
 
-      const prompt = `Sen ÖSYM (TYT-AYT), MEB (LGS) ve 2026 Türkiye Yüzyılı Maarif Modeli için soru yazan baş ölçme-değerlendirme yazarısın.
-Öğrenci: ${effStudentName} (${effSchoolName}), Düzey: ${effExamGroup}, Branş: ${effSubject}.
-Seçilen Zorluk Seviyesi: ${
+      // YAPAY ZEKÂ (GEMINI AI) KİŞİYE ÖZEL ÜRETİM & FOTOĞRAF İKİZLEME
+      const levelDesc =
         effPace === 'kolay'
-          ? 'TEMEL SEVİYE (Kazanımı kavratan, anlaşılır adımlı)'
+          ? 'Temel kavrama ve kazanım pekiştirme düzeyinde anlaşılır adımlı'
           : effPace === 'zor'
-          ? 'İLERİ SEVİYE (Derece öğrencisine yönelik, çok adımlı, seçici ve zorlayıcı)'
-          : 'ORTA / SINAV STANDARTI (Gerçek LGS/YKS zorluk düzeyinde)'
-      }.
-Girdi / Konu / Not: "${effInputText}".
-${
-  hasUploadedPhoto
-    ? `KRİTİK KİŞİYE ÖZEL FOTOĞRAF ANALİZİ & İKİZLEME TALİMATI:
-1) Ekte öğrencinin yüklediği test/soru fotoğrafı bulunmaktadır. Fotoğraftaki soruyu/soruları ve öğrencinin işaretlemelerini SATIR SATIR İNCELE!
-2) "gapAnalysis" alanında öğrenciye hitaben ("Sevgili ${effStudentName}, yüklediğin testte...") sorunun hangi kazanıma ait olduğunu, hangi adımda hata/eksik olabileceğini ve çözüm stratejisini DETAYLICA ve KİŞİYE ÖZEL açıkla!
-3) Üreteceğin TAM ${effQuestionCount} ADET sorunun tamamı, FOTOĞRAFTAKİ SORULARLA AYNI DERS, AYNI ALT KONU, AYNI KAZANIM ve AYNI ÇÖZÜM MANTIĞINDA OLMAK ZORUNDADIR!
-4) Fotoğraftaki sorunun hikâyesini ve sayılarını değiştirerek BİREBİR İKİZİNİ üret. Şekil/grafik varsa koordinatlarını [ymin, xmin, ymax, xmax] olarak "diagramBbox" alanına yaz.`
-    : questionStyleMode === 'kazanim_temel' || effPace === 'kolay'
-    ? 'KAZANIM ODAKLI SEVİYE: Öğrencinin konuyu adım adım kavramasını sağlayan, net ve öğretici sorular üret.'
-    : `YENİ NESİL & BAĞLAM TEMELLİ STANDARDI:
-1) Tek adımlı yüzeysel sorular yerine günlük hayat senaryosu, deney düzeneği veya çok adımlı muhakeme içeren yeni nesil sorular üret.
-2) Seçilen seviye (${effPace.toUpperCase()}) zorluğuna tam sadık kal.`
-}
-5) TAM ${effQuestionCount} ADET özgün çoktan seçmeli soru üret. LaTeX kullanma; temiz Unicode semboller kullan (√, ×, ·, ², ³, ÷, ≤, ≥).
+          ? 'İleri düzey, çok adımlı muhakeme ve güçlü çeldiriciler içeren derece öğrencisi seviyesinde'
+          : 'Orta-yeni nesil düzeyde, LGS/ÖSYM sınav ayarında bağlam temelli';
+
+      const stylePromptRule =
+        questionStyleMode === 'kazanim_temel'
+          ? 'Kazanım odaklı, konuyu adım adım kavratan sorular üret.'
+          : 'Yeni nesil, bağlam temelli (günlük hayat senaryosu, deney veya veri yorumu içeren) sorular üret.';
+
+      const prompt = `Sen 2026 Türkiye Yüzyılı Maarif Modeli ve LGS-YKS sınav sistemine hakim uzman bir ölçme-değerlendirme öğretmenisin.
+Öğrenci: ${effStudentName} (${effSchoolName}), Düzey: ${effExamGroup}, Branş: ${effSubject}, Seviye: ${levelDesc}.
+${hasUploadedPhoto ? 'Ekteki test/soru fotoğrafındaki soruları tek tek incele; öğrencinin yanlışlarını tespit et ve aynı kazanımların sayıları/hikâyesi değiştirilmiş telifsiz ikizlerini üret.' : `Konu / Not: "${effInputText}".`}
+${stylePromptRule}
+KALIP & ÖSYM KALİTE KURALI:
+- Çıkmış soru denklem iskeletini ve mantığını birebir koru; hikâye, isimler ve nesneleri değiştir ama sonuçların mutlaka TAM SAYI çıkmasını sağla.
+- Uygun olan problemlerde ortak bir ana öncüle bağlı 2'li sayısal mantık soru seti kur.
+- Grafikli sorularda "visualTemplate": "DUAL_BAR_PIE_GRAPH" döndürebilirsin.
+Lütfen TAM ${effQuestionCount} ADET özgün çoktan seçmeli soru üret.
+Kesinlikle LaTeX kullanma; temiz Unicode semboller kullan (√, ×, ·, ², ³, ÷, ≤, ≥).
 SADECE geçerli JSON döndür:
 {
   "studentSummary": {
-    "estimatedNet": "Kişisel Analiz Tamamlandı",
+    "estimatedNet": "Analiz Tamamlandı",
     "targetNet": "Tam Hakimiyet",
-    "gapAnalysis": "Detaylı ve kişiye özel hata/konu değerlendirme raporu...",
-    "priorityTopics": ["Tespit Edilen Alt Konu"]
+    "gapAnalysis": "Kişiye özel detaylı analiz ve hata değerlendirme açıklaması...",
+    "priorityTopics": ["Konu 1", "Konu 2"]
   },
   "twinQuestions": [
     {
       "id": "Q-1",
-      "subject": "${effSubject} • Alt Konu",
-      "difficulty": "${effPace === 'zor' ? 'İleri Seviye' : effPace === 'kolay' ? 'Temel Seviye' : 'Orta / Yeni Nesil'}",
+      "subject": "${effSubject} • Kazanım",
+      "difficulty": "${effPace === 'kolay' ? 'Temel Seviye' : effPace === 'zor' ? 'İleri Seviye' : 'Yeni Nesil'}",
       "diagramBbox": [],
-      "diagramCaption": "Şekildeki güncel değerler: ...",
+      "diagramCaption": "",
       "questionText": "Soru metni...",
       "options": ["A) ...", "B) ...", "C) ...", "D) ..."],
       "correctOption": "B) ...",
@@ -1564,8 +1861,8 @@ SADECE geçerli JSON döndür:
   ]
 }`;
 
-      const firstPhotoBase64 = uploadedFiles.find((f) => f.base64)?.base64 || '';
       const imageParts = uploadedFiles.filter((f) => f.base64).map((f) => ({ inlineData: { mimeType: f.mimeType, data: f.base64 } }));
+      const firstImageBase64 = uploadedFiles.find((f) => f.base64)?.base64 || '';
       const rawText = await callGeminiSecure({
         parts: [{ text: prompt }, ...imageParts],
         responseMimeType: 'application/json'
@@ -1583,10 +1880,10 @@ SADECE geçerli JSON döndür:
             usedAi = true;
             questions = await Promise.all(
               parsed.twinQuestions.map(async (q, idx) => {
-                const croppedImg =
-                  firstPhotoBase64 && Array.isArray(q.diagramBbox) && q.diagramBbox.length === 4
-                    ? await cropDiagramFromPageBase64(firstPhotoBase64, q.diagramBbox)
-                    : '';
+                let croppedUrl = '';
+                if (firstImageBase64 && Array.isArray(q.diagramBbox) && q.diagramBbox.length === 4) {
+                  croppedUrl = await cropDiagramFromPageBase64(firstImageBase64, q.diagramBbox);
+                }
                 return {
                   ...q,
                   id: q.id || `Q-${Date.now()}-${idx + 1}`,
@@ -1594,9 +1891,7 @@ SADECE geçerli JSON döndür:
                   options: (q.options || []).map((o) => cleanMathText(o)),
                   correctOption: cleanMathText(q.correctOption),
                   solutionSteps: cleanMathText(q.solutionSteps),
-                  croppedDiagramUrl: croppedImg,
-                  diagramCaption: cleanMathText(q.diagramCaption || ''),
-                  svgVisual: !croppedImg && q.visualTemplate ? renderParametricVisual(q.visualTemplate, q.visualParams || {}) : ''
+                  croppedDiagramUrl: croppedUrl
                 };
               })
             );
@@ -1617,11 +1912,17 @@ SADECE geçerli JSON döndür:
 
       if (!hasUploadedPhoto && questions.length === 0) {
         const grade8Specific = effExamGroup.includes('8. Sınıf') ? LGS_GRADE8_QUESTION_POOL[effSubject] || [] : [];
+        const isYksOrHighSchool = !effExamGroup.includes('8. Sınıf');
+        const yksSpecific = isYksOrHighSchool ? YKS_QUESTION_POOL[effSubject] || [] : [];
         const localPool = [
           ...vaultMatchedAll,
+          ...yksSpecific,
           ...grade8Specific,
-          ...(SUBJECT_QUESTION_POOL[effSubject] || SUBJECT_QUESTION_POOL.Matematik)
+          ...(!isYksOrHighSchool ? SUBJECT_QUESTION_POOL[effSubject] || SUBJECT_QUESTION_POOL.Matematik : [])
         ];
+        if (localPool.length === 0) {
+          localPool.push(...(YKS_QUESTION_POOL.Matematik || []));
+        }
         questions = Array.from({ length: effQuestionCount }, (_, i) => {
           const base = localPool[i % localPool.length];
           const shuffled = shuffleOptionsWithAnswer(
@@ -1631,11 +1932,11 @@ SADECE geçerli JSON döndür:
           return {
             ...base,
             id: `${base.id}-${Date.now()}-${i + 1}`,
-            difficulty: effPace === 'zor' ? 'İleri Seviye' : effPace === 'kolay' ? 'Temel Seviye' : 'Orta Düzey',
-            questionText: mutateNumbersInText(base.questionText, i + 1),
+            difficulty: effPace === 'kolay' ? 'Temel Seviye' : effPace === 'zor' ? 'İleri Seviye' : 'Orta Seviye',
+            questionText: mutateNumbersInText(base.questionText, i + 2),
             options: shuffled.options,
             correctOption: shuffled.correctOption,
-            solutionSteps: cleanMathText(base.solutionSteps)
+            solutionSteps: cleanMathText(base.solutionSteps || '')
           };
         });
       }
@@ -1755,13 +2056,36 @@ SADECE geçerli JSON döndür:
         ? '10. Sınıf (Maarif Modeli)'
         : selectedMatrixExam.includes('11. Sınıf')
         ? '11. Sınıf (Maarif Modeli)'
-        : '12. Sınıf (Maarif Modeli / YKS)';
+        : 'YKS (TYT - AYT)';
       const combined = topicsArray.join(', ');
+      const matrixSubj = selectedMatrixExam.includes('Fen') ? 'Fen Bilimleri' : 'Matematik';
+      const kws = combined
+        .toLowerCase()
+        .split(/[^a-zçğıöşü0-9]+/i)
+        .filter((w) => w.length >= 4);
 
-      const prompt = `Sen MEB (LGS) ve ÖSYM (YKS) sınav yazarısın.
+      // 1) Önce Kurucu Gizli Havuzundaki (Yerel + Bulut) yüklenmiş çıkmış soruları kontrol et
+      const cloudPool = await fetchCloudVaultQuestionsForStudent(targetGrade, matrixSubj, kws, count);
+      const localVaultPool = vaultQuestions.filter((vq) => {
+        const hay = `${vq.grade || ''} ${vq.unitTag || ''} ${vq.subject || ''} ${vq.questionText || ''}`.toLowerCase();
+        return kws.some((kw) => hay.includes(kw));
+      });
+      const vaultCombined = [...cloudPool, ...localVaultPool];
+
+      // 2) Seçili konuların yerleşik MEB/ÖSYM Çıkmış Soru İkiz Bankasını hazırla
+      const selectedObjects = (EXAM_TOPIC_MATRIX[selectedMatrixExam] || []).filter((item) =>
+        topicsArray.includes(item.topic)
+      );
+      const builtInTwins = selectedObjects.flatMap((obj) =>
+        (obj.realExamTwins || []).map((t) => ({ ...t, topic: obj.topic }))
+      );
+
+      const prompt = `Sen MEB (LGS) ve ÖSYM (YKS) sınav komisyonu yazarısın.
 Sınav Grubu: ${targetGrade} (${selectedMatrixExam}).
 Konular: "${combined}".
-Bu konulara ait gerçek çıkmış sınav sorusu kalıplarının hikâyesini ve sayılarını değiştirerek TAM ${count} ADET telifsiz yeni nesil ikiz soru üret.
+Referans Çıkmış Soru Kalıpları:
+${selectedObjects.map((o) => `- ${o.topic}: ${o.sampleCloneQuestion}`).join('\n')}
+Bu konulara ait GERÇEK ÇIKMIŞ MEB/ÖSYM/ALES SORULARININ denklem iskeletini birebir koruyarak; sadece hikâyesini, nesnelerini ve tam sayı çıkacak şekilde katsayılarını değiştirerek TAM ${count} ADET telifsiz yeni nesil ikiz soru üret. Uygun olduğunda 2 soruluk ortak öncüllü sayısal mantık seti kur.
 SADECE geçerli JSON döndür:
 {
   "questions": [
@@ -1799,20 +2123,26 @@ SADECE geçerli JSON döndür:
       }
 
       if (list.length === 0) {
-        const pool = SUBJECT_QUESTION_POOL.Matematik;
+        const fallbackSource =
+          vaultCombined.length > 0
+            ? vaultCombined
+            : builtInTwins.length > 0
+            ? builtInTwins
+            : SUBJECT_QUESTION_POOL.Matematik;
         list = Array.from({ length: count }, (_, i) => {
-          const base = pool[i % pool.length];
-          const shuffled = shuffleOptionsWithAnswer(
-            base.options.map((o) => mutateNumbersInText(o, i + 2)),
-            mutateNumbersInText(base.correctOption, i + 2)
+          const base = fallbackSource[i % fallbackSource.length];
+          const mutOpts = (base.options || ['A) 12', 'B) 18', 'C) 24', 'D) 36']).map((o) =>
+            mutateNumbersInText(o, i + 2)
           );
+          const mutAns = mutateNumbersInText(base.correctOption || mutOpts[1], i + 2);
+          const shuffled = shuffleOptionsWithAnswer(mutOpts, mutAns);
           return {
-            id: `MX-${i + 1}`,
-            topic: topicsArray[i % topicsArray.length],
+            id: `MX-${Date.now()}-${i + 1}`,
+            topic: base.topic || topicsArray[i % topicsArray.length],
             questionText: mutateNumbersInText(base.questionText, i + 2),
             options: shuffled.options,
             correctOption: shuffled.correctOption,
-            solutionSteps: cleanMathText(base.solutionSteps)
+            solutionSteps: cleanMathText(base.solutionSteps || 'Çıkmış soru kalıbı adımları uygulandı.')
           };
         });
       }
@@ -2450,6 +2780,30 @@ SADECE geçerli JSON döndür:
                 className="w-full py-3 rounded-xl bg-stone-900 hover:bg-emerald-800 disabled:opacity-60 text-white font-bold text-xs transition-colors"
               >
                 {isAnalyzing ? 'Analiz & İkiz Fasikül Hazırlanıyor...' : `Röntgeni Çek & ${questionCount} Soruluk Fasikül Üret`}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setGenerationSourceMode('system');
+                  setWorkMode('manual');
+                  runAnalysis(null, {
+                    skipProfileCheck: true,
+                    workMode: 'manual',
+                    sourceMode: 'system',
+                    scoreInputText: scoreInputText.trim() || `${selectedSubject} Genel Kazanım`,
+                    questionCount
+                  });
+                }}
+                disabled={isAnalyzing}
+                className="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white font-bold text-xs transition-colors flex items-center justify-center gap-1.5 shadow-xs"
+              >
+                <Database className="w-3.5 h-3.5" />
+                <span>
+                  {isAnalyzing
+                    ? 'Sistem Havuzundan Çekiliyor...'
+                    : `📚 Sistemden Soru Çek (${questionCount} Soru)`}
+                </span>
               </button>
 
               <div className="space-y-1">
@@ -3375,6 +3729,17 @@ SADECE geçerli JSON döndür:
                                 <strong>Doğru Cevap:</strong> {q.correctOption} — {q.solutionSteps}
                               </div>
                             )}
+
+                            {/* A4 Çıktı & Öğrenci İçin Noktalı Çözüm & Not Alanı */}
+                            <div
+                              className="mt-2 p-2.5 rounded-xl border border-dashed border-stone-300 bg-white min-h-[78px]"
+                              style={{
+                                backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)',
+                                backgroundSize: '14px 14px'
+                              }}
+                            >
+                              <div className="text-[10px] font-bold text-stone-400">✎ Çözüm &amp; Not Alanı</div>
+                            </div>
                           </div>
                         );
                       })}
@@ -3891,6 +4256,17 @@ SADECE geçerli JSON döndür:
                           <strong>Doğru Cevap:</strong> {mq.correctOption} — {mq.solutionSteps}
                         </div>
                       )}
+
+                      {/* Çıkmış Soru İkizi Noktalı Çözüm & Not Alanı */}
+                      <div
+                        className="mt-2 p-2.5 rounded-xl border border-dashed border-stone-300 bg-white min-h-[74px]"
+                        style={{
+                          backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)',
+                          backgroundSize: '14px 14px'
+                        }}
+                      >
+                        <div className="text-[10px] font-bold text-stone-400">✎ Çözüm &amp; Not Alanı</div>
+                      </div>
                     </div>
                   );
                 })}
