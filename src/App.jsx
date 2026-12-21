@@ -440,6 +440,35 @@ function renderParametricVisual(templateId, params = {}) {
       <text x="170" y="128" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#44403c">${p.labelA}</text>
     </svg>`;
   }
+  if (templateId === 'TRIANGLE_EUCLID') {
+    return `<svg viewBox="0 0 340 148" class="w-full max-w-[310px] mx-auto my-2" xmlns="http://www.w3.org/2000/svg">
+      <rect x="8" y="6" width="324" height="136" rx="10" fill="#fafaf9" stroke="#e7e5e4"/>
+      <polygon points="48,116 292,116 130,28" fill="#ecfdf5" stroke="#065f46" stroke-width="2.2" stroke-linejoin="round"/>
+      <line x1="130" y1="28" x2="130" y2="116" stroke="#b45309" stroke-width="1.8" stroke-dasharray="4 3"/>
+      <rect x="130" y="104" width="12" height="12" fill="none" stroke="#b45309" stroke-width="1.4"/>
+      <text x="130" y="21" text-anchor="middle" font-size="10" font-weight="bold" fill="#1c1917">A (90°)</text>
+      <text x="38" y="124" font-size="10" font-weight="bold" fill="#1c1917">B</text>
+      <text x="298" y="124" font-size="10" font-weight="bold" fill="#1c1917">C</text>
+      <text x="130" y="130" text-anchor="middle" font-size="10" font-weight="bold" fill="#b45309">H</text>
+      <text x="89" y="129" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#065f46">${params.pLen || '4 cm'}</text>
+      <text x="210" y="129" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#065f46">${params.kLen || '9 cm'}</text>
+      <text x="138" y="76" font-size="9.5" font-weight="bold" fill="#92400e">h = ?</text>
+    </svg>`;
+  }
+  if (templateId === 'CONE_SECTOR') {
+    return `<svg viewBox="0 0 340 148" class="w-full max-w-[310px] mx-auto my-2" xmlns="http://www.w3.org/2000/svg">
+      <rect x="8" y="6" width="324" height="136" rx="10" fill="#fafaf9" stroke="#e7e5e4"/>
+      <path d="M100,110 L155,34 A90,90 0 0,1 185,110 Z" fill="#e0f2fe" stroke="#0369a1" stroke-width="2"/>
+      <text x="150" y="88" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#0c4a6e">α = ${params.angle || '120°'}</text>
+      <text x="115" y="68" font-size="9.5" font-weight="bold" fill="#0c4a6e">l = ${params.slant || '6 cm'}</text>
+      <path d="M210,74 L236,74" stroke="#57534e" stroke-width="1.8" marker-end="url(#arr)"/>
+      <ellipse cx="272" cy="112" rx="34" ry="10" fill="#ecfdf5" stroke="#047857" stroke-width="1.8"/>
+      <line x1="238" y1="112" x2="272" y2="34" stroke="#047857" stroke-width="1.8"/>
+      <line x1="306" y1="112" x2="272" y2="34" stroke="#047857" stroke-width="1.8"/>
+      <line x1="272" y1="112" x2="306" y2="112" stroke="#b45309" stroke-width="1.5" stroke-dasharray="3 2"/>
+      <text x="288" y="107" font-size="9" font-weight="bold" fill="#b45309">r = ?</text>
+    </svg>`;
+  }
   if (templateId === 'DUAL_BAR_PIE_GRAPH') {
     return `<svg viewBox="0 0 380 156" class="w-full max-w-[360px] mx-auto my-2" xmlns="http://www.w3.org/2000/svg">
       <rect x="4" y="4" width="372" height="148" rx="10" fill="#fafaf9" stroke="#e7e5e4"/>
@@ -568,6 +597,29 @@ function renderHighlightedText(text, highlightMode) {
   );
 }
 
+function sanitizeQuestionForStudent(text) {
+  return String(text || '')
+    .replace(/B\s*İ\s*L\s*G\s*İ\s*S\s*A\s*R\s*M\s*A\s*L/gi, '')
+    .replace(/Maarif\s+Modeli\s+İlk\s+Aşama\s+Matematik\s+Soru\s+Bankası/gi, '')
+    .replace(/345\s+Yayınları|Bilgi\s+Sarmal|Özdebir|Töder|3D\s+Yayınları|Palme|Karekök|Acil\s+Matematik|Orijinal/gi, '')
+    .replace(/Tema\s+Testi\s*[-–]?\s*\d*/gi, '')
+    .replace(/ÖSYM\s+TİPİ\s*[-–]?\s*\d*/gi, '')
+    .replace(/Sayfa\s*\d+/gi, '')
+    .replace(/\b\d{1,3}\s*[-–]\s*\d{1,3}\.\s*soruları\s+aşağıdaki\s+bilgilere\s+göre.*?cevaplayınız\.?/gi, '')
+    .replace(/^\s*[\d.,\s-]{1,12}/, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function isCleanCompleteQuestion(q) {
+  const txt = sanitizeQuestionForStudent(q?.questionText || '');
+  if (txt.length < 45) return false;
+  const hasBadArtifacts = /(BİLGİSARMAL|B İ L G İ|f x mx|0000-16|a b c)/.test(q?.questionText || '');
+  if (hasBadArtifacts) return false;
+  const endsProperly = /\?|kaçtır|nedir|hangisidir|olabilir|olamaz|bulunuz|eşitlenir/i.test(txt);
+  return endsProperly && Array.isArray(q?.options) && q.options.length >= 4;
+}
+
 const SUBJECT_QUESTION_POOL = {
   Matematik: [
     {
@@ -595,6 +647,7 @@ const SUBJECT_QUESTION_POOL = {
     {
       id: 'GEO-1',
       subject: 'Geometri • Dik Üçgen & Öklid Bağıntıları',
+      svgVisual: renderParametricVisual('TRIANGLE_EUCLID', { pLen: '4 cm', kLen: '9 cm' }),
       questionText:
         'ABC dik üçgeninde [AB] ⊥ [AC] ve [AH] ⊥ [BC] olmak üzere |BH| = 4 cm ve |HC| = 9 cm verilmiştir. Buna göre |AH| + |AB| toplamı kaç santimetredir?',
       options: ['A) 6 + 2√13', 'B) 6 + 3√13', 'C) 12 + √13', 'D) 6 + √13'],
@@ -605,6 +658,7 @@ const SUBJECT_QUESTION_POOL = {
     {
       id: 'GEO-2',
       subject: 'Geometri • Çember ve Daire',
+      svgVisual: renderParametricVisual('CONE_SECTOR', { angle: '120°', slant: '6 cm' }),
       questionText:
         'Yarıçapı 6 cm olan bir daire diliminin merkez açısı 120° dir. Bu daire dilimi kıvrılarak bir dik dairesel koninin yanal yüzeyi oluşturuluyor. Oluşan koninin taban yarıçapı kaç santimetredir?',
       options: ['A) 1', 'B) 2', 'C) 3', 'D) 4'],
@@ -865,6 +919,7 @@ const YKS_QUESTION_POOL = {
     {
       id: 'YKS-GEO-1',
       subject: 'TYT-AYT Geometri • Dik Üçgen & Öklid',
+      svgVisual: renderParametricVisual('TRIANGLE_EUCLID', { pLen: '4 cm', kLen: '9 cm' }),
       questionText:
         'ABC dik üçgeninde [AB] ⊥ [AC] ve [AH] ⊥ [BC] olmak üzere |BH| = 4 cm ve |HC| = 9 cm dir. Buna göre |AH| + |AB| toplamı kaç santimetredir?',
       options: ['A) 6 + 2√13', 'B) 6 + 3√13', 'C) 12 + √13', 'D) 6 + √13', 'E) 10 + 2√13'],
@@ -1729,9 +1784,16 @@ SADECE geçerli JSON döndür:
         const grade8Specific = effExamGroup.includes('8. Sınıf') ? LGS_GRADE8_QUESTION_POOL[effSubject] || [] : [];
         const isYksOrHighSchool = !effExamGroup.includes('8. Sınıf');
         const yksSpecific = isYksOrHighSchool ? YKS_QUESTION_POOL[effSubject] || [] : [];
+
+        // Yalnızca eksiksiz, yayınevi adı içermeyen temiz soruları havuzdan al (yarım kesilmiş PDF parçalarını ele)
+        const cleanCloud = cloudMatched.filter(isCleanCompleteQuestion);
+        const cleanLocal = (localTopicMatched.length > 0 ? localTopicMatched : vaultMatchedAll).filter(
+          isCleanCompleteQuestion
+        );
+
         const combinedPool = [
-          ...cloudMatched,
-          ...(localTopicMatched.length > 0 ? localTopicMatched : vaultMatchedAll),
+          ...cleanCloud,
+          ...cleanLocal,
           ...yksSpecific,
           ...grade8Specific,
           ...(!isYksOrHighSchool ? SUBJECT_QUESTION_POOL[effSubject] || SUBJECT_QUESTION_POOL.Matematik : [])
@@ -1754,9 +1816,10 @@ SADECE geçerli JSON döndür:
             );
             return {
               ...base,
+              subject: String(base.subject || effSubject).replace(/\s*•?\s*Sayfa\s*\d+/gi, '').trim(),
               id: `SYS-KAZ-${Date.now()}-${i + 1}`,
               difficulty: 'Temel Kazanım',
-              questionText: cleanMathText(base.questionText),
+              questionText: sanitizeQuestionForStudent(cleanMathText(base.questionText)),
               options: shuffled.options,
               correctOption: shuffled.correctOption,
               solutionSteps: cleanMathText(base.solutionSteps || '')
@@ -1767,9 +1830,10 @@ SADECE geçerli JSON döndür:
           const shuffled = shuffleOptionsWithAnswer(mutatedOpts, mutatedAns);
           return {
             ...base,
+            subject: String(base.subject || effSubject).replace(/\s*•?\s*Sayfa\s*\d+/gi, '').trim(),
             id: `SYS-TWIN-${Date.now()}-${i + 1}`,
             difficulty: effPace === 'zor' ? 'İleri Seviye İkiz' : 'Yeni Nesil İkiz',
-            questionText: mutateNumbersInText(base.questionText, i + 3),
+            questionText: sanitizeQuestionForStudent(mutateNumbersInText(base.questionText, i + 3)),
             options: shuffled.options,
             correctOption: shuffled.correctOption,
             solutionSteps: mutateNumbersInText(base.solutionSteps || '', i + 3)
