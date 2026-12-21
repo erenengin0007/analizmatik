@@ -2171,7 +2171,7 @@ SADECE geçerli JSON döndür:
       for (let p = 1; p <= maxPages; p++) {
         if (vaultAbortRef.current) break;
         setVaultProgressPct(Math.round((p / maxPages) * 100));
-        setVaultProcessingStatus(`"${file.name}" Sayfa ${p}/${maxPages} eksiksiz taranıyor (soru soru kırpılıyor)...`);
+        setVaultProcessingStatus(`"${file.name}" Sayfa ${p}/${maxPages} taranıyor ve soru soru kesiliyor...`);
 
         const page = await pdf.getPage(p);
         const viewport = page.getViewport({ scale: 1.5 });
@@ -2187,7 +2187,7 @@ SADECE geçerli JSON döndür:
 Yayınevi logosu, filigran, sayfa numarası ve başlıkları DIŞARIDA BIRAK.
 Her soru için:
 - "questionText": Sorunun eksiksiz temiz metni (yayınevi adı olmadan)
-- "diagramBbox": Varsa SADECE şeklin/diyagramın koordinatları [ymin, xmin, ymax, xmax] (0-1000 arası tam sayı), şekil yoksa []
+- "diagramBbox": Varsa SADECE şeklin/diyagramın koordinatları [ymin, xmin, ymax, xmax] (0-1000 arası tam sayı), yoksa tüm sorunun koordinatlarını [ymin, xmin, ymax, xmax] ver
 - "options": ["A) ...", "B) ...", "C) ...", "D) ..."]
 - "correctOption": "B) ..."
 - "solutionSteps": "Kısa çözüm"
@@ -2203,8 +2203,11 @@ SADECE geçerli JSON döndür:
         });
 
         if (!rawJson) {
-          setVaultProcessingStatus(`Sayfa ${p}: Yapay zekâdan yanıt alınamadı (API bağlantısını kontrol edin).`);
-          continue;
+          setVaultProcessingStatus(
+            `Sayfa ${p}: Yapay zekâdan yanıt alınamadı. Lütfen internet/API bağlantınızı kontrol edin (Toplam eklenen: ${totalCropped}).`
+          );
+          notify(`Sayfa ${p} için API yanıtı alınamadı, işlem durduruldu.`);
+          break;
         }
 
         try {
@@ -2219,7 +2222,7 @@ SADECE geçerli JSON döndür:
               if (Array.isArray(q.diagramBbox) && q.diagramBbox.length === 4) {
                 croppedUrl = await cropDiagramFromPageBase64(pageDataUrl, q.diagramBbox);
               }
-              if ((q.questionText && String(q.questionText).trim().length > 10) || croppedUrl) {
+              if ((q.questionText && String(q.questionText).trim().length > 5) || croppedUrl) {
                 batch.push({
                   id: `vault-crop-${Date.now()}-${p}-${idx}`,
                   grade: vaultGrade,
@@ -2241,9 +2244,12 @@ SADECE geçerli JSON döndür:
               await saveQuestionsToVault(batch);
               totalCropped += batch.length;
               setVaultQuestions(await getAllVaultQuestions());
+              setVaultProcessingStatus(`Sayfa ${p}/${maxPages} tamamlandı: +${batch.length} soru eklendi (Toplam: ${totalCropped}).`);
             }
           }
-        } catch (_) {}
+        } catch (err) {
+          setVaultProcessingStatus(`Sayfa ${p} JSON okunamadı: ${err?.message || 'Hata'}`);
+        }
       }
 
       setVaultQuestions(await getAllVaultQuestions());
