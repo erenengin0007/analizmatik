@@ -2134,125 +2134,121 @@ SADECE geçerli JSON döndür:
     }
   };
 
-  const handleGenerateMatrixInPlace = async (topicsArray, count = 10, autoDownload = false) => {
-    setIsGeneratingMatrix(true);
+  // SADECE KURUCUYA ÖZEL: PDF'TEN OTOMATİK SORU SORU ŞEKİL KIRPMA & HAVUZA EKLEME
+  const founderAutoCropInputRef = useRef(null);
+  const handleFounderAutoCropPdfUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    vaultAbortRef.current = false;
+    setIsVaultImporting(true);
+    setVaultProgressPct(5);
+    let totalCropped = 0;
+
     try {
-      const targetGrade = selectedMatrixExam.includes('LGS')
-        ? '8. Sınıf (LGS)'
-        : selectedMatrixExam.includes('9. Sınıf')
-        ? '9. Sınıf (Maarif Modeli)'
-        : selectedMatrixExam.includes('10. Sınıf')
-        ? '10. Sınıf (Maarif Modeli)'
-        : selectedMatrixExam.includes('11. Sınıf')
-        ? '11. Sınıf (Maarif Modeli)'
-        : 'YKS (TYT - AYT)';
-      const combined = topicsArray.join(', ');
-      const matrixSubj = selectedMatrixExam.includes('Fen') ? 'Fen Bilimleri' : 'Matematik';
-      const kws = combined
-        .toLowerCase()
-        .split(/[^a-zçğıöşü0-9]+/i)
-        .filter((w) => w.length >= 4);
+      if (!window.pdfjsLib) {
+        await new Promise((resolve, reject) => {
+          const sc = document.createElement('script');
+          sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+          sc.onload = resolve;
+          sc.onerror = reject;
+          document.head.appendChild(sc);
+        });
+        if (window.pdfjsLib) {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+            'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+      }
+      if (!window.pdfjsLib) {
+        notify('PDF okuyucu yüklenemedi.');
+        return;
+      }
 
-      // 1) Önce Kurucu Gizli Havuzundaki (Yerel + Bulut) yüklenmiş çıkmış soruları kontrol et
-      const cloudPool = await fetchCloudVaultQuestionsForStudent(targetGrade, matrixSubj, kws, count);
-      const localVaultPool = vaultQuestions.filter((vq) => {
-        const hay = `${vq.grade || ''} ${vq.unitTag || ''} ${vq.subject || ''} ${vq.questionText || ''}`.toLowerCase();
-        return kws.some((kw) => hay.includes(kw));
-      });
-      const vaultCombined = [...cloudPool, ...localVaultPool];
+      const buf = await file.arrayBuffer();
+      const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+      const maxPages = Math.min(pdf.numPages, 25); // Güvenli ve hızlı sayfa sınırı
+      const unitLabel = vaultUnitTag.trim() || `${vaultSubject} • Şekilli Yeni Nesil`;
 
-      // 2) Seçili konuların yerleşik MEB/ÖSYM Çıkmış Soru İkiz Bankasını hazırla
-      const selectedObjects = (EXAM_TOPIC_MATRIX[selectedMatrixExam] || []).filter((item) =>
-        topicsArray.includes(item.topic)
-      );
-      const builtInTwins = selectedObjects.flatMap((obj) =>
-        (obj.realExamTwins || []).map((t) => ({ ...t, topic: obj.topic }))
-      );
+      for (let p = 1; p <= maxPages; p++) {
+        if (vaultAbortRef.current) break;
+        setVaultProgressPct(Math.round((p / maxPages) * 100));
+        setVaultProcessingStatus(`"${file.name}" Sayfa ${p}/${maxPages} taranıyor ve şekiller otomatik kırpılıyor...`);
 
-      const prompt = `Sen MEB (LGS) ve ÖSYM (YKS) sınav komisyonu yazarısın.
-Sınav Grubu: ${targetGrade} (${selectedMatrixExam}).
-Konular: "${combined}".
-Referans Çıkmış Soru Kalıpları:
-${selectedObjects.map((o) => `- ${o.topic}: ${o.sampleCloneQuestion}`).join('\n')}
-Bu konulara ait GERÇEK ÇIKMIŞ MEB/ÖSYM/ALES SORULARININ denklem iskeletini birebir koruyarak; sadece hikâyesini, nesnelerini ve tam sayı çıkacak şekilde katsayılarını değiştirerek TAM ${count} ADET telifsiz yeni nesil ikiz soru üret. Uygun olduğunda 2 soruluk ortak öncüllü sayısal mantık seti kur.
-NOTASYON VE GÖSTERİM ZORUNLULUĞU: Tüm matematik ve geometri gösterimlerini (m(∠ABC), |AB|, [AB] ⊥ [AC], △ABC, π, α, β, θ, x², x³, √3, 3/4, ≤, ≥, ≠) birebir standart MEB/ÖSYM formatında yaz. Kesinlikle LaTeX veya bozuk sembol kullanma!
+        const page = await pdf.getPage(p);
+        const viewport = page.getViewport({ scale: 1.5 });
+        const canvas = document.createElement('canvas');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        const ctx = canvas.getContext('2d');
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        const pageDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        const pageBase64 = pageDataUrl.split(',')[1] || '';
+
+        const cropPrompt = `Bu ${vaultGrade} ${vaultSubject} test sayfasındaki HER BİR şekilli/grafikli/geometrik soruyu tespit et.
+Yayınevi logosu, filigran, sayfa numarası ve başlıkları DIŞARIDA BIRAK.
+Her soru için:
+- "questionText": Sorunun temiz metni (yayınevi adı olmadan)
+- "diagramBbox": SADECE şeklin/diyagramın koordinatları [ymin, xmin, ymax, xmax] (0-1000 arası tam sayı)
+- "options": ["A) ...", "B) ...", "C) ...", "D) ..."]
+- "correctOption": "B) ..."
+- "solutionSteps": "Kısa çözüm"
 SADECE geçerli JSON döndür:
-{
-  "questions": [
-    {
-      "id": "MX-1",
-      "topic": "Alt Konu",
-      "questionText": "Soru metni...",
-      "options": ["A) ...", "B) ...", "C) ...", "D) ..."],
-      "correctOption": "B) ...",
-      "solutionSteps": "Adım adım çözüm"
-    }
-  ]
-}`;
-      const raw = await callGeminiSecure({
-        parts: [{ text: prompt }],
-        responseMimeType: 'application/json'
-      });
+{ "questions": [ { "questionText": "...", "diagramBbox": [100, 50, 400, 450], "options": [], "correctOption": "", "solutionSteps": "" } ] }`;
 
-      let list = [];
-      if (raw) {
-        const m = raw.match(/\{[\s\S]*\}/);
-        if (m) {
-          const obj = JSON.parse(m[0]);
-          if (Array.isArray(obj.questions)) {
-            list = obj.questions.map((q, idx) => ({
-              ...q,
-              id: q.id || `MX-${idx + 1}`,
-              questionText: cleanMathText(q.questionText),
-              options: (q.options || []).map((o) => cleanMathText(o)),
-              correctOption: cleanMathText(q.correctOption),
-              solutionSteps: cleanMathText(q.solutionSteps)
-            }));
-          }
+        const rawJson = await callGeminiSecure({
+          parts: [
+            { text: cropPrompt },
+            { inlineData: { mimeType: 'image/jpeg', data: pageBase64 } }
+          ],
+          responseMimeType: 'application/json'
+        });
+
+        if (rawJson) {
+          try {
+            const m = rawJson.match(/\{[\s\S]*\}/);
+            if (m) {
+              const parsed = JSON.parse(m[0]);
+              const qList = Array.isArray(parsed.questions) ? parsed.questions : [];
+              const batch = [];
+              for (let idx = 0; idx < qList.length; idx++) {
+                const q = qList[idx];
+                let croppedUrl = '';
+                if (Array.isArray(q.diagramBbox) && q.diagramBbox.length === 4) {
+                  croppedUrl = await cropDiagramFromPageBase64(pageDataUrl, q.diagramBbox);
+                }
+                if (q.questionText && String(q.questionText).trim().length > 15) {
+                  batch.push({
+                    id: `vault-crop-${Date.now()}-${p}-${idx}`,
+                    grade: vaultGrade,
+                    subjectName: vaultSubject,
+                    unitTag: unitLabel,
+                    subject: unitLabel,
+                    sourceLabel: `${file.name} (S.${p})`,
+                    croppedDiagramUrl: croppedUrl,
+                    pageImageBase64: '',
+                    questionText: sanitizeQuestionForStudent(cleanMathText(q.questionText)),
+                    options: (q.options || []).map((o) => cleanMathText(o)),
+                    correctOption: cleanMathText(q.correctOption || ''),
+                    distractorTrap: '',
+                    solutionSteps: cleanMathText(q.solutionSteps || '')
+                  });
+                }
+              }
+              if (batch.length > 0) {
+                await saveQuestionsToVault(batch);
+                totalCropped += batch.length;
+              }
+            }
+          } catch (_) {}
         }
       }
 
-      if (list.length === 0) {
-        const fallbackSource =
-          vaultCombined.length > 0
-            ? vaultCombined
-            : builtInTwins.length > 0
-            ? builtInTwins
-            : SUBJECT_QUESTION_POOL.Matematik;
-        list = Array.from({ length: count }, (_, i) => {
-          const base = fallbackSource[i % fallbackSource.length];
-          const mutOpts = (base.options || ['A) 12', 'B) 18', 'C) 24', 'D) 36']).map((o) =>
-            mutateNumbersInText(o, i + 2)
-          );
-          const mutAns = mutateNumbersInText(base.correctOption || mutOpts[1], i + 2);
-          const shuffled = shuffleOptionsWithAnswer(mutOpts, mutAns);
-          return {
-            id: `MX-${Date.now()}-${i + 1}`,
-            topic: base.topic || topicsArray[i % topicsArray.length],
-            questionText: mutateNumbersInText(base.questionText, i + 2),
-            options: shuffled.options,
-            correctOption: shuffled.correctOption,
-            solutionSteps: cleanMathText(base.solutionSteps || 'Çıkmış soru kalıbı adımları uygulandı.')
-          };
-        });
-      }
-
-      setMatrixGeneratedReport({
-        title: `${selectedMatrixExam} • Çıkmış Soru İkiz Testi (${list.length} Soru)`,
-        subtitle: combined,
-        questions: list
-      });
-      setMatrixUserChoices({});
-      setMatrixOpenSolutions({});
-      notify(`${list.length} soruluk çıkmış soru ikiz testi hazırlandı!`);
-
-      if (autoDownload) {
-        setTimeout(() => {
-          handleDownloadDirectPdf(printableMatrixRef, 'Cikmis_Soru_Ikiz_Testi');
-        }, 350);
-      }
+      setVaultQuestions(await getAllVaultQuestions());
+      setVaultProgressPct(100);
+      setVaultProcessingStatus(`Otomatik şekil kırpma tamamlandı! ${totalCropped} şekilli soru havuza eklendi.`);
+      notify(`${totalCropped} şekilli soru otomatik kırpılıp havuza eklendi!`);
     } finally {
-      setIsGeneratingMatrix(false);
+      setIsVaultImporting(false);
+      if (founderAutoCropInputRef.current) founderAutoCropInputRef.current.value = '';
     }
   };
 
@@ -4950,114 +4946,32 @@ SADECE geçerli JSON döndür:
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <div className="font-bold text-stone-800">
-                    Kayıtlı Öğrenciler & Otomatik Üyelik Listesi ({registeredStudents.length})
-                  </div>
-                  {registeredStudents.length === 0 ? (
-                    <div className="p-6 rounded-xl bg-stone-50 border border-dashed border-stone-300 text-center text-stone-500">
-                      Henüz kayıtlı öğrenci yok. Yukarıdan manuel ekleyebilir veya ödeme formundan başvuran öğrencileri burada görebilirsiniz.
+                {/* YENİ: PDF'TEN OTOMATİK SORU SORU ŞEKİL KIRP & EKLE */}
+                <div className="p-4 rounded-2xl border border-emerald-300 bg-emerald-50/50 flex flex-col sm:flex-row items-center justify-between gap-3">
+                  <div className="text-xs space-y-0.5">
+                    <div className="font-bold text-emerald-950 flex items-center gap-1.5">
+                      <Sparkles className="w-4 h-4 text-emerald-700" />
+                      <span>PDF’ten Otomatik Şekil Kırp &amp; Ekle (Telifsiz Mikro-Değişim İçin)</span>
                     </div>
-                  ) : (
-                    <div className="space-y-2 max-h-72 overflow-y-auto">
-                      {registeredStudents.map((stu) => (
-                        <div key={stu.id} className="p-3 rounded-xl bg-stone-50 border border-stone-200 flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <div className="font-bold text-stone-900">
-                              {stu.fullName} <span className="text-stone-500 font-normal">({stu.grade} • {stu.school})</span>
-                            </div>
-                            <div className="text-[11px] text-emerald-800 font-semibold">
-                              Paket: {stu.plan} • Tel: {stu.phone} • Tarih: {stu.createdAt}
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="px-2.5 py-1 rounded bg-white border border-stone-300 font-mono font-bold text-[11px]">
-                              Kod: {stu.code}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => safeCopyToClipboard(stu.id, stu.code)}
-                              className="px-2 py-1 rounded bg-stone-900 text-white text-[11px] font-bold"
-                            >
-                              Kopyala
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setRegisteredStudents((prev) => prev.filter((item) => item.id !== stu.id))}
-                              className="text-stone-400 hover:text-rose-600"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <>
-                <div className="p-3.5 rounded-xl bg-[#FAF9F6] border border-stone-200 flex flex-wrap items-center justify-between gap-3 text-xs">
-                  <div className="flex flex-wrap gap-1.5">
-                    {SUBJECT_OPTIONS.map((subj) => {
-                      const cnt = vaultQuestions.filter((vq) => vq.subjectName === subj).length;
-                      return (
-                        <span key={subj} className="px-2 py-0.5 rounded bg-white border border-stone-200 text-[11px] font-semibold text-stone-700">
-                          {subj}: <strong className="text-emerald-700">{cnt}</strong>
-                        </span>
-                      );
-                    })}
+                    <p className="text-[11px] text-emerald-900/80">
+                      Yayınevi logosu/sayfa numarası dışarıda bırakılarak her sorunun şekli yapay zekâ ile otomatik kırpılır ve havuza eklenir (ilk 25 sayfa).
+                    </p>
                   </div>
-                  <label className="inline-flex items-center gap-1.5 font-bold text-stone-800 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={vaultPrioritizePool}
-                      onChange={(e) => setVaultPrioritizePool(e.target.checked)}
-                      className="accent-emerald-700"
-                    />
-                    <span>Sistem Havuzu Seçiminde Gizli Kitapları Kullan</span>
-                  </label>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                  <div>
-                    <label className="block font-bold text-stone-700 mb-1">Hedef Sınıf / Sınav Grubu</label>
-                    <select
-                      value={vaultGrade}
-                      onChange={(e) => setVaultGrade(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white font-semibold"
-                    >
-                      {GRADE_OPTIONS.map((g) => (
-                        <option key={g} value={g}>
-                          {g}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block font-bold text-stone-700 mb-1">Hedef Branş</label>
-                    <select
-                      value={vaultSubject}
-                      onChange={(e) => setVaultSubject(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white font-semibold"
-                    >
-                      {SUBJECT_OPTIONS.map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block font-bold text-stone-700 mb-1">Konu / Ünite Etiketi (İsteğe Bağlı)</label>
-                    <input
-                      type="text"
-                      value={vaultUnitTag}
-                      onChange={(e) => setVaultUnitTag(e.target.value)}
-                      placeholder="Örn: Üslü İfadeler / Basınç"
-                      className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white font-medium"
-                    />
-                  </div>
+                  <input
+                    ref={founderAutoCropInputRef}
+                    type="file"
+                    accept=".pdf,application/pdf"
+                    className="hidden"
+                    onChange={handleFounderAutoCropPdfUpload}
+                  />
+                  <button
+                    type="button"
+                    disabled={isVaultImporting}
+                    onClick={() => founderAutoCropInputRef.current?.click()}
+                    className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-bold shrink-0"
+                  >
+                    {isVaultImporting ? 'Kırpılıyor...' : 'Otomatik Şekilli PDF Yükle'}
+                  </button>
                 </div>
 
                 <div
