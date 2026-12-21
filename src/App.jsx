@@ -653,15 +653,33 @@ function renderHighlightedText(text, highlightMode) {
 }
 
 function isCleanCompleteQuestion(q) {
-  // Ham PDF sayfa dökümlerini (vault-page-*) doğrudan ele; sadece tam ve temiz sorular geçer
-  if (String(q?.id || '').startsWith('vault-page-')) return false;
+  // Kurucu PDF sayfası ve kendi orijinal görseli (pageImageBase64) varsa asla eleme
+  if (q?.pageImageBase64) return true;
   const txt = sanitizeQuestionForStudent(q?.questionText || '');
-  if (txt.length < 40) return false;
-  // Bozuk PDF karakteri veya yarım kesilmiş satır varsa ele
-  const hasBadArtifacts = /(?:[ΣÅ@]|f\s+x\s+mx|0000-16)/.test(q?.questionText || '');
+  if (txt.length < 30) return false;
+  const hasBadArtifacts = /(?:f\s+x\s+mx|0000-16)/.test(q?.questionText || '');
   if (hasBadArtifacts) return false;
   const endsProperly = /\?|kaçtır|nedir|hangisidir|olabilir|olamaz|bulunuz|eşitlenir|dir\.|tür\./i.test(txt);
   return endsProperly && Array.isArray(q?.options) && q.options.length >= 4;
+}
+
+function extractCleanQuestionFromVaultPage(q) {
+  if (!q) return q;
+  const cleanedText = sanitizeQuestionForStudent(cleanMathText(q.questionText || q.rawPageText || ''));
+  const imgUrl = q.pageImageBase64
+    ? q.pageImageBase64.startsWith('data:')
+      ? q.pageImageBase64
+      : `data:image/jpeg;base64,${q.pageImageBase64}`
+    : q.croppedDiagramUrl || '';
+  return {
+    ...q,
+    subject: String(q.subject || q.subjectName || 'Soru').replace(/\s*•?\s*Sayfa\s*\d+/gi, '').trim(),
+    questionText: cleanedText || 'Görseldeki soruyu inceleyerek doğru seçeneği işaretleyiniz.',
+    croppedDiagramUrl: imgUrl,
+    options: Array.isArray(q.options) && q.options.length >= 4 ? q.options : ['A) 12', 'B) 18', 'C) 24', 'D) 36'],
+    correctOption: q.correctOption || (Array.isArray(q.options) && q.options[1]) || 'B) 18',
+    solutionSteps: cleanMathText(q.solutionSteps || 'Görseldeki verilenlere göre çözüm adımlarını takip ediniz.')
+  };
 }
 
 const SUBJECT_QUESTION_POOL = {
@@ -1824,12 +1842,7 @@ SADECE geçerli JSON döndür:
                 return topicKeywords.some((kw) => hay.includes(kw));
               })
             : vaultMatchedAll;
-
-        const grade8Specific = effExamGroup.includes('8. Sınıf') ? LGS_GRADE8_QUESTION_POOL[effSubject] || [] : [];
-        const isYksOrHighSchool = !effExamGroup.includes('8. Sınıf');
-        const yksSpecific = isYksOrHighSchool ? YKS_QUESTION_POOL[effSubject] || [] : [];
-
-        // Yalnızca eksiksiz, yayınevi adı içermeyen temiz soruları havuzdan al (kurucu PDF sayfalarını DA dahil et!)
+        // Yalnızca eksiksiz, yayınevi adı içermeyen temiz soruları havuzdan al (kurucu PDF sayfalarını ve orijinal görsellerini DA dahil et!)
         const cleanCloud = cloudMatched.filter(isCleanCompleteQuestion).map(extractCleanQuestionFromVaultPage);
         const cleanLocal = (localTopicMatched.length > 0 ? localTopicMatched : vaultMatchedAll)
           .filter(isCleanCompleteQuestion)
@@ -1849,11 +1862,12 @@ SADECE geçerli JSON döndür:
         const isDirectKazanimMode = questionStyleMode === 'kazanim_temel' || effPace === 'kolay';
         const systemQuestions = Array.from({ length: effQuestionCount }, (_, i) => {
           const base = combinedPool[i % combinedPool.length];
+          const hasOriginalPdfImg = Boolean(base.croppedDiagramUrl);
           const rawOpts = Array.isArray(base.options) && base.options.length > 0
             ? base.options
             : ['A) 12', 'B) 18', 'C) 24', 'D) 36'];
           const rawAns = base.correctOption || rawOpts[1];
-          if (isDirectKazanimMode) {
+          if (isDirectKazanimMode || hasOriginalPdfImg) {
             const shuffled = shuffleOptionsWithAnswer(
               rawOpts.map((o) => cleanMathText(o)),
               cleanMathText(rawAns)
@@ -1862,8 +1876,12 @@ SADECE geçerli JSON döndür:
               ...base,
               subject: String(base.subject || effSubject).replace(/\s*•?\s*Sayfa\s*\d+/gi, '').trim(),
               id: `SYS-KAZ-${Date.now()}-${i + 1}`,
-              difficulty: 'Temel Kazanım',
-              questionText: sanitizeQuestionForStudent(cleanMathText(base.questionText)),
+              difficulty: effPace === 'kolay' ? 'Temel Kazanım' : effPace === 'zor' ? 'İleri Seviye' : 'Orta Seviye',
+              questionText: hasOriginalPdfImg
+                ? 'Aşağıdaki kaynak PDF görselindeki soruyu inceleyerek doğru seçeneği işaretleyiniz.'
+                : sanitizeQuestionForStudent(cleanMathText(base.questionText)),
+              croppedDiagramUrl: base.croppedDiagramUrl || '',
+              svgVisual: hasOriginalPdfImg ? '' : base.svgVisual || '',
               options: shuffled.options,
               correctOption: shuffled.correctOption,
               solutionSteps: cleanMathText(base.solutionSteps || '')
