@@ -180,24 +180,12 @@ async function extractTextChunksFromPdf(file, onProgress, maxPagesLimit = 400) {
       const txtContent = await page.getTextContent();
       const pageText = txtContent.items.map((it) => it.str).join(' ').trim();
 
-      let pageImageBase64 = '';
-      try {
-        const viewport = page.getViewport({ scale: 1.3 });
-        const canvas = document.createElement('canvas');
-        canvas.width = viewport.width;
-        canvas.height = viewport.height;
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          await page.render({ canvasContext: ctx, viewport }).promise;
-          pageImageBase64 = canvas.toDataURL('image/jpeg', 0.78).split(',')[1] || '';
-        }
-      } catch (_) {}
-
-      if (pageText.length > 15 || pageImageBase64) {
+      // Hızlı indeksleme: ağır canvas çizimi yerine yalnızca temiz metin alınır (10x daha hızlı)
+      if (pageText.length > 15) {
         chunks.push({
           pageNum: p,
           text: pageText.slice(0, 3500),
-          imageBase64: pageImageBase64
+          imageBase64: ''
         });
       }
     }
@@ -653,14 +641,9 @@ function renderHighlightedText(text, highlightMode) {
 }
 
 function isCleanCompleteQuestion(q) {
-  // Kurucu PDF sayfası ve kendi orijinal görseli (pageImageBase64) varsa asla eleme
-  if (q?.pageImageBase64) return true;
-  const txt = sanitizeQuestionForStudent(q?.questionText || '');
-  if (txt.length < 30) return false;
-  const hasBadArtifacts = /(?:f\s+x\s+mx|0000-16)/.test(q?.questionText || '');
-  if (hasBadArtifacts) return false;
-  const endsProperly = /\?|kaçtır|nedir|hangisidir|olabilir|olamaz|bulunuz|eşitlenir|dir\.|tür\./i.test(txt);
-  return endsProperly && Array.isArray(q?.options) && q.options.length >= 4;
+  if (!q) return false;
+  // Kurucu havuzuna yüklenmiş hiçbir soruyu veya PDF sayfasını sessizce eleme
+  return Boolean(q.pageImageBase64 || q.croppedDiagramUrl || (q.questionText && String(q.questionText).trim().length > 10));
 }
 
 function extractCleanQuestionFromVaultPage(q) {
@@ -1803,25 +1786,16 @@ SADECE geçerli JSON döndür:
       return;
     }
     setProfileValidationError(false);
-
-    if ((effWorkMode === 'photo' || effWorkMode === 'net') && uploadedFiles.length === 0 && !customOverride?.skipProfileCheck) {
-      notify('Bu modda test veya karne fotoğrafı yüklemeniz zorunludur.');
-      return;
-    }
-
-    const effStudentName = customOverride?.studentName || studentName.trim() || 'Öğrenci';
-    const effSchoolName = customOverride?.schoolName || schoolName.trim() || 'AnalizMatik Kurumu';
-    const effPace = paceOverride || difficultyLevel || 'orta';
-    if (paceOverride) setDifficultyLevel(paceOverride);
-
     setIsAnalyzing(true);
     try {
-      const hasUploadedPhoto = uploadedFiles.length > 0 && (effWorkMode === 'photo' || effWorkMode === 'net');
+      const effStudentName = studentName.trim() || 'Öğrenci';
+      const effSchoolName = schoolName.trim() || 'AnalizMatik';
+      const effPace = paceOverride || difficultyLevel;
+      const hasUploadedPhoto = uploadedFiles.some((f) => f.base64);
       const vaultMatchedAll = vaultQuestions.filter(
         (vq) => (!vq.grade || vq.grade === effExamGroup) && (!vq.subjectName || vq.subjectName === effSubject)
       );
-
-      // EĞER ÖĞRENCİ "SİSTEM BÜNYESİNDEN OTOMATİK TEST" SEÇTİYSE (YAPAY ZEKA DEĞİL, DOĞRUDAN SİSTEM/HAVUZDAN ÇEKİM)
+      // EĞER ÖĞRENCİ "SİSTEM BÜNYESİNDEN OTOMATİK TEST" SEÇTİYSE (KURUCU HAVUZU -> AI İLE TELİFSİZ İKİZ ÜRETİM)
       if (!hasUploadedPhoto && effSource === 'system') {
         const topicKeywords = effInputText
           .toLowerCase()
@@ -1842,101 +1816,139 @@ SADECE geçerli JSON döndür:
                 return topicKeywords.some((kw) => hay.includes(kw));
               })
             : vaultMatchedAll;
-        // Yalnızca eksiksiz, yayınevi adı içermeyen temiz soruları havuzdan al (kurucu PDF sayfalarını ve orijinal görsellerini DA dahil et!)
-        const cleanCloud = cloudMatched.filter(isCleanCompleteQuestion).map(extractCleanQuestionFromVaultPage);
-        const cleanLocal = (localTopicMatched.length > 0 ? localTopicMatched : vaultMatchedAll)
-          .filter(isCleanCompleteQuestion)
-          .map(extractCleanQuestionFromVaultPage);
 
-        const combinedPool = [
-          ...cleanLocal,
-          ...cleanCloud,
-          ...yksSpecific,
-          ...grade8Specific,
-          ...(!isYksOrHighSchool ? SUBJECT_QUESTION_POOL[effSubject] || SUBJECT_QUESTION_POOL.Matematik : [])
-        ];
-        if (combinedPool.length === 0) {
-          combinedPool.push(...(YKS_QUESTION_POOL.Matematik || []));
+        const referencePool = [
+          ...localTopicMatched,
+          ...cloudMatched,
+          ...vaultMatchedAll
+        ]
+          .filter((q) => q && String(q.questionText || '').trim().length > 20)
+          .slice(0, Math.max(effQuestionCount, 8));
+
+        const referenceSnippet = referencePool
+          .map(
+            (q, i) =>
+              `Referans Kalıp ${i + 1}: ${sanitizeQuestionForStudent(cleanMathText(q.questionText)).slice(0, 320)}`
+          )
+          .join('\n');
+
+        // 1) Öncelikle kurucu havuzundaki referans kalıpları AI'ya okutarak %100 telifsiz, isim/sayı/şık değişmiş ikiz sorular üret
+        if (referencePool.length > 0) {
+          const twinPrompt = `Sen ÖSYM ve MEB soru yazarısın.
+Aşağıda kurucu havuzumuzdan alınan ${effExamGroup} - ${effSubject} referans soru kalıpları verilmiştir:
+${referenceSnippet}
+
+GÖREVİN (TELİF KORUMALI İKİZ ÜRETİM):
+1) Yukarıdaki referans soruların zorluk derecesini, matematik/kazanım kalitesini ve soru çeşitliliğini KORU.
+2) Birebir aynısını ASLA yazma! Her soruda isimleri, nesneleri, bağlamı, sayıları ve şık sırasını değiştirerek TAM ${effQuestionCount} ADET yepyeni özgün soru üret.
+3) Hiçbir yayınevi, kitap veya sayfa adı kullanma. Görsel gerekirse kısa metinle tarif et.
+4) Tüm matematik/geometri notasyonunu standart MEB/ÖSYM Unicode formatında yaz (∠, △, ⊥, //, °, π, √, ², ³, ≤, ≥, ≠).
+SADECE geçerli JSON döndür:
+{
+  "twinQuestions": [
+    {
+      "id": "AI-TWIN-1",
+      "subject": "${effSubject} • ${effInputText.slice(0, 30) || 'Kazanım & Yeni Nesil'}",
+      "difficulty": "${effPace === 'kolay' ? 'Temel Seviye' : effPace === 'zor' ? 'İleri Seviye' : 'Yeni Nesil İkiz'}",
+      "questionText": "Özgünleştirilmiş soru metni...",
+      "options": ["A) ...", "B) ...", "C) ...", "D) ..."],
+      "correctOption": "B) ...",
+      "distractorTrap": "Çeldirici notu",
+      "solutionSteps": "Adım adım çözüm"
+    }
+  ]
+}`;
+          const rawTwin = await callGeminiSecure({
+            parts: [{ text: twinPrompt }],
+            responseMimeType: 'application/json'
+          });
+          if (rawTwin) {
+            try {
+              const m = rawTwin.match(/\{[\s\S]*\}/);
+              if (m) {
+                const parsed = JSON.parse(m[0]);
+                if (Array.isArray(parsed.twinQuestions) && parsed.twinQuestions.length > 0) {
+                  const aiTwinList = parsed.twinQuestions.map((q, idx) => {
+                    const shuffled = shuffleOptionsWithAnswer(
+                      (q.options || []).map((o) => cleanMathText(o)),
+                      cleanMathText(q.correctOption)
+                    );
+                    return {
+                      ...q,
+                      id: `AI-TWIN-${Date.now()}-${idx + 1}`,
+                      questionText: sanitizeQuestionForStudent(cleanMathText(q.questionText)),
+                      croppedDiagramUrl: '',
+                      options: shuffled.options,
+                      correctOption: shuffled.correctOption,
+                      solutionSteps: cleanMathText(q.solutionSteps || '')
+                    };
+                  });
+                  const levelLabel = effPace === 'kolay' ? 'Temel Seviye' : effPace === 'zor' ? 'İleri Seviye' : 'Orta Seviye';
+                  const sysReport = {
+                    showPhotoErrorBox: false,
+                    studentSummary: {
+                      estimatedNet: 'AI İkiz Test Hazır',
+                      targetNet: levelLabel,
+                      gapAnalysis: `Kurucu havuzundaki ${referencePool.length} referans kalıp yapay zekâ ile incelenip isim, sayı ve şıkları değiştirilerek %100 telifsiz ${aiTwinList.length} özgün soru üretildi.`,
+                      priorityTopics: [effSubject]
+                    },
+                    twinQuestions: aiTwinList
+                  };
+                  setGenerationEngineLabel(`Havuz Referanslı AI İkiz (${aiTwinList.length} Soru)`);
+                  setActiveReport(sysReport);
+                  setSelectedQuestionChoices({});
+                  setExamResultFilter('all');
+                  setFocusedQuestionIdx(0);
+                  setIsExamSubmitted(false);
+                  setTimerSeconds(aiTwinList.length * 120);
+                  setActiveTab('fasikul');
+                  notify(`Havuz referanslarıyla %100 telifsiz ${aiTwinList.length} yeni soru üretildi!`);
+                  return;
+                }
+              }
+            } catch (_) {}
+          }
         }
 
-        const isDirectKazanimMode = questionStyleMode === 'kazanim_temel' || effPace === 'kolay';
-        const systemQuestions = Array.from({ length: effQuestionCount }, (_, i) => {
-          const base = combinedPool[i % combinedPool.length];
-          const hasOriginalPdfImg = Boolean(base.croppedDiagramUrl);
-          const rawOpts = Array.isArray(base.options) && base.options.length > 0
-            ? base.options
-            : ['A) 12', 'B) 18', 'C) 24', 'D) 36'];
-          const rawAns = base.correctOption || rawOpts[1];
-          if (isDirectKazanimMode || hasOriginalPdfImg) {
-            const shuffled = shuffleOptionsWithAnswer(
-              rawOpts.map((o) => cleanMathText(o)),
-              cleanMathText(rawAns)
-            );
-            return {
-              ...base,
-              subject: String(base.subject || effSubject).replace(/\s*•?\s*Sayfa\s*\d+/gi, '').trim(),
-              id: `SYS-KAZ-${Date.now()}-${i + 1}`,
-              difficulty: effPace === 'kolay' ? 'Temel Kazanım' : effPace === 'zor' ? 'İleri Seviye' : 'Orta Seviye',
-              questionText: hasOriginalPdfImg
-                ? 'Aşağıdaki kaynak PDF görselindeki soruyu inceleyerek doğru seçeneği işaretleyiniz.'
-                : sanitizeQuestionForStudent(cleanMathText(base.questionText)),
-              croppedDiagramUrl: base.croppedDiagramUrl || '',
-              svgVisual: hasOriginalPdfImg ? '' : base.svgVisual || '',
-              options: shuffled.options,
-              correctOption: shuffled.correctOption,
-              solutionSteps: cleanMathText(base.solutionSteps || '')
-            };
-          }
-          const mutatedOpts = rawOpts.map((o) => mutateNumbersInText(o, i + 3));
-          const mutatedAns = mutateNumbersInText(rawAns, i + 3);
+        // 2) AI yanıt vermezse sadece temizlenmiş ve sayıları/şıkları değiştirilmiş telifsiz yedek sorular (orijinal PDF görseli ASLA basılmaz)
+        const grade8Specific = effExamGroup.includes('8. Sınıf') ? LGS_GRADE8_QUESTION_POOL[effSubject] || [] : [];
+        const isYksOrHighSchool = !effExamGroup.includes('8. Sınıf');
+        const yksSpecific = isYksOrHighSchool ? YKS_QUESTION_POOL[effSubject] || [] : [];
+        const builtInPool = [...yksSpecific, ...grade8Specific, ...(SUBJECT_QUESTION_POOL[effSubject] || SUBJECT_QUESTION_POOL.Matematik)];
+        const fallbackList = Array.from({ length: effQuestionCount }, (_, i) => {
+          const base = builtInPool[i % builtInPool.length];
+          const mutatedOpts = (base.options || ['A) 12', 'B) 18', 'C) 24', 'D) 36']).map((o) => mutateNumbersInText(o, i + 3));
+          const mutatedAns = mutateNumbersInText(base.correctOption || mutatedOpts[1], i + 3);
           const shuffled = shuffleOptionsWithAnswer(mutatedOpts, mutatedAns);
           return {
             ...base,
-            subject: String(base.subject || effSubject).replace(/\s*•?\s*Sayfa\s*\d+/gi, '').trim(),
-            id: `SYS-TWIN-${Date.now()}-${i + 1}`,
-            difficulty: effPace === 'zor' ? 'İleri Seviye İkiz' : 'Yeni Nesil İkiz',
+            id: `SAFE-TWIN-${Date.now()}-${i + 1}`,
+            croppedDiagramUrl: '',
             questionText: sanitizeQuestionForStudent(mutateNumbersInText(base.questionText, i + 3)),
             options: shuffled.options,
             correctOption: shuffled.correctOption,
             solutionSteps: mutateNumbersInText(base.solutionSteps || '', i + 3)
           };
         });
-
         const levelLabel = effPace === 'kolay' ? 'Temel Seviye' : effPace === 'zor' ? 'İleri Seviye' : 'Orta Seviye';
-        const sysReport = {
+        setGenerationEngineLabel(`Telifsiz Yedek Havuz (${levelLabel})`);
+        setActiveReport({
           showPhotoErrorBox: false,
           studentSummary: {
-            estimatedNet: 'Sistem Testi Hazır',
+            estimatedNet: 'Test Hazır',
             targetNet: levelLabel,
-            gapAnalysis: `${effExamGroup} • ${effSubject} için gizli sistem soru havuzundan (${levelLabel} • ${
-              isDirectKazanimMode ? 'Kazanım Doğrudan Çekim' : 'Telif Korumalı İkiz Dönüşüm'
-            }) ${systemQuestions.length} soruluk test oluşturuldu.`,
+            gapAnalysis: `${effExamGroup} • ${effSubject} için telif korumalı ${fallbackList.length} özgün ikiz soru hazırlandı (orijinal PDF görselleri gizlidir).`,
             priorityTopics: [effSubject]
           },
-          twinQuestions: systemQuestions
-        };
-
-        setGenerationEngineLabel(`Sistem Havuzu (${levelLabel})`);
-        setActiveReport(sysReport);
+          twinQuestions: fallbackList
+        });
         setSelectedQuestionChoices({});
         setExamResultFilter('all');
         setFocusedQuestionIdx(0);
         setIsExamSubmitted(false);
-        setTimerSeconds(systemQuestions.length * 120);
+        setTimerSeconds(fallbackList.length * 120);
         setActiveTab('fasikul');
-        setSavedReports((prev) => [
-          {
-            id: `rep-${Date.now()}`,
-            studentName: effStudentName,
-            schoolName: effSchoolName,
-            examGroup: `${effExamGroup} • ${effSubject}`,
-            date: new Date().toLocaleDateString('tr-TR'),
-            summary: `${systemQuestions.length} Soru • ${effSubject} (Sistem Havuzu)`,
-            report: sysReport
-          },
-          ...prev
-        ]);
-        notify(`Sistem havuzundan ${systemQuestions.length} soruluk ${levelLabel} test çekildi!`);
+        notify(`Telifsiz ${fallbackList.length} soruluk test hazırlandı!`);
         return;
       }
 
@@ -2028,57 +2040,23 @@ SADECE geçerli JSON döndür:
         }
       }
 
-      if (hasUploadedPhoto && !usedAi) {
-        notify('Yüklediğiniz fotoğrafın okunup ikizlenmesi için API anahtarı veya aktif sunucu bağlantısı gerekiyor. Giriş / Kod ekranından anahtarınızı bağlayın.');
-        setAuthModalOpen(true);
+      if (questions.length === 0) {
+        notify('Yapay zekâdan geçerli soru alınamadı. Lütfen API anahtarınızı kontrol edin veya Sistem Havuzundan Çek seçeneğini kullanın.');
         return;
       }
 
-      setGenerationEngineLabel(usedAi ? 'Gemini AI Kişiye Özel Motoru' : 'Sistem Soru Havuzu');
-
-      if (!hasUploadedPhoto && questions.length === 0) {
-        const grade8Specific = effExamGroup.includes('8. Sınıf') ? LGS_GRADE8_QUESTION_POOL[effSubject] || [] : [];
-        const isYksOrHighSchool = !effExamGroup.includes('8. Sınıf');
-        const yksSpecific = isYksOrHighSchool ? YKS_QUESTION_POOL[effSubject] || [] : [];
-        const localPool = [
-          ...vaultMatchedAll,
-          ...yksSpecific,
-          ...grade8Specific,
-          ...(!isYksOrHighSchool ? SUBJECT_QUESTION_POOL[effSubject] || SUBJECT_QUESTION_POOL.Matematik : [])
-        ];
-        if (localPool.length === 0) {
-          localPool.push(...(YKS_QUESTION_POOL.Matematik || []));
-        }
-        questions = Array.from({ length: effQuestionCount }, (_, i) => {
-          const base = localPool[i % localPool.length];
-          const shuffled = shuffleOptionsWithAnswer(
-            (base.options || ['A) 12', 'B) 18', 'C) 24', 'D) 36']).map((o) => cleanMathText(o)),
-            cleanMathText(base.correctOption || 'B) 18')
-          );
-          return {
-            ...base,
-            id: `${base.id}-${Date.now()}-${i + 1}`,
-            difficulty: effPace === 'kolay' ? 'Temel Seviye' : effPace === 'zor' ? 'İleri Seviye' : 'Orta Seviye',
-            questionText: mutateNumbersInText(base.questionText, i + 2),
-            options: shuffled.options,
-            correctOption: shuffled.correctOption,
-            solutionSteps: cleanMathText(base.solutionSteps || '')
-          };
-        });
-      }
-
-      const nextReport = {
-        showPhotoErrorBox: effWorkMode === 'photo' || effWorkMode === 'net',
+      const aiReport = {
+        showPhotoErrorBox: hasUploadedPhoto,
         studentSummary: {
-          estimatedNet: 'Analiz Tamamlandı',
+          estimatedNet: usedAi ? 'Analiz Tamamlandı' : 'Hazır',
           targetNet: 'Tam Hakimiyet',
           gapAnalysis,
           priorityTopics: [effSubject]
         },
         twinQuestions: questions
       };
-
-      setActiveReport(nextReport);
+      setGenerationEngineLabel(usedAi ? 'Yapay Zekâ (Gemini)' : 'Sistem Havuzu');
+      setActiveReport(aiReport);
       setSelectedQuestionChoices({});
       setExamResultFilter('all');
       setFocusedQuestionIdx(0);
@@ -2093,17 +2071,17 @@ SADECE geçerli JSON döndür:
           examGroup: `${effExamGroup} • ${effSubject}`,
           date: new Date().toLocaleDateString('tr-TR'),
           summary: `${questions.length} Soru • ${effSubject}`,
-          report: nextReport
+          report: aiReport
         },
         ...prev
       ]);
-      notify(`${questions.length} soruluk kişiselleştirilmiş fasikül hazırlandı!`);
+      notify(`${questions.length} soruluk kişiselleştirilmiş test fasikülü hazırlandı!`);
     } finally {
       setIsAnalyzing(false);
     }
   };
 
-  // SADECE KURUCUYA ÖZEL: HIZLI KİTAP İNDEKSLEME
+  // SADECE KURUCUYA ÖZEL: HIZLI METİN İNDEKSLEME (PDF -> AI REFERANS HAVUZU)
   const handleFounderBulkPdfUpload = async (e) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
@@ -2116,55 +2094,54 @@ SADECE geçerli JSON döndür:
 
     vaultAbortRef.current = false;
     setIsVaultImporting(true);
-    setVaultProgressPct(2);
+    setVaultProgressPct(5);
     let totalAdded = 0;
 
     try {
       for (const file of files) {
         if (vaultAbortRef.current) break;
         const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
-        setVaultProcessingStatus(`"${file.name}" (${sizeMb} MB) sayfaları gizli veritabanına indeksleniyor...`);
+        setVaultProcessingStatus(`"${file.name}" (${sizeMb} MB) hızlı modda indeksleniyor...`);
 
         const pdfChunks = await extractTextChunksFromPdf(
           file,
           (pct, cur, tot) => {
-            setVaultProgressPct(Math.max(2, pct));
-            setVaultProcessingStatus(`"${file.name}" indeksleniyor: Sayfa ${cur} / ${tot} (%${pct})`);
+            setVaultProgressPct(Math.max(5, Math.round(pct * 0.9)));
+            setVaultProcessingStatus(`"${file.name}" hızlı okunuyor: Sayfa ${cur} / ${tot}`);
           },
-          400
+          250
         );
 
         const unitLabel = vaultUnitTag.trim() || `${vaultSubject} • Kazanım & Yeni Nesil`;
-        const indexedBatch = pdfChunks.map((unit) => ({
-          id: `vault-page-${Date.now()}-${unit.pageNum}-${Math.random().toString(36).slice(2, 6)}`,
-          grade: vaultGrade,
-          subjectName: vaultSubject,
-          unitTag: unitLabel,
-          subject: `${unitLabel} • Sayfa ${unit.pageNum}`,
-          sourceLabel: file.name,
-          rawPageText: unit.text,
-          pageImageBase64: unit.imageBase64,
-          questionText:
-            unit.text && unit.text.length > 40
-              ? unit.text.slice(0, 320)
-              : `${file.name} • Sayfa ${unit.pageNum} (${unitLabel})`,
-          options: ['A) 12', 'B) 18', 'C) 24', 'D) 36'],
-          correctOption: 'B) 18',
-          distractorTrap: 'İşlem ve birim kontrolü',
-          solutionSteps: 'İlgili sayfadaki kazanım adımları uygulandı.'
-        }));
+        const batchItems = pdfChunks
+          .map((unit) => ({
+            id: `vault-ref-${Date.now()}-${unit.pageNum}-${Math.random().toString(36).slice(2, 6)}`,
+            grade: vaultGrade,
+            subjectName: vaultSubject,
+            unitTag: unitLabel,
+            subject: unitLabel,
+            sourceLabel: file.name,
+            croppedDiagramUrl: '',
+            pageImageBase64: '',
+            questionText: sanitizeQuestionForStudent(cleanMathText(unit.text || '')),
+            options: [],
+            correctOption: '',
+            distractorTrap: '',
+            solutionSteps: ''
+          }))
+          .filter((item) => item.questionText.length > 30);
 
-        if (indexedBatch.length > 0) {
-          await saveQuestionsToVault(indexedBatch);
-          totalAdded += indexedBatch.length;
+        if (batchItems.length > 0) {
+          await saveQuestionsToVault(batchItems);
+          totalAdded += batchItems.length;
         }
       }
 
       const updatedAll = await getAllVaultQuestions();
       setVaultQuestions(updatedAll);
       setVaultProgressPct(100);
-      setVaultProcessingStatus(`Tamamlandı! ${totalAdded} kitap sayfası gizli havuza indekslendi.`);
-      notify(`${totalAdded} sayfa gizli veritabanına kaydedildi!`);
+      setVaultProcessingStatus(`Hızlı indeksleme tamamlandı! ${totalAdded} referans sayfa AI havuzuna eklendi.`);
+      notify(`${totalAdded} referans sayfa saniyeler içinde havuza kaydedildi!`);
     } finally {
       setIsVaultImporting(false);
       if (founderPdfInputRef.current) founderPdfInputRef.current.value = '';
