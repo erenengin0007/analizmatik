@@ -1728,15 +1728,15 @@ export default function App() {
       const prompt = `Sen ÖSYM (TYT-AYT) ve MEB (LGS) soru komisyonlarında görev almış uzman bir ${examGroup} öğretmenisin.
 Ekteki soru/konu görselini dikkatlice incele.${extractedPdfNote}
 GÖREVİN:
-1) Görseldeki sorunun tam olarak hangi derse ve hangi spesifik alt konuya/kazanıma ait olduğunu tespit et (ör. sadece "Matematik" deme; "TYT Matematik • Sayı Basamakları" veya "Geometri • Üçgende Eşlik ve Benzerlik" gibi net yaz).
-2) HER SORU İÇİN FARKLI VE ÖZGÜN OL: Genel klişe cümleler ("dikkatli oku", "işlem hatası yapma") KESİNLİKLE YASAK! Doğrudan bu görseldeki sorunun konusuna ve denklem/şekil yapısına özgü öğrencilerin en çok hata yaptığı 5 SOMUT tuzağı yaz.
-3) ÖSYM ve MEB'in bu alt konuda en çok sormayı sevdiği 3 can alıcı noktayı, formülü veya yorum anahtarını yaz.
+1) Görseldeki sorunun ait olduğu DERS, GENEL KONU ve spesifik KAZANIMI net olarak tespit et (ör. sadece "Matematik" deme; "TYT Matematik • Fonksiyonlar • Bileşke ve Ters Fonksiyon" gibi).
+2) "commonMistakes": Sadece tespit ettiğin bu genel konu ve kazanımda öğrencilerin en sık yaptığı 5 SOMUT HATAYI yaz. (Klişe "dikkatli oku" tarzı cümleler yazma; doğrudan konu bazlı kavram yanılgılarını ve işlem hatalarını yaz.)
+3) "criticalExamPoints": Bu konu söylenince akla ilk gelmesi gereken, konunun OLMAZSA OLMAZI sayılan ve sınavlarda daha önce çıkmış veya çıkması en muhtemel EN ÖNEMLİ 3 TEMEL PARÇAYI (kilit kural, formül veya yorum anahtarını) yaz.
 SADECE geçerli JSON döndür:
 {
   "detectedSubject": "Tespit Edilen Ders",
-  "detectedTopic": "Tespit Edilen Spesifik Konu / Alt Kazanım",
-  "commonMistakes": ["1. bu konuya özgü somut tuzak...", "2. somut tuzak...", "3. somut tuzak...", "4. somut tuzak...", "5. somut tuzak..."],
-  "criticalExamPoints": ["1. bu konunun en önemli ÖSYM/MEB noktası...", "2. en önemli nokta...", "3. en önemli nokta..."]
+  "detectedTopic": "Tespit Edilen Konu • Kazanım",
+  "commonMistakes": ["1. bu kazanımda yapılan somut hata...", "2. somut hata...", "3. somut hata...", "4. somut hata...", "5. somut hata..."],
+  "criticalExamPoints": ["1. konu söylenince akla ilk gelen olmazsa olmaz parça...", "2. çıkmış/çıkabilecek en önemli parça...", "3. olmazsa olmaz temel parça..."]
 }`;
       const rawText = await callGeminiSecure({
         parts: [{ text: prompt }, ...imageParts],
@@ -2000,8 +2000,35 @@ SADECE geçerli JSON döndür:
       }
 
       if (questions.length === 0) {
-        notify('Yapay zekâdan geçerli soru alınamadı. Lütfen API anahtarınızı kontrol edin veya Sistem Havuzundan Çek seçeneğini kullanın.');
-        return;
+        // AI yanıt vermezse veya anahtar henüz tanımlı değilse boş ekran yerine en yakın konu/branş sorularını özgünleştirerek sun
+        const fallbackPool =
+          vaultMatchedAll.length > 0
+            ? vaultMatchedAll
+            : (!effExamGroup.includes('8. Sınıf') ? YKS_QUESTION_POOL[effSubject] : LGS_GRADE8_QUESTION_POOL[effSubject]) ||
+              SUBJECT_QUESTION_POOL[effSubject] ||
+              SUBJECT_QUESTION_POOL.Matematik;
+
+        questions = Array.from({ length: effQuestionCount }, (_, idx) => {
+          const base = fallbackPool[idx % fallbackPool.length];
+          const mutOpts = (base.options || ['A) 12', 'B) 18', 'C) 24', 'D) 36']).map((o) =>
+            mutateNumbersInText(cleanMathText(o), idx + 2)
+          );
+          const mutAns = mutateNumbersInText(cleanMathText(base.correctOption || mutOpts[1]), idx + 2);
+          const shuffled = shuffleOptionsWithAnswer(mutOpts, mutAns);
+          return {
+            id: `SYS-FB-${Date.now()}-${idx + 1}`,
+            subject: base.subject || `${effSubject} • ${effInputText.slice(0, 28) || 'Kazanım'}`,
+            difficulty: effPace === 'kolay' ? 'Temel Seviye' : effPace === 'zor' ? 'İleri Seviye' : 'Yeni Nesil İkiz',
+            questionText: sanitizeQuestionForStudent(mutateNumbersInText(cleanMathText(base.questionText), idx + 2)),
+            croppedDiagramUrl: '',
+            svgVisual: base.svgVisual || '',
+            options: shuffled.options,
+            correctOption: shuffled.correctOption,
+            distractorTrap: base.distractorTrap || 'İşlem ve dikkat adımlarını kontrol ediniz.',
+            solutionSteps: cleanMathText(base.solutionSteps || 'Sorudaki verilere göre adım adım işlem yapınız.')
+          };
+        });
+        gapAnalysis = `${effExamGroup} • ${effSubject} için ${questions.length} soruluk ikiz çalışma fasikülü hazırlandı.`;
       }
 
       const aiReport = {
@@ -3372,10 +3399,10 @@ SADECE geçerli JSON döndür:
                       <Camera className="w-6 h-6" />
                     </div>
                     <h3 className="text-lg sm:text-xl font-bold text-stone-900">
-                      Soru / Konu Fotoğrafı At: En Çok Yapılan 5 Hata & Sınavlarda Çıkabilecek 3 Can Alıcı Nokta
+                      Soru / Konu Fotoğrafı At: En Çok Yapılan 5 Hata & Konunun Olmazsa Olmaz 3 Parçası
                     </h3>
                     <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                      Çözüm yerine yapay zekâ yüklediğiniz fotoğraftaki konuyu tespit edip o konuya özel <strong>5 hata tuzağını</strong> ve ÖSYM/MEB'in en sevdiği <strong>3 altın noktayı</strong> listeler.
+                      Yapay zekâ yüklediğiniz fotoğraftaki ders, konu ve kazanımı tespit edip <strong>o kazanımda yapılan 5 hatayı</strong> ve konu söylenince akla ilk gelmesi gereken <strong>en önemli 3 temel parçayı</strong> listeler.
                     </p>
                   </div>
 
@@ -3439,7 +3466,7 @@ SADECE geçerli JSON döndür:
                         <div className="p-4 rounded-xl bg-white border border-rose-200 space-y-2">
                           <div className="text-xs font-bold text-rose-800 flex items-center gap-1.5">
                             <AlertTriangle className="w-4 h-4" />
-                            <span>Öğrencilerin En Çok Karıştırdığı 5 Hata Tuzağı</span>
+                            <span>Bu Konu / Kazanımda En Çok Yapılan 5 Hata</span>
                           </div>
                           <ul className="space-y-1.5 text-xs text-stone-700 leading-relaxed">
                             {quickTopicScan.commonMistakes.map((m, idx) => (
@@ -3454,12 +3481,12 @@ SADECE geçerli JSON döndür:
                         <div className="p-4 rounded-xl bg-white border border-emerald-200 space-y-2">
                           <div className="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
                             <Lightbulb className="w-4 h-4 text-amber-500" />
-                            <span>Sınavlarda Sorulabilecek 3 Can Alıcı Nokta</span>
+                            <span>Konunun Olmazsa Olmaz 3 Parçası (Çıkmış / Çıkabilecek)</span>
                           </div>
                           <ul className="space-y-2 text-xs text-stone-700 leading-relaxed">
                             {quickTopicScan.criticalExamPoints.map((pt, idx) => (
                               <li key={idx} className="p-2.5 rounded-lg bg-emerald-50/60 border border-emerald-100">
-                                <strong>Altın Nokta {idx + 1}:</strong> {pt}
+                                <strong>Temel Parça {idx + 1}:</strong> {pt}
                               </li>
                             ))}
                           </ul>
