@@ -607,6 +607,51 @@ function cleanMathText(str) {
     .trim();
 }
 
+function sanitizeQuestionForStudent(text) {
+  const neutralNames = ['Kuzey Serisi', 'Atlas Soru Seti', 'Prizma Test', 'Eksen Çalışma Seti'];
+  const replacement = neutralNames[Math.abs(String(text || '').length) % neutralNames.length];
+  return String(text || '')
+    // Boşluklu yayınevi ve kitap başlıklarını (hangi yayınevi olursa olsun) temizle
+    .replace(/\b(?:[A-ZÇĞİÖŞÜ]\s+){4,}[A-ZÇĞİÖŞÜ]\b/g, '')
+    .replace(/B\s*İ\s*L\s*G\s*İ\s*S\s*A\s*R\s*M\s*A\s*L/gi, '')
+    .replace(/O\s*R\s*İ\s*J\s*İ\s*N\s*A\s*L/gi, '')
+    .replace(/(?:KAZANIMLARLA|ÖSYM\s*TARZI|YENİ\s*NESİL)\s*(?:ÖĞRETEN)?\s*SORULAR/gi, '')
+    .replace(/(?:Maarif\s+Modeli\s+İlk\s+Aşama\s+)?(?:Matematik|Geometri|Fen|Türkçe)\s+Soru\s+Bankası/gi, '')
+    .replace(/(?:Tema\s+Testi|Ünite\s+Testi|Test)\s*[-–]?\s*\d*/gi, '')
+    .replace(/Sayfa\s*\d+/gi, '')
+    .replace(/\b(?:Bilgi\s*Sarmal|Orijinal|345|3D|Özdebir|Töder|Palme|Karekök|Acil|Tonguç|Hız|Nartest|Sinan\s*Kuzucu|Mozaik|Okyanus)\s*(?:Yayınları|Matematik|Geometri)?\b/gi, replacement)
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function mutateNumbersInText(text, seed = 2) {
+  return String(text || '').replace(/\b(\d+)\b/g, (match, numStr) => {
+    const n = Number(numStr);
+    // Yıl, derece veya çok küçük sıra sayılarını bozma
+    if (!Number.isFinite(n) || n <= 2 || n === 90 || n === 180 || n === 360 || (n >= 2020 && n <= 2030)) {
+      return match;
+    }
+    const delta = (seed % 3) + 1;
+    const next = n % 2 === 0 ? n + delta * 2 : Math.max(3, n + delta);
+    return String(next);
+  });
+}
+
+function renderHighlightedText(text, highlightMode) {
+  if (!highlightMode) return text;
+  const regex = /(en az|en çok|değildir|yanlıştır|doğrudur|kesinlikle|hangisidir|olamaz)/gi;
+  const parts = String(text || '').split(regex);
+  return parts.map((part, idx) =>
+    idx % 2 === 1 ? (
+      <strong key={idx} className="underline decoration-rose-500 decoration-2 font-bold text-stone-950">
+        {part}
+      </strong>
+    ) : (
+      part
+    )
+  );
+}
+
 function isCleanCompleteQuestion(q) {
   // Ham PDF sayfa dökümlerini (vault-page-*) doğrudan ele; sadece tam ve temiz sorular geçer
   if (String(q?.id || '').startsWith('vault-page-')) return false;
@@ -1784,15 +1829,15 @@ SADECE geçerli JSON döndür:
         const isYksOrHighSchool = !effExamGroup.includes('8. Sınıf');
         const yksSpecific = isYksOrHighSchool ? YKS_QUESTION_POOL[effSubject] || [] : [];
 
-        // Yalnızca eksiksiz, yayınevi adı içermeyen temiz soruları havuzdan al (yarım kesilmiş PDF parçalarını ele)
-        const cleanCloud = cloudMatched.filter(isCleanCompleteQuestion);
-        const cleanLocal = (localTopicMatched.length > 0 ? localTopicMatched : vaultMatchedAll).filter(
-          isCleanCompleteQuestion
-        );
+        // Yalnızca eksiksiz, yayınevi adı içermeyen temiz soruları havuzdan al (kurucu PDF sayfalarını DA dahil et!)
+        const cleanCloud = cloudMatched.filter(isCleanCompleteQuestion).map(extractCleanQuestionFromVaultPage);
+        const cleanLocal = (localTopicMatched.length > 0 ? localTopicMatched : vaultMatchedAll)
+          .filter(isCleanCompleteQuestion)
+          .map(extractCleanQuestionFromVaultPage);
 
         const combinedPool = [
-          ...cleanCloud,
           ...cleanLocal,
+          ...cleanCloud,
           ...yksSpecific,
           ...grade8Specific,
           ...(!isYksOrHighSchool ? SUBJECT_QUESTION_POOL[effSubject] || SUBJECT_QUESTION_POOL.Matematik : [])
