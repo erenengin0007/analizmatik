@@ -561,57 +561,48 @@ function shuffleOptionsWithAnswer(options = [], correctOption = '') {
 
 function cleanMathText(str) {
   const supMap = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻', '+': '⁺' };
+  const subMap = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉' };
   return String(str || '')
     .replace(/\$/g, '')
+    // Geometri ve açı gösterimleri (standart MEB / ÖSYM notasyonu)
+    .replace(/\\widehat\{([^}]+)\}/g, '∠$1')
+    .replace(/\\overline\{([^}]+)\}/g, '[$1]')
+    .replace(/\\overrightarrow\{([^}]+)\}/g, '$1→')
+    .replace(/\\triangle/g, '△')
+    .replace(/\\angle/g, '∠')
+    .replace(/\\perp/g, '⊥')
+    .replace(/\\parallel/g, '//')
+    .replace(/\\cong/g, '≅')
+    .replace(/\\sim/g, '∼')
+    .replace(/\^\\circ|\\degree/g, '°')
+    .replace(/\\pi/g, 'π')
+    .replace(/\\alpha/g, 'α')
+    .replace(/\\beta/g, 'β')
+    .replace(/\\theta/g, 'θ')
+    .replace(/\\Delta/g, '△')
+    // Aritmetik ve cebir gösterimleri
     .replace(/\\times/g, '×')
     .replace(/\\cdot/g, '·')
     .replace(/\\div/g, '÷')
     .replace(/\\leq/g, '≤')
     .replace(/\\geq/g, '≥')
     .replace(/\\neq/g, '≠')
+    .replace(/\\in/g, '∈')
+    .replace(/\\notin/g, '∉')
+    .replace(/\\subset/g, '⊂')
+    .replace(/\\cup/g, '∪')
+    .replace(/\\cap/g, '∩')
+    .replace(/\\infty/g, '∞')
+    .replace(/\\sqrt\[3\]\{([^}]+)\}/g, '∛($1)')
     .replace(/\\sqrt\{([^}]+)\}/g, '√($1)')
     .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '$1/$2')
-    .replace(/\^([0-9+-]+)/g, (_, exp) => exp.split('').map((ch) => supMap[ch] || ch).join(''));
-}
-
-function mutateNumbersInText(text, seed = 1) {
-  return cleanMathText(text).replace(/\b(\d+)\b/g, (m) => {
-    const num = Number(m);
-    if (num <= 1 || num === 2026) return m;
-    return String(num + ((seed % 5) + 1) * 2);
-  });
-}
-
-function renderHighlightedText(text, highlightMode) {
-  if (!highlightMode) return text;
-  const regex = /(en az|en çok|değildir|yanlıştır|doğrudur|kesinlikle|hangisidir|olamaz)/gi;
-  const parts = String(text).split(regex);
-  return parts.map((part, idx) =>
-    regex.test(part) ? (
-      <strong key={idx} className="underline decoration-amber-600 decoration-2 bg-amber-100/80 px-0.5 rounded">
-        {part}
-      </strong>
-    ) : (
-      part
-    )
-  );
-}
-
-const NEUTRAL_SOURCE_NAMES = ['Kuzey Serisi', 'Atlas Soru Seti', 'Prizma Test', 'Meridyen Serisi', 'Ufkun Serisi'];
-
-function sanitizeQuestionForStudent(text) {
-  const randomName = NEUTRAL_SOURCE_NAMES[Math.floor(Math.random() * NEUTRAL_SOURCE_NAMES.length)];
-  return String(text || '')
-    // 1) Boşluklu yazılmış büyük harf yayınevi/kitap başlıklarını temizle (örn: O R İ J İ N A L)
-    .replace(/\b(?:[A-ZÇĞİÖŞÜ]\s+){4,}[A-ZÇĞİÖŞÜ]\b/g, '')
-    // 2) Herhangi bir yayınevi / soru bankası / fasikül kalıbını anonimleştir (isim isim değil, genel kural)
-    .replace(/[A-ZÇĞİÖŞÜa-zçğıöşü0-9]+\s*(?:Yayınları|Yayıncılık|Basım|Eğitim\s+Kurumları|Soru\s+Bankası|Fasikülü|Denemeleri)/gi, randomName)
-    .replace(/(?:KAZANIMLARLA\s+ÖĞRETEN\s+SORULAR|ÖSYM\s+TARZI\s+SORULAR|YENİ\s+NESİL\s+SORULAR|TEMEL\s+KAVRAMLAR\s+TESTİ)/gi, '')
-    .replace(/(?:TEST|Tema\s+Testi|ÖSYM\s+TİPİ|Sayfa|Bölüm|Ünite)\s*[-–:#]?\s*\d*/gi, '')
-    // 3) PDF yazı tipi bozulması sembollerini temizle
-    .replace(/[ΣÅ@]{1,}/g, ' ')
-    .replace(/\b\d{1,3}\s*[-–]\s*\d{1,3}\.\s*soruları\s+aşağıdaki\s+bilgilere\s+göre.*?cevaplayınız\.?/gi, '')
-    .replace(/^\s*[\d.,\s-]{1,12}/, '')
+    .replace(/\^\{([^}]+)\}/g, (_, exp) => exp.split('').map((ch) => supMap[ch] || ch).join(''))
+    .replace(/\^([0-9+-]+)/g, (_, exp) => exp.split('').map((ch) => supMap[ch] || ch).join(''))
+    .replace(/_([0-9]+)/g, (_, sub) => sub.split('').map((ch) => subMap[ch] || ch).join(''))
+    // PDF yazı tipi kaynaklı bozuk geometri karakterlerini onar
+    .replace(/m\(\s*([A-Z]{2,3})\s*Σ\s*([A-Z]?)\s*\)/g, 'm(∠$1$2)')
+    .replace(/Σ/g, '∠')
+    .replace(/Å/g, '°')
     .replace(/\s{2,}/g, ' ')
     .trim();
 }
@@ -1907,8 +1898,8 @@ KALIP & ÖSYM KALİTE KURALI:
 - Çıkmış soru denklem iskeletini ve mantığını birebir koru; hikâye, isimler ve nesneleri değiştir ama sonuçların mutlaka TAM SAYI çıkmasını sağla.
 - Uygun olan problemlerde ortak bir ana öncüle bağlı 2'li sayısal mantık soru seti kur.
 - Grafikli sorularda "visualTemplate": "DUAL_BAR_PIE_GRAPH" döndürebilirsin.
+- NOTASYON VE GÖSTERİM ZORUNLULUĞU: Sorudaki tüm matematik ve geometri gösterimlerini (m(∠ABC), |AB|, [AB] ⊥ [AC], △ABC, ∥, ≅, ∼, π, α, β, θ, x², x³, √3, ∛8, 3/4, ≤, ≥, ≠, ∈, ∪, ∩) birebir standart MEB/ÖSYM formatında yaz. Kesinlikle LaTeX ($, \\frac, \\widehat vb.) veya bozuk karakter (Σ, Å, @) kullanma!
 Lütfen TAM ${effQuestionCount} ADET özgün çoktan seçmeli soru üret.
-Kesinlikle LaTeX kullanma; temiz Unicode semboller kullan (√, ×, ·, ², ³, ÷, ≤, ≥).
 SADECE geçerli JSON döndür:
 {
   "studentSummary": {
@@ -2158,6 +2149,7 @@ Konular: "${combined}".
 Referans Çıkmış Soru Kalıpları:
 ${selectedObjects.map((o) => `- ${o.topic}: ${o.sampleCloneQuestion}`).join('\n')}
 Bu konulara ait GERÇEK ÇIKMIŞ MEB/ÖSYM/ALES SORULARININ denklem iskeletini birebir koruyarak; sadece hikâyesini, nesnelerini ve tam sayı çıkacak şekilde katsayılarını değiştirerek TAM ${count} ADET telifsiz yeni nesil ikiz soru üret. Uygun olduğunda 2 soruluk ortak öncüllü sayısal mantık seti kur.
+NOTASYON VE GÖSTERİM ZORUNLULUĞU: Tüm matematik ve geometri gösterimlerini (m(∠ABC), |AB|, [AB] ⊥ [AC], △ABC, π, α, β, θ, x², x³, √3, 3/4, ≤, ≥, ≠) birebir standart MEB/ÖSYM formatında yaz. Kesinlikle LaTeX veya bozuk sembol kullanma!
 SADECE geçerli JSON döndür:
 {
   "questions": [
