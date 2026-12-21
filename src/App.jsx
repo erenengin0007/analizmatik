@@ -597,14 +597,19 @@ function renderHighlightedText(text, highlightMode) {
   );
 }
 
+const NEUTRAL_SOURCE_NAMES = ['Kuzey Serisi', 'Atlas Soru Seti', 'Prizma Test', 'Meridyen Serisi', 'Ufkun Serisi'];
+
 function sanitizeQuestionForStudent(text) {
+  const randomName = NEUTRAL_SOURCE_NAMES[Math.floor(Math.random() * NEUTRAL_SOURCE_NAMES.length)];
   return String(text || '')
-    .replace(/B\s*İ\s*L\s*G\s*İ\s*S\s*A\s*R\s*M\s*A\s*L/gi, '')
-    .replace(/Maarif\s+Modeli\s+İlk\s+Aşama\s+Matematik\s+Soru\s+Bankası/gi, '')
-    .replace(/345\s+Yayınları|Bilgi\s+Sarmal|Özdebir|Töder|3D\s+Yayınları|Palme|Karekök|Acil\s+Matematik|Orijinal/gi, '')
-    .replace(/Tema\s+Testi\s*[-–]?\s*\d*/gi, '')
-    .replace(/ÖSYM\s+TİPİ\s*[-–]?\s*\d*/gi, '')
-    .replace(/Sayfa\s*\d+/gi, '')
+    // 1) Boşluklu yazılmış büyük harf yayınevi/kitap başlıklarını temizle (örn: O R İ J İ N A L)
+    .replace(/\b(?:[A-ZÇĞİÖŞÜ]\s+){4,}[A-ZÇĞİÖŞÜ]\b/g, '')
+    // 2) Herhangi bir yayınevi / soru bankası / fasikül kalıbını anonimleştir (isim isim değil, genel kural)
+    .replace(/[A-ZÇĞİÖŞÜa-zçğıöşü0-9]+\s*(?:Yayınları|Yayıncılık|Basım|Eğitim\s+Kurumları|Soru\s+Bankası|Fasikülü|Denemeleri)/gi, randomName)
+    .replace(/(?:KAZANIMLARLA\s+ÖĞRETEN\s+SORULAR|ÖSYM\s+TARZI\s+SORULAR|YENİ\s+NESİL\s+SORULAR|TEMEL\s+KAVRAMLAR\s+TESTİ)/gi, '')
+    .replace(/(?:TEST|Tema\s+Testi|ÖSYM\s+TİPİ|Sayfa|Bölüm|Ünite)\s*[-–:#]?\s*\d*/gi, '')
+    // 3) PDF yazı tipi bozulması sembollerini temizle
+    .replace(/[ΣÅ@]{1,}/g, ' ')
     .replace(/\b\d{1,3}\s*[-–]\s*\d{1,3}\.\s*soruları\s+aşağıdaki\s+bilgilere\s+göre.*?cevaplayınız\.?/gi, '')
     .replace(/^\s*[\d.,\s-]{1,12}/, '')
     .replace(/\s{2,}/g, ' ')
@@ -612,11 +617,14 @@ function sanitizeQuestionForStudent(text) {
 }
 
 function isCleanCompleteQuestion(q) {
+  // Ham PDF sayfa dökümlerini (vault-page-*) doğrudan ele; sadece tam ve temiz sorular geçer
+  if (String(q?.id || '').startsWith('vault-page-')) return false;
   const txt = sanitizeQuestionForStudent(q?.questionText || '');
-  if (txt.length < 45) return false;
-  const hasBadArtifacts = /(BİLGİSARMAL|B İ L G İ|f x mx|0000-16|a b c)/.test(q?.questionText || '');
+  if (txt.length < 40) return false;
+  // Bozuk PDF karakteri veya yarım kesilmiş satır varsa ele
+  const hasBadArtifacts = /(?:[ΣÅ@]|f\s+x\s+mx|0000-16)/.test(q?.questionText || '');
   if (hasBadArtifacts) return false;
-  const endsProperly = /\?|kaçtır|nedir|hangisidir|olabilir|olamaz|bulunuz|eşitlenir/i.test(txt);
+  const endsProperly = /\?|kaçtır|nedir|hangisidir|olabilir|olamaz|bulunuz|eşitlenir|dir\.|tür\./i.test(txt);
   return endsProperly && Array.isArray(q?.options) && q.options.length >= 4;
 }
 
