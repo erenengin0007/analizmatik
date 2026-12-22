@@ -76,15 +76,21 @@ async function getAllVaultQuestions() {
 async function saveQuestionsToVault(items) {
   const existing = await getAllVaultQuestions();
   const existingFingerprints = new Set(
-    existing.map((q) => String(q.questionText || '').trim().toLowerCase().slice(0, 75))
+    existing.map((q) =>
+      q.croppedDiagramUrl
+        ? String(q.id || '')
+        : String(q.questionText || '').trim().toLowerCase().slice(0, 75)
+    )
   );
   const db = await openTwinVaultDB();
   await new Promise((resolve, reject) => {
     const tx = db.transaction('twin_questions', 'readwrite');
     const store = tx.objectStore('twin_questions');
     items.forEach((item) => {
-      const fp = String(item.questionText || '').trim().toLowerCase().slice(0, 75);
-      if (!existingFingerprints.has(fp)) {
+      const fp = item.croppedDiagramUrl
+        ? String(item.id || '')
+        : String(item.questionText || '').trim().toLowerCase().slice(0, 75);
+      if (fp && !existingFingerprints.has(fp)) {
         existingFingerprints.add(fp);
         store.put(item);
       }
@@ -2194,7 +2200,7 @@ Her soru için:
 SADECE geçerli JSON döndür:
 { "questions": [ { "questionText": "...", "diagramBbox": [100, 50, 400, 450], "options": [], "correctOption": "", "solutionSteps": "" } ] }`;
 
-        const rawJson = await callGeminiSecure({
+        let rawJson = await callGeminiSecure({
           parts: [
             { text: cropPrompt },
             { inlineData: { mimeType: 'image/jpeg', data: pageBase64 } }
@@ -2204,10 +2210,29 @@ SADECE geçerli JSON döndür:
 
         if (!rawJson) {
           setVaultProcessingStatus(
-            `Sayfa ${p}: Yapay zekâdan yanıt alınamadı. Lütfen internet/API bağlantınızı kontrol edin (Toplam eklenen: ${totalCropped}).`
+            `Sayfa ${p}/${maxPages}: API geçici yanıt vermedi, tekrar deneniyor (Toplam: ${totalCropped})...`
           );
-          notify(`Sayfa ${p} için API yanıtı alınamadı, işlem durduruldu.`);
-          break;
+          await new Promise((r) => setTimeout(r, 1800));
+          let retryRaw = null;
+          for (let attempt = 1; attempt <= 2; attempt++) {
+            if (vaultAbortRef.current) break;
+            retryRaw = await callGeminiSecure({
+              parts: [
+                { text: cropPrompt },
+                { inlineData: { mimeType: 'image/jpeg', data: pageBase64 } }
+              ],
+              responseMimeType: 'application/json'
+            });
+            if (retryRaw) break;
+            await new Promise((r) => setTimeout(r, 2000 * attempt));
+          }
+          if (!retryRaw) {
+            setVaultProcessingStatus(
+              `Sayfa ${p}/${maxPages} atlandı (API yanıt vermedi), sıradaki sayfadan devam ediliyor... (Toplam: ${totalCropped})`
+            );
+            continue;
+          }
+          rawJson = retryRaw;
         }
 
         try {
@@ -2248,8 +2273,10 @@ SADECE geçerli JSON döndür:
             }
           }
         } catch (err) {
-          setVaultProcessingStatus(`Sayfa ${p} JSON okunamadı: ${err?.message || 'Hata'}`);
+          setVaultProcessingStatus(`Sayfa ${p}/${maxPages} okunurken hata oluştu, devam ediliyor...`);
         }
+        // Sekme arka plandayken hız sınırına takılmamak için kısa bekleme
+        await new Promise((r) => setTimeout(r, 600));
       }
 
       setVaultQuestions(await getAllVaultQuestions());
