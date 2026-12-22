@@ -4873,6 +4873,48 @@ SADECE geçerli JSON döndür:
 
             {founderTab === 'havuz' ? (
               <div className="space-y-4 text-xs">
+                {/* SINIF, BRANŞ VE KONU ETİKETİ SEÇİMİ */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3.5 rounded-xl bg-stone-50 border border-stone-200">
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">Sınıf / Sınav Düzeyi</label>
+                    <select
+                      value={vaultGrade}
+                      onChange={(e) => setVaultGrade(e.target.value)}
+                      className="w-full px-2.5 py-2 rounded-lg border border-stone-300 bg-white font-semibold"
+                    >
+                      {GRADE_OPTIONS.map((g) => (
+                        <option key={g} value={g}>
+                          {g}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">Branş (Ders)</label>
+                    <select
+                      value={vaultSubject}
+                      onChange={(e) => setVaultSubject(e.target.value)}
+                      className="w-full px-2.5 py-2 rounded-lg border border-stone-300 bg-white font-semibold"
+                    >
+                      {SUBJECT_OPTIONS.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">Konu / Ünite Etiketi (İsteğe Bağlı)</label>
+                    <input
+                      type="text"
+                      value={vaultUnitTag}
+                      onChange={(e) => setVaultUnitTag(e.target.value)}
+                      placeholder="Örn: Üçgenler, Basınç, Logaritma"
+                      className="w-full px-2.5 py-2 rounded-lg border border-stone-300 bg-white"
+                    />
+                  </div>
+                </div>
+
                 {/* TEK VE TEMİZ: PDF'TEN SORU SORU EKSİKSİZ TARAMA */}
                 <div className="p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50/70 flex flex-col sm:flex-row items-center justify-between gap-3">
                   <div className="text-xs space-y-0.5">
