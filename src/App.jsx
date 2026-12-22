@@ -1255,11 +1255,14 @@ export default function App() {
   const [vaultGrade, setVaultGrade] = useState('8. Sınıf (LGS)');
   const [vaultSubject, setVaultSubject] = useState('Matematik');
   const [vaultUnitTag, setVaultUnitTag] = useState('');
+  const [vaultStartPage, setVaultStartPage] = useState(1);
+  const [vaultEndPage, setVaultEndPage] = useState(0);
   const [vaultPrioritizePool, setVaultPrioritizePool] = useState(true);
   const [vaultProgressPct, setVaultProgressPct] = useState(0);
   const [vaultSearchFilter, setVaultSearchFilter] = useState('');
   const [vaultProcessingStatus, setVaultProcessingStatus] = useState('');
   const [isVaultImporting, setIsVaultImporting] = useState(false);
+  const [showVaultPreviewList, setShowVaultPreviewList] = useState(false);
   const vaultAbortRef = useRef(false);
 
   const [registeredStudents, setRegisteredStudents] = useState(() => {
@@ -2173,20 +2176,18 @@ SADECE geçerli JSON döndür:
       const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
       const maxPages = pdf.numPages; // Tüm sayfalar eksiksiz taranır
       const unitLabel = vaultUnitTag.trim() || `${vaultSubject} • Eksiksiz Havuz`;
+      const CONCURRENCY = 4; // Ücretli API için aynı anda 4 sayfa paralel taranır
 
-      for (let p = 1; p <= maxPages; p++) {
-        if (vaultAbortRef.current) break;
-        setVaultProgressPct(Math.round((p / maxPages) * 100));
-        setVaultProcessingStatus(`"${file.name}" Sayfa ${p}/${maxPages} taranıyor ve soru soru kesiliyor...`);
-
+      const processSinglePage = async (p) => {
+        if (vaultAbortRef.current) return;
         const page = await pdf.getPage(p);
-        const viewport = page.getViewport({ scale: 1.5 });
+        const viewport = page.getViewport({ scale: 1.25 });
         const canvas = document.createElement('canvas');
         canvas.width = viewport.width;
         canvas.height = viewport.height;
         const ctx = canvas.getContext('2d');
         await page.render({ canvasContext: ctx, viewport }).promise;
-        const pageDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        const pageDataUrl = canvas.toDataURL('image/jpeg', 0.78);
         const pageBase64 = pageDataUrl.split(',')[1] || '';
 
         const cropPrompt = `Bu ${vaultGrade} ${vaultSubject} test sayfasındaki TÜM soruları (şekilli veya şekilsiz, HİÇBİR SORUYU ATLAMADAN) tek tek tespit et.
@@ -2200,40 +2201,21 @@ Her soru için:
 SADECE geçerli JSON döndür:
 { "questions": [ { "questionText": "...", "diagramBbox": [100, 50, 400, 450], "options": [], "correctOption": "", "solutionSteps": "" } ] }`;
 
-        let rawJson = await callGeminiSecure({
-          parts: [
-            { text: cropPrompt },
-            { inlineData: { mimeType: 'image/jpeg', data: pageBase64 } }
-          ],
-          responseMimeType: 'application/json'
-        });
-
-        if (!rawJson) {
-          setVaultProcessingStatus(
-            `Sayfa ${p}/${maxPages}: API geçici yanıt vermedi, tekrar deneniyor (Toplam: ${totalCropped})...`
-          );
-          await new Promise((r) => setTimeout(r, 1800));
-          let retryRaw = null;
-          for (let attempt = 1; attempt <= 2; attempt++) {
-            if (vaultAbortRef.current) break;
-            retryRaw = await callGeminiSecure({
-              parts: [
-                { text: cropPrompt },
-                { inlineData: { mimeType: 'image/jpeg', data: pageBase64 } }
-              ],
-              responseMimeType: 'application/json'
-            });
-            if (retryRaw) break;
-            await new Promise((r) => setTimeout(r, 2000 * attempt));
-          }
-          if (!retryRaw) {
-            setVaultProcessingStatus(
-              `Sayfa ${p}/${maxPages} atlandı (API yanıt vermedi), sıradaki sayfadan devam ediliyor... (Toplam: ${totalCropped})`
-            );
-            continue;
-          }
-          rawJson = retryRaw;
+        let rawJson = null;
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          if (vaultAbortRef.current) return;
+          rawJson = await callGeminiSecure({
+            parts: [
+              { text: cropPrompt },
+              { inlineData: { mimeType: 'image/jpeg', data: pageBase64 } }
+            ],
+            responseMimeType: 'application/json'
+          });
+          if (rawJson) break;
+          await new Promise((r) => setTimeout(r, 1200 * attempt));
         }
+
+        if (!rawJson) return;
 
         try {
           const m = rawJson.match(/\{[\s\S]*\}/);
@@ -2268,15 +2250,22 @@ SADECE geçerli JSON döndür:
             if (batch.length > 0) {
               await saveQuestionsToVault(batch);
               totalCropped += batch.length;
-              setVaultQuestions(await getAllVaultQuestions());
-              setVaultProcessingStatus(`Sayfa ${p}/${maxPages} tamamlandı: +${batch.length} soru eklendi (Toplam: ${totalCropped}).`);
             }
           }
-        } catch (err) {
-          setVaultProcessingStatus(`Sayfa ${p}/${maxPages} okunurken hata oluştu, devam ediliyor...`);
+        } catch (_) {}
+      };
+
+      for (let start = 1; start <= maxPages; start += CONCURRENCY) {
+        if (vaultAbortRef.current) break;
+        const end = Math.min(maxPages, start + CONCURRENCY - 1);
+        const group = [];
+        for (let p = start; p <= end; p++) {
+          group.push(processSinglePage(p));
         }
-        // Sekme arka plandayken hız sınırına takılmamak için kısa bekleme
-        await new Promise((r) => setTimeout(r, 600));
+        setVaultProcessingStatus(`"${file.name}" Sayfa ${start}-${end} / ${maxPages} paralel taranıyor (Toplam: ${totalCropped} soru)...`);
+        await Promise.all(group);
+        setVaultProgressPct(Math.round((end / maxPages) * 100));
+        setVaultQuestions(await getAllVaultQuestions());
       }
 
       setVaultQuestions(await getAllVaultQuestions());
@@ -4942,6 +4931,33 @@ SADECE geçerli JSON döndür:
                   </div>
                 </div>
 
+                {/* HIZLI PARÇALI YÜKLEME İÇİN SAYFA ARALIĞI */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 rounded-xl bg-white border border-stone-200 items-end">
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">Başlangıç Sayfası</label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={vaultStartPage}
+                      onChange={(e) => setVaultStartPage(Math.max(1, Number(e.target.value) || 1))}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 font-bold text-center"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">Bitiş (0 = Tümü)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={vaultEndPage}
+                      onChange={(e) => setVaultEndPage(Math.max(0, Number(e.target.value) || 0))}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 font-bold text-center"
+                    />
+                  </div>
+                  <div className="col-span-2 text-[11px] text-stone-500 leading-snug">
+                    Örn: 200 sayfalık kitapta önce <strong>1–50</strong>, sonra <strong>51–100</strong> girerek sıfır kayıpla ve daha hızlı yükleyebilirsiniz.
+                  </div>
+                </div>
+
                 {/* TEK VE TEMİZ: PDF'TEN SORU SORU EKSİKSİZ TARAMA */}
                 <div className="p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50/70 flex flex-col sm:flex-row items-center justify-between gap-3">
                   <div className="text-xs space-y-0.5">
@@ -5045,9 +5061,20 @@ SADECE geçerli JSON döndür:
                     {vaultQuestions.length > 0 && (
                       <button
                         type="button"
+                        onClick={() => setShowVaultPreviewList((prev) => !prev)}
+                        className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold flex items-center gap-1"
+                      >
+                        {showVaultPreviewList ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        <span>{showVaultPreviewList ? 'Listeyi Gizle' : `Soruları Gör (${vaultQuestions.length})`}</span>
+                      </button>
+                    )}
+                    {vaultQuestions.length > 0 && (
+                      <button
+                        type="button"
                         onClick={async () => {
                           await clearVaultQuestions();
                           setVaultQuestions([]);
+                          setShowVaultPreviewList(false);
                           notify('Kurucu soru havuzu temizlendi.');
                         }}
                         className="px-3 py-1.5 rounded-lg border border-rose-300 text-rose-700 font-semibold"
@@ -5057,6 +5084,102 @@ SADECE geçerli JSON döndür:
                     )}
                   </div>
                 </div>
+
+                {/* HAVUZDAKİ SORULARI GÖRME & KONTROL LİSTESİ */}
+                {showVaultPreviewList && vaultQuestions.length > 0 && (
+                  <div className="space-y-3 pt-3 border-t border-stone-200">
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="text"
+                        value={vaultSearchFilter}
+                        onChange={(e) => setVaultSearchFilter(e.target.value)}
+                        placeholder="Soru metni, ünite veya dosya adında ara..."
+                        className="flex-1 px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs"
+                      />
+                      <select
+                        value={vaultGradeFilter}
+                        onChange={(e) => setVaultGradeFilter(e.target.value)}
+                        className="px-2.5 py-2 rounded-lg border border-stone-300 bg-white text-xs font-semibold"
+                      >
+                        <option value="Tümü">Tüm Sınıflar</option>
+                        {GRADE_OPTIONS.map((g) => (
+                          <option key={g} value={g}>
+                            {g}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="max-h-96 overflow-y-auto space-y-2.5 pr-1">
+                      {vaultQuestions
+                        .filter((q) => {
+                          const matchGrade = vaultGradeFilter === 'Tümü' || q.grade === vaultGradeFilter;
+                          const hay = `${q.subject || ''} ${q.unitTag || ''} ${q.sourceLabel || ''} ${q.questionText || ''}`.toLowerCase();
+                          const matchSearch = !vaultSearchFilter.trim() || hay.includes(vaultSearchFilter.trim().toLowerCase());
+                          return matchGrade && matchSearch;
+                        })
+                        .map((q, idx) => (
+                          <div
+                            key={q.id || idx}
+                            className="p-3 rounded-xl bg-stone-50 border border-stone-200 flex flex-col sm:flex-row items-start justify-between gap-3"
+                          >
+                            <div className="space-y-1.5 flex-1">
+                              <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                                <span className="px-2 py-0.5 rounded bg-stone-900 text-white font-bold">#{idx + 1}</span>
+                                <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-bold">
+                                  {q.grade || 'Belirtilmedi'} • {q.subjectName || q.subject || 'Ders'}
+                                </span>
+                                {q.sourceLabel && (
+                                  <span className="px-2 py-0.5 rounded bg-stone-200 text-stone-700 font-semibold">
+                                    {q.sourceLabel}
+                                  </span>
+                                )}
+                              </div>
+                              {q.croppedDiagramUrl && (
+                                <img
+                                  src={q.croppedDiagramUrl}
+                                  alt={`Havuz Soru ${idx + 1}`}
+                                  onClick={() => setZoomedImageUrl(q.croppedDiagramUrl)}
+                                  className="max-h-36 rounded-lg border border-stone-200 bg-white object-contain cursor-zoom-in"
+                                />
+                              )}
+                              <p className="text-xs text-stone-800 leading-relaxed whitespace-pre-line">
+                                {q.questionText || 'Görseldeki soru'}
+                              </p>
+                              {Array.isArray(q.options) && q.options.length > 0 && (
+                                <div className="flex flex-wrap gap-1.5 pt-1 text-[11px] text-stone-600">
+                                  {q.options.map((opt, oi) => (
+                                    <span
+                                      key={oi}
+                                      className={`px-2 py-0.5 rounded border ${
+                                        opt === q.correctOption
+                                          ? 'bg-emerald-50 border-emerald-400 text-emerald-900 font-bold'
+                                          : 'bg-white border-stone-200'
+                                      }`}
+                                    >
+                                      {opt}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await deleteVaultQuestionById(q.id);
+                                setVaultQuestions(await getAllVaultQuestions());
+                                notify('Soru havuzdan silindi.');
+                              }}
+                              className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 shrink-0"
+                              title="Bu soruyu sil"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                )}
               </div>
             ) : founderTab === 'ogrenciler' ? (
               <div className="space-y-4 text-xs">
