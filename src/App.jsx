@@ -2174,35 +2174,37 @@ SADECE geçerli JSON döndür:
 
       const buf = await file.arrayBuffer();
       const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
-      const maxPages = pdf.numPages; // Tüm sayfalar eksiksiz taranır
+      const startPage = Math.max(1, Math.min(pdf.numPages, Number(vaultStartPage) || 1));
+      const endPage = Number(vaultEndPage) > 0 ? Math.min(pdf.numPages, Number(vaultEndPage)) : pdf.numPages;
+      const maxPages = Math.max(startPage, endPage);
       const unitLabel = vaultUnitTag.trim() || `${vaultSubject} • Eksiksiz Havuz`;
-      const CONCURRENCY = 4; // Ücretli API için aynı anda 4 sayfa paralel taranır
+      const CONCURRENCY = 2; // Kayıp sayfa ve JSON kesilmesini önlemek için dengeli paralel tarama
 
       const processSinglePage = async (p) => {
         if (vaultAbortRef.current) return;
         const page = await pdf.getPage(p);
-        const viewport = page.getViewport({ scale: 1.25 });
+        const viewport = page.getViewport({ scale: 1.6 });
         const canvas = document.createElement('canvas');
         canvas.width = viewport.width;
         canvas.height = viewport.height;
         const ctx = canvas.getContext('2d');
         await page.render({ canvasContext: ctx, viewport }).promise;
-        const pageDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+        const pageDataUrl = canvas.toDataURL('image/jpeg', 0.85);
         const pageBase64 = pageDataUrl.split(',')[1] || '';
 
-        const cropPrompt = `Bu ${vaultGrade} ${vaultSubject} test sayfasındaki TÜM soruları (şekilli veya şekilsiz, HİÇBİR SORUYU ATLAMADAN) tek tek tespit et.
+        const cropPrompt = `Bu ${vaultGrade} ${vaultSubject} test sayfasındaki TÜM soruları (uzun yeni nesil, tablolu, grafikli, şekilli veya klasik fark etmeksizin HİÇBİR SORUYU ATLAMADAN) tek tek tespit et.
 Yayınevi logosu, filigran, sayfa numarası ve başlıkları DIŞARIDA BIRAK.
 Her soru için:
 - "questionText": Sorunun eksiksiz temiz metni (yayınevi adı olmadan)
-- "diagramBbox": Varsa SADECE şeklin/diyagramın koordinatları [ymin, xmin, ymax, xmax] (0-1000 arası tam sayı), yoksa tüm sorunun koordinatlarını [ymin, xmin, ymax, xmax] ver
+- "diagramBbox": Sorunun tamamını (uzun metin + görsel/şekil + şıklar birlikte) kapsayan koordinatları [ymin, xmin, ymax, xmax] (0-1000 arası tam sayı) olarak MUTLAKA ver.
 - "options": ["A) ...", "B) ...", "C) ...", "D) ..."]
 - "correctOption": "B) ..."
 - "solutionSteps": "Kısa çözüm"
 SADECE geçerli JSON döndür:
-{ "questions": [ { "questionText": "...", "diagramBbox": [100, 50, 400, 450], "options": [], "correctOption": "", "solutionSteps": "" } ] }`;
+{ "questions": [ { "questionText": "...", "diagramBbox": [100, 50, 450, 480], "options": [], "correctOption": "", "solutionSteps": "" } ] }`;
 
         let rawJson = null;
-        for (let attempt = 1; attempt <= 3; attempt++) {
+        for (let attempt = 1; attempt <= 4; attempt++) {
           if (vaultAbortRef.current) return;
           rawJson = await callGeminiSecure({
             parts: [
@@ -2212,7 +2214,7 @@ SADECE geçerli JSON döndür:
             responseMimeType: 'application/json'
           });
           if (rawJson) break;
-          await new Promise((r) => setTimeout(r, 1200 * attempt));
+          await new Promise((r) => setTimeout(r, 1800 * attempt));
         }
 
         if (!rawJson) return;
@@ -2255,16 +2257,16 @@ SADECE geçerli JSON döndür:
         } catch (_) {}
       };
 
-      for (let start = 1; start <= maxPages; start += CONCURRENCY) {
+      for (let start = startPage; start <= maxPages; start += CONCURRENCY) {
         if (vaultAbortRef.current) break;
         const end = Math.min(maxPages, start + CONCURRENCY - 1);
         const group = [];
         for (let p = start; p <= end; p++) {
           group.push(processSinglePage(p));
         }
-        setVaultProcessingStatus(`"${file.name}" Sayfa ${start}-${end} / ${maxPages} paralel taranıyor (Toplam: ${totalCropped} soru)...`);
+        setVaultProcessingStatus(`"${file.name}" Sayfa ${start}-${end} / ${maxPages} taranıyor (Toplam: ${totalCropped} soru)...`);
         await Promise.all(group);
-        setVaultProgressPct(Math.round((end / maxPages) * 100));
+        setVaultProgressPct(Math.round(((end - startPage + 1) / (maxPages - startPage + 1)) * 100));
         setVaultQuestions(await getAllVaultQuestions());
       }
 
