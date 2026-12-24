@@ -1562,12 +1562,12 @@ export default function App() {
       } else if (!isExamSubmitted) {
         const keyMap = { a: 0, b: 1, c: 2, d: 3, e: 4 };
         const idx = keyMap[e.key.toLowerCase()];
-        const currentQ = qList[focusedQuestionIdx];
-        if (idx !== undefined && currentQ?.options?.[idx]) {
-          const opt = currentQ.options[idx];
+        if (idx !== undefined && qList[focusedQuestionIdx]?.options?.[idx]) {
+          const opt = qList[focusedQuestionIdx].options[idx];
+          const qId = qList[focusedQuestionIdx].id;
           setSelectedQuestionChoices((prev) => ({
             ...prev,
-            [currentQ.id]: prev[currentQ.id] === opt ? '' : opt
+            [qId]: prev[qId] === opt ? '' : opt
           }));
         }
       }
@@ -1576,53 +1576,11 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeReport, activeTab, focusedQuestionIdx, isExamSubmitted]);
 
-  useEffect(() => {
-    if (!isTimerRunning || isUntimedMode || isExamSubmitted) return;
-    const id = setInterval(() => {
-      setTimerSeconds((prev) => {
-        if (prev <= 1) {
-          clearInterval(id);
-          setIsTimerRunning(false);
-          if (autoSubmitOnTimeout && activeReport?.twinQuestions?.length > 0) {
-            setIsExamSubmitted(true);
-            setShowAnswerKey(true);
-            notify('Süre doldu! Test otomatik olarak değerlendirildi ve cevap anahtarı açıldı.');
-          }
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(id);
-  }, [isTimerRunning, isUntimedMode, isExamSubmitted, autoSubmitOnTimeout, activeReport]);
-
-  const safeCopyToClipboard = (key, text) => {
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(text);
-      } else {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.left = '-9999px';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-      }
-      notify('Panoya kopyalandı!');
-    } catch (_) {}
-  };
-
-  const compressImageFile = (file, maxWidth = 1280, quality = 0.78) =>
+  const compressImageFile = (file, maxWidth = 1400, quality = 0.85) =>
     new Promise((resolve) => {
       const reader = new FileReader();
-      reader.onload = () => {
-        const result = String(reader.result || '');
-        if (!file.type?.startsWith('image/')) {
-          resolve({ previewUrl: '', base64: result.includes(',') ? result.split(',')[1] : '', mimeType: file.type || 'application/pdf' });
-          return;
-        }
+      reader.onload = (ev) => {
+        const result = ev.target?.result || '';
         const img = new Image();
         img.onload = () => {
           const scale = img.width > maxWidth ? maxWidth / img.width : 1;
@@ -2191,17 +2149,15 @@ SADECE geçerli JSON döndür:
         await page.render({ canvasContext: ctx, viewport }).promise;
         const pageDataUrl = canvas.toDataURL('image/jpeg', 0.85);
         const pageBase64 = pageDataUrl.split(',')[1] || '';
-
-        const cropPrompt = `Bu ${vaultGrade} ${vaultSubject} test sayfasındaki TÜM soruları (uzun yeni nesil, tablolu, grafikli, şekilli veya klasik fark etmeksizin HİÇBİR SORUYU ATLAMADAN) tek tek tespit et.
-Yayınevi logosu, filigran, sayfa numarası ve başlıkları DIŞARIDA BIRAK.
-Her soru için:
-- "questionText": Sorunun eksiksiz temiz metni (yayınevi adı olmadan)
-- "diagramBbox": Sorunun tamamını (uzun metin + görsel/şekil + şıklar birlikte) kapsayan koordinatları [ymin, xmin, ymax, xmax] (0-1000 arası tam sayı) olarak MUTLAKA ver.
-- "options": ["A) ...", "B) ...", "C) ...", "D) ..."]
-- "correctOption": "B) ..."
-- "solutionSteps": "Kısa çözüm"
-SADECE geçerli JSON döndür:
-{ "questions": [ { "questionText": "...", "diagramBbox": [100, 50, 450, 480], "options": [], "correctOption": "", "solutionSteps": "" } ] }`;
+        const cropPrompt = `Bu ${vaultGrade} ${vaultSubject} sayfasındaki TÜM soruların (uzun yeni nesil, şekilli, tablolu, grafikli veya klasik HİÇBİRİNİ ATLAMADAN) sadece kutu koordinatlarını bul.
+Yayınevi logosu, filigran ve sayfa numarasını dışarıda bırak.
+Uzun soru metni yazma (JSON kesilmesin!). SADECE şu hafif JSON formatını döndür:
+{
+  "questions": [
+    { "bbox": [ymin, xmin, ymax, xmax], "correct": "B", "topic": "Kısa Konu" }
+  ]
+}
+Koordinatlar 0-1000 arası tam sayı olmalı ve her soru için soru numarası + tüm metin + şekil + şıkların tamamını kapsamalıdır.`;
 
         let rawJson = null;
         for (let attempt = 1; attempt <= 4; attempt++) {
@@ -2214,7 +2170,7 @@ SADECE geçerli JSON döndür:
             responseMimeType: 'application/json'
           });
           if (rawJson) break;
-          await new Promise((r) => setTimeout(r, 1800 * attempt));
+          await new Promise((r) => setTimeout(r, 1500 * attempt));
         }
 
         if (!rawJson) return;
@@ -2227,25 +2183,27 @@ SADECE geçerli JSON döndür:
             const batch = [];
             for (let idx = 0; idx < qList.length; idx++) {
               const q = qList[idx];
+              const box = q.bbox || q.diagramBbox;
               let croppedUrl = '';
-              if (Array.isArray(q.diagramBbox) && q.diagramBbox.length === 4) {
-                croppedUrl = await cropDiagramFromPageBase64(pageDataUrl, q.diagramBbox);
+              if (Array.isArray(box) && box.length === 4) {
+                croppedUrl = await cropDiagramFromPageBase64(pageDataUrl, box);
               }
-              if ((q.questionText && String(q.questionText).trim().length > 5) || croppedUrl) {
+              if (croppedUrl) {
+                const ansLetter = String(q.correct || 'A').trim().toUpperCase().slice(0, 1);
                 batch.push({
                   id: `vault-crop-${Date.now()}-${p}-${idx}`,
                   grade: vaultGrade,
                   subjectName: vaultSubject,
-                  unitTag: unitLabel,
-                  subject: unitLabel,
+                  unitTag: q.topic || unitLabel,
+                  subject: q.topic || unitLabel,
                   sourceLabel: `${file.name} (S.${p})`,
                   croppedDiagramUrl: croppedUrl,
                   pageImageBase64: '',
-                  questionText: sanitizeQuestionForStudent(cleanMathText(q.questionText || 'Görseldeki soruyu inceleyiniz.')),
-                  options: (q.options || []).map((o) => cleanMathText(o)),
-                  correctOption: cleanMathText(q.correctOption || ''),
+                  questionText: `${q.topic || vaultSubject} • Görseldeki soruyu inceleyerek doğru seçeneği işaretleyiniz.`,
+                  options: vaultGrade.includes('8. Sınıf') ? ['A)', 'B)', 'C)', 'D)'] : ['A)', 'B)', 'C)', 'D)', 'E)'],
+                  correctOption: `${ansLetter})`,
                   distractorTrap: '',
-                  solutionSteps: cleanMathText(q.solutionSteps || '')
+                  solutionSteps: `Doğru cevap: ${ansLetter} seçeneğidir.`
                 });
               }
             }
