@@ -2141,13 +2141,13 @@ SADECE geçerli JSON döndür:
       const processSinglePage = async (p) => {
         if (vaultAbortRef.current) return;
         const page = await pdf.getPage(p);
-        const viewport = page.getViewport({ scale: 1.6 });
+        const viewport = page.getViewport({ scale: 1.15 });
         const canvas = document.createElement('canvas');
         canvas.width = viewport.width;
         canvas.height = viewport.height;
         const ctx = canvas.getContext('2d');
         await page.render({ canvasContext: ctx, viewport }).promise;
-        const pageDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        const pageDataUrl = canvas.toDataURL('image/jpeg', 0.65);
         const pageBase64 = pageDataUrl.split(',')[1] || '';
         const cropPrompt = `Bu ${vaultGrade} ${vaultSubject} sayfasındaki TÜM soruların (uzun yeni nesil, şekilli, tablolu, grafikli veya klasik HİÇBİRİNİ ATLAMADAN) sadece kutu koordinatlarını bul.
 Yayınevi logosu, filigran ve sayfa numarasını dışarıda bırak.
