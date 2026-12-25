@@ -2157,7 +2157,7 @@ SADECE geçerli JSON döndür:
       const processSinglePage = async (p) => {
         if (vaultAbortRef.current) return;
 
-        // 1) PDF sayfasını canvas üzerine çiz ve base64 görselini üret
+        // 1) PDF sayfasını canvas üzerine çiz ve base64 görselini üret (Vercel 4.5MB limitine takılmayan boyut)
         let pageDataUrl = '';
         let pageBase64 = '';
         try {
