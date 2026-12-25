@@ -2177,11 +2177,11 @@ SADECE geçerli JSON döndür:
         }
         if (!pageBase64) return;
 
-        // 2) Hızlı ve eksiksiz kırpma: tüm soruları al, logo/kenar şeridini kutunun dışında bırak
-        const cropPrompt = `Bu ${vaultGrade} ${vaultSubject} test sayfasındaki TÜM soruları numarasına göre (1, 2, 3...) bul.
-Her soru için bbox [ymin, xmin, ymax, xmax] sınırlarını o sorunun metni, şekli ve şıklarını içine alacak şekilde ver.
-Yandaki yayınevi logosu, kenar şeridi, QR kod ve sayfa numarasını kutunun dışında bırak.
-SADECE şu JSON formatını döndür:
+        // 2) Hızlı ve eksiksiz kırpma: her soruyu kendi gerçek boyutuna göre al, logo/kenar şeridini dışarıda bırak
+        const cropPrompt = `Bu ${vaultGrade} ${vaultSubject} test sayfasındaki TÜM soruları (kazanım, klasik, şekilli, yeni nesil fark etmeksizin) bul.
+Her soruyu kendi gerçek boyutuna ve uzunluğuna göre (küçük soruysa küçük kutu, uzun soruysa büyük kutu) sıkıca saracak bbox [ymin, xmin, ymax, xmax] ver.
+Yandaki yayınevi logosu, filigran, QR kod, test başlığı ve sayfa numarasını kutunun DIŞINDA bırak.
+SADECE geçerli JSON döndür:
 {
   "questions": [
     { "no": 1, "bbox": [ymin, xmin, ymax, xmax] }
