@@ -1631,6 +1631,7 @@ export default function App() {
   const [vaultProcessingStatus, setVaultProcessingStatus] = useState('');
   const [isVaultImporting, setIsVaultImporting] = useState(false);
   const [showVaultPreviewList, setShowVaultPreviewList] = useState(false);
+  const [vaultPasteText, setVaultPasteText] = useState('');
   const vaultAbortRef = useRef(false);
 
   const [registeredStudents, setRegisteredStudents] = useState(() => {
@@ -5410,6 +5411,75 @@ Koordinatlar 0-1000 arası tam sayı olmalı.`;
                   >
                     {isVaultImporting ? `İndeksleniyor... (%${vaultProgressPct})` : 'Tüm Kitabı Hızlı Yükle'}
                   </button>
+                </div>
+
+                {/* DİREKT METİN OLARAK YAPIŞTIR & HAVUZA EKLE (0 KOTA • HATASIZ) */}
+                <div className="p-4 rounded-2xl border border-emerald-300 bg-white space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="font-bold text-stone-900 flex items-center gap-1.5">
+                      <PenTool className="w-4 h-4 text-emerald-700" />
+                      <span>Metin Olarak Direkt Yapıştır &amp; Havuza Ekle (0 Kota • Hatasız)</span>
+                    </div>
+                    <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                      Sınıf/Ders: {vaultGrade} • {vaultSubject}
+                    </span>
+                  </div>
+                  <textarea
+                    rows={4}
+                    value={vaultPasteText}
+                    onChange={(e) => setVaultPasteText(e.target.value)}
+                    placeholder="Kitaptan veya Word/PDF dosyasından kopyaladığınız soru/konu metnini buraya direkt yapıştırın..."
+                    className="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs outline-none focus:border-emerald-700 bg-stone-50"
+                  />
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setVaultPasteText('')}
+                      className="px-3 py-1.5 rounded-lg border border-stone-300 text-stone-600 font-semibold"
+                    >
+                      Temizle
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const raw = vaultPasteText.trim();
+                        if (raw.length < 15) {
+                          notify('Lütfen en az 15 karakterlik geçerli bir metin yapıştırın.');
+                          return;
+                        }
+                        const unitLabel = vaultUnitTag.trim() || `${vaultSubject} • Metin Havuzu`;
+                        // Uzun metinleri 2500 karakterlik temiz parçalara bölerek kaydet
+                        const chunks = [];
+                        for (let i = 0; i < raw.length; i += 2500) {
+                          const part = sanitizeQuestionForStudent(cleanMathText(raw.slice(i, i + 2500)));
+                          if (part.length > 20) chunks.push(part);
+                        }
+                        const newItems = chunks.map((text, idx) => ({
+                          id: `vault-paste-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+                          grade: vaultGrade,
+                          subjectName: vaultSubject,
+                          unitTag: unitLabel,
+                          subject: unitLabel,
+                          sourceLabel: `Metin Yapıştır (${idx + 1}/${chunks.length})`,
+                          croppedDiagramUrl: '',
+                          pageImageBase64: '',
+                          questionText: text,
+                          options: [],
+                          correctOption: '',
+                          distractorTrap: '',
+                          solutionSteps: ''
+                        }));
+                        await saveQuestionsToVault(newItems);
+                        setVaultQuestions(await getAllVaultQuestions());
+                        setVaultPasteText('');
+                        setVaultProcessingStatus(`${newItems.length} temiz metin bloğu havuza başarıyla eklendi!`);
+                        notify(`${newItems.length} metin bloğu hatasız kaydedildi!`);
+                      }}
+                      className="px-4 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold"
+                    >
+                      + Metni Havuza Kaydet
+                    </button>
+                  </div>
                 </div>
 
                 {isVaultImporting && (
