@@ -514,11 +514,11 @@ function cropDiagramFromPageBase64(pageBase64, bbox) {
       ymax *= 1000;
       xmax *= 1000;
     }
-    // Küçük bir güvenlik payı (padding) ekle ki soru numarası veya şık kesilmesin
-    ymin = Math.max(0, ymin - 8);
-    xmin = Math.max(0, xmin - 8);
-    ymax = Math.min(1000, ymax + 8);
-    xmax = Math.min(1000, xmax + 8);
+    // Yandaki logo/filigranı içeri almamak için çok minimal güvenlik payı (padding) ekle
+    ymin = Math.max(0, ymin - 2);
+    xmin = Math.max(0, xmin - 2);
+    ymax = Math.min(1000, ymax + 2);
+    xmax = Math.min(1000, xmax + 2);
     if (ymax <= ymin || xmax <= xmin) {
       resolve('');
       return;
@@ -2179,11 +2179,11 @@ SADECE geçerli JSON döndür:
         // 2) Şekilli/şekilsiz, küçük/büyük her soruyu KENDİ BOYUTUNA göre kırpacak dinamik prompt
         const cropPrompt = `Bu ${vaultGrade} ${vaultSubject} test sayfasını eksiksiz tara.
 Sayfa tek sütunlu veya 2 sütunlu olabilir. Önce SOL SÜTUN (yukarıdan aşağıya), sonra SAĞ SÜTUN (yukarıdan aşağıya) olmak üzere sayfadaki TÜM soruları (şekilli, şekilsiz, tablolu, grafikli, yeni nesil veya klasik) HİÇBİRİNİ ATLAMADAN tek tek listele.
-KRİTİK KIRPMA KURALI:
-- Sabit bir kutu boyutu KULLANMA! Her sorunun kutusunu (bbox) o sorunun kendi gerçek boyutuna göre ayarla:
+KRİTİK KIRPMA VE TELİF KURALI:
+- Sabit bir kutu boyutu KULLANMA! Her sorunun kutusunu (bbox) o sorunun kendi gerçek boyutuna göre sıkıca ayarla:
   * Kısa/klasik bir soruysa küçük ve sıkı bir kutu ver.
   * Uzun metinli, şekilli veya yeni nesil büyük bir soruysa tüm metni, şekli/tablosu ve şıkları (A-B-C-D/E) eksiksiz kapsayan büyük bir kutu ver.
-- Yayınevi logosu, filigran ve sayfa numarasını dışarıda bırak.
+- KESİNLİKLE yayınevi logosu, filigran, sağ/sol kenar şeridi, dikey yayınevi adı, QR/karekod, kitap adı, test başlığı ve sayfa numarasını kırpma kutusuna DAHİL ETME! Kutu yalnızca soru metni, şekli ve şıkların hemen dış sınırından başlasın.
 - Uzun soru metni yazma. SADECE şu hafif JSON formatını döndür:
 {
   "questions": [
