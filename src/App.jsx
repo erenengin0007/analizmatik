@@ -210,7 +210,8 @@ const GRADE_OPTIONS = [
   '10. Sınıf (Maarif Modeli)',
   '11. Sınıf (Maarif Modeli)',
   '12. Sınıf (Maarif Modeli)',
-  'YKS (TYT - AYT)'
+  'TYT',
+  'AYT'
 ];
 
 const SUBJECT_OPTIONS = [
@@ -359,61 +360,267 @@ const CURRICULUM_CATALOG = {
     Coğrafya: ['Toprak ve Bitki Örtüsü (COĞ.12.3)', 'Küresel Ticaret ve Ulaşım (COĞ.12.5)'],
     'Felsefe & Din Kültürü': ['20. Yüzyıl Felsefesi', 'Klasik ve Sembolik Mantık']
   },
-  'YKS (TYT - AYT)': {
+  TYT: {
     Matematik: [
-      'TYT: Temel Kavramlar, Sayı Basamakları & Bölünebilme',
-      'TYT: Rasyonel, Üslü ve Köklü Sayılar',
-      'TYT: Mutlak Değer, Basit Eşitsizlikler & Çarpanlara Ayırma',
-      'TYT: Oran-Orantı & Sayı-Kesir-Yaş-Yüzde-Hareket Problemleri',
-      'TYT: Kümeler, Fonksiyonlar, Permütasyon-Kombinasyon-Olasılık',
-      'AYT: Polinomlar, 2. Dereceden Denklemler & Parabol',
-      'AYT: Trigonometri, Logaritma & Diziler',
-      'AYT: Limit, Süreklilik, Türev ve İntegral'
+      'Temel Kavramlar',
+      'Sayı Basamakları',
+      'Bölme ve Bölünebilme',
+      'EBOB - EKOK',
+      'Rasyonel Sayılar',
+      'Basit Eşitsizlikler',
+      'Mutlak Değer',
+      'Üslü Sayılar',
+      'Köklü Sayılar',
+      'Çarpanlara Ayırma',
+      'Oran - Orantı',
+      'Birinci Dereceden Denklemler',
+      'Sayı Problemleri',
+      'Kesir Problemleri',
+      'Yaş Problemleri',
+      'İşçi Problemleri',
+      'Hız - Hareket Problemleri',
+      'Yüzde - Kâr - Zarar Problemleri',
+      'Karışım Problemleri',
+      'Grafik ve Rutin Olmayan Problemler',
+      'Kümeler',
+      'Mantık',
+      'Fonksiyonlar',
+      'Polinomlar',
+      '2. Dereceden Denklemler',
+      'Permütasyon - Kombinasyon - Binom',
+      'Olasılık',
+      'İstatistik (Veri Analizi)'
     ],
     Geometri: [
-      'TYT-AYT: Doğruda ve Üçgende Açılar, Özel Üçgenler',
-      'TYT-AYT: Açıortay, Kenarortay, Eşlik ve Benzerlik',
-      'TYT-AYT: Çokgenler ve Özel Dörtgenler (Yamuk, Paralelkenar, Eşkenar Dörtgen, Kare)',
-      'TYT-AYT: Çemberde Açı-Uzunluk ve Dairede Alan',
-      'AYT: Noktanın ve Doğrunun Analitik İncelenmesi',
-      'TYT-AYT: Katı Cisimler (Prizma, Piramit, Silindir, Koni, Küre)'
+      'Doğruda Açılar',
+      'Üçgende Açılar',
+      'Dik ve Özel Üçgenler',
+      'İkizkenar ve Eşkenar Üçgen',
+      'Açıortay ve Kenarortay',
+      'Üçgende Eşlik ve Benzerlik',
+      'Üçgende Alan',
+      'Açı - Kenar Bağıntıları',
+      'Çokgenler',
+      'Dörtgenler',
+      'Yamuk',
+      'Paralelkenar',
+      'Eşkenar Dörtgen ve Deltoid',
+      'Dikdörtgen',
+      'Kare',
+      'Çemberde Açı ve Uzunluk',
+      'Dairede Çevre ve Alan',
+      'Katı Cisimler (Prizma, Piramit, Silindir, Koni, Küre)',
+      'Noktanın ve Doğrunun Analitik İncelenmesi'
     ],
     'Fen Bilimleri': [
-      'TYT Fen Karma (Fizik, Kimya, Biyoloji Deneme Analizi)',
-      'AYT Sayısal Fen Karma (Fizik, Kimya, Biyoloji)'
+      'TYT Fen Karma (Fizik + Kimya + Biyoloji)'
     ],
     Türkçe: [
-      'TYT: Sözcükte, Cümlede ve Paragrafta Anlam',
-      'TYT: Ses Bilgisi, Yazım Kuralları ve Noktalama İşaretleri',
-      'TYT: Sözcük Türleri, Fiilimsiler ve Cümlenin Ögeleri',
-      'AYT Edebiyat: Şiir Bilgisi, Divan ve Halk Edebiyatı, Cumhuriyet Dönemi'
+      'Sözcükte Anlam',
+      'Cümlede Anlam',
+      'Paragrafta Anlam ve Yapı',
+      'Ses Bilgisi',
+      'Yazım Kuralları',
+      'Noktalama İşaretleri',
+      'Sözcükte Yapı ve Ekler',
+      'Sözcük Türleri (İsim, Sıfat, Zamir, Zarf)',
+      'Edat, Bağlaç, Ünlem',
+      'Fiiller ve Fiilimsiler',
+      'Cümlenin Ögeleri',
+      'Cümle Türleri',
+      'Anlatım Bozuklukları'
     ],
     Fizik: [
-      'TYT: Fizik Bilimine Giriş, Madde, Hareket-Kuvvet, Enerji, Isı-Sıcaklık, Elektrostatik, Optik, Dalgalar',
-      'AYT: Vektörler, Bağıl Hareket, Newton Hareket Yasaları, Atışlar, İtme-Momentum, Tork-Denge',
-      'AYT: Çembersel Hareket, Basit Harmonik Hareket, Elektrik-Manyetizma ve Modern Fizik'
+      'Fizik Bilimine Giriş',
+      'Madde ve Özellikleri',
+      'Hareket ve Kuvvet',
+      'İş, Güç ve Enerji',
+      'Isı, Sıcaklık ve Genleşme',
+      'Elektrostatik',
+      'Elektrik Akımı ve Devreler',
+      'Mıknatıslar ve Manyetizma',
+      'Basınç (Katı, Sıvı, Gaz)',
+      'Kaldırma Kuvveti',
+      'Dalgalar (Yay, Su, Ses, Deprem)',
+      'Optik (Aydınlanma, Aynalar, Kırılma, Mercekler)'
     ],
     Kimya: [
-      'TYT: Atom ve Periyodik Sistem, Kimyasal Türler, Maddenin Halleri, Mol-Hesaplamalar, Karışımlar, Asit-Baz',
-      'AYT: Modern Atom Teorisi, Gazlar, Sıvı Çözeltiler, Kimyasal Tepkimelerde Enerji-Hız-Denge',
-      'AYT: Kimya ve Elektrik (Elektrokimya) ve Organik Kimya'
+      'Kimya Bilimi',
+      'Atom ve Periyodik Sistem',
+      'Kimyasal Türler Arası Etkileşimler',
+      'Maddenin Halleri',
+      'Doğa ve Kimya',
+      'Kimyanın Temel Kanunları ve Mol Kavramı',
+      'Kimyasal Hesaplamalar',
+      'Karışımlar',
+      'Asitler, Bazlar ve Tuzlar',
+      'Kimya Her Yerde'
     ],
     Biyoloji: [
-      'TYT: Yaşam Bilimi, Hücre, Canlıların Sınıflandırılması, Hücre Bölünmeleri, Kalıtım, Ekosistem',
-      'AYT: İnsan Fizyolojisi (Sistemler), Komünite-Popülasyon Ekolojisi',
-      'AYT: Genden Proteine, Hücresel Solunum, Fotosentez ve Bitki Biyolojisi'
+      'Yaşam Bilimi Biyoloji',
+      'Canlıların Temel Bileşenleri',
+      'Hücre ve Organeller',
+      'Canlılar Dünyası (Sınıflandırma)',
+      'Hücre Bölünmeleri (Mitoz - Mayoz)',
+      'Üreme Çeşitleri',
+      'Kalıtımın Genel İlkeleri',
+      'Ekosistem Ekolojisi ve Güncel Çevre Sorunları'
     ],
     Tarih: [
-      'TYT-AYT: İlk ve Orta Çağlarda Türk Dünyası, İslam Tarihi, Türk-İslam Devletleri',
-      'TYT-AYT: Osmanlı Devleti Kuruluş-Yükselme-Dağılma ve Millî Mücadele Tarihi'
+      'Tarih ve Zaman',
+      'İnsanlığın İlk Dönemleri',
+      'Orta Çağ’da Dünya',
+      'İlk ve Orta Çağlarda Türk Dünyası',
+      'İslam Medeniyetinin Doğuşu',
+      'Türklerin İslamiyet’i Kabulü ve İlk Türk-İslam Devletleri',
+      'Yerleşme ve Devletleşme Sürecinde Selçuklu Türkiyesi',
+      'Beylikten Devlete Osmanlı Siyaseti',
+      'Dünya Gücü Osmanlı',
+      'Değişen Dünya Dengeleri Karşısında Osmanlı',
+      'XX. Yüzyıl Başlarında Osmanlı ve Dünya',
+      'Millî Mücadele ve Atatürkçülük'
     ],
     Coğrafya: [
-      'TYT: Doğa ve İnsan, Harita Bilgisi, İklim Bilgisi, İç ve Dış Kuvvetler, Nüfus-Göç, Doğal Afetler',
-      'AYT: Biyoçeşitlilik, Ekosistemler, Türkiye Ekonomisi, Küresel Ticaret ve Çevre Sorunları'
+      'Doğa ve İnsan',
+      'Dünya’nın Şekli ve Hareketleri',
+      'Coğrafi Konum',
+      'Harita Bilgisi',
+      'Atmosfer ve İklim Bilgisi',
+      'İç ve Dış Kuvvetler',
+      'Su, Toprak ve Bitki Varlığı',
+      'Nüfus ve Göç',
+      'Yerleşme',
+      'Türkiye’nin Yer Şekilleri ve İklimi',
+      'Bölgeler ve Uluslararası Ulaşım Hatları',
+      'Doğal Afetler ve Çevre'
     ],
     'Felsefe & Din Kültürü': [
-      'TYT-AYT: Bilgi, Varlık, Ahlak, Sanat, Din ve Siyaset Felsefesi',
-      'TYT-AYT: İnanç, İbadet, Ahlak ve İslam Düşüncesinde Yorumlar'
+      'Felsefeyi Tanıma',
+      'Felsefe ile Düşünme',
+      'Bilgi Felsefesi',
+      'Varlık Felsefesi',
+      'Ahlak, Sanat, Din, Siyaset ve Bilim Felsefesi',
+      'Bilgi ve İnanç (Din Kültürü)',
+      'Din ve İslam',
+      'İslam ve İbadet',
+      'Ahlak ve Değerler',
+      'Allah-İnsan İlişkisi & Vahiy'
+    ]
+  },
+  AYT: {
+    Matematik: [
+      'Fonksiyonlarda Uygulamalar',
+      'Polinomlar',
+      '2. Dereceden Denklemler',
+      'Karmaşık Sayılar',
+      '2. Dereceden Eşitsizlikler',
+      'Parabol',
+      'Trigonometri',
+      'Logaritma',
+      'Diziler (Aritmetik ve Geometrik)',
+      'Permütasyon - Kombinasyon - Binom - Olasılık',
+      'Limit ve Süreklilik',
+      'Türev ve Uygulamaları',
+      'İntegral ve Alan Hesabı'
+    ],
+    Geometri: [
+      'Noktanın Analitik İncelenmesi',
+      'Doğrunun Analitik İncelenmesi',
+      'Çemberin Analitik İncelenmesi',
+      'Dönüşüm Geometrisi (Öteleme, Dönme, Simetri)',
+      'Çemberde Açı, Uzunluk ve Dairede Alan',
+      'Katı Cisimler (Silindir, Koni, Küre, Prizma, Piramit)',
+      'Trigonometrik Geometri Uygulamaları'
+    ],
+    'Fen Bilimleri': [
+      'AYT Sayısal Fen Karma (Fizik + Kimya + Biyoloji)'
+    ],
+    Türkçe: [
+      'Anlam Bilgisi (Sözcük, Cümle, Paragraf)',
+      'Şiir Bilgisi ve Edebi Sanatlar',
+      'İslamiyet Öncesi ve Geçiş Dönemi Türk Edebiyatı',
+      'Halk Edebiyatı',
+      'Divan Edebiyatı',
+      'Tanzimat, Servet-i Fünun ve Fecr-i Ati Edebiyatı',
+      'Millî Edebiyat Dönemi',
+      'Cumhuriyet Dönemi Türk Edebiyatı',
+      'Edebi Akımlar'
+    ],
+    Fizik: [
+      'Vektörler',
+      'Bağıl Hareket',
+      'Newton’un Hareket Yasaları',
+      'Bir Boyutta Sabit İvmeli Hareket',
+      'İki Boyutta Hareket (Atışlar)',
+      'Enerji ve Hareket',
+      'İtme ve Çizgisel Momentum',
+      'Tork ve Denge',
+      'Kütle ve Ağırlık Merkezi',
+      'Basit Makineler',
+      'Elektriksel Kuvvet, Alan ve Potansiyel',
+      'Düzgün Elektrik Alan ve Sığa',
+      'Manyetizma ve Elektromanyetik İndükleme',
+      'Alternatif Akım ve Transformatörler',
+      'Düzgün Çembersel Hareket',
+      'Basit Harmonik Hareket',
+      'Dalga Mekaniği',
+      'Atom Fiziğine Giriş ve Radyoaktivite',
+      'Modern Fizik ve Fotoelektrik Olay'
+    ],
+    Kimya: [
+      'Modern Atom Teorisi',
+      'Gazlar',
+      'Sıvı Çözeltiler ve Çözünürlük',
+      'Kimyasal Tepkimelerde Enerji',
+      'Kimyasal Tepkimelerde Hız',
+      'Kimyasal Tepkimelerde Denge',
+      'Asit - Baz Dengesi',
+      'Çözünürlük Dengesi (Kçç)',
+      'Kimya ve Elektrik (Elektrokimya)',
+      'Karbon Kimyasına Giriş',
+      'Organik Bileşikler'
+    ],
+    Biyoloji: [
+      'Sinir Sistemi',
+      'Endokrin Sistem',
+      'Duyu Organları',
+      'Destek ve Hareket Sistemi',
+      'Sindirim Sistemi',
+      'Dolaşım ve Bağışıklık Sistemi',
+      'Solunum Sistemi',
+      'Üriner Sistem (Boşaltım)',
+      'Üreme Sistemi ve Embriyonik Gelişim',
+      'Komünite ve Popülasyon Ekolojisi',
+      'Genden Proteine (Nükleik Asitler ve Protein Sentezi)',
+      'Canlılarda Enerji Dönüşümleri (Fotosentez, Kemosentez, Solunum)',
+      'Bitki Biyolojisi',
+      'Canlılar ve Çevre'
+    ],
+    Tarih: [
+      'Tarih ve Zaman',
+      'İnsanlığın İlk Dönemleri & İlk Türk Devletleri',
+      'İslam Tarihi ve Türk-İslam Devletleri',
+      'Osmanlı Tarihi (Kuruluş, Yükselme, Duraklama, Gerileme, Dağılma)',
+      'XX. Yüzyıl Başlarında Osmanlı ve I. Dünya Savaşı',
+      'Kurtuluş Savaşı Hazırlık ve Cepheler Dönemi',
+      'Atatürk İlkeleri ve İnkılapları',
+      'Çağdaş Türk ve Dünya Tarihi'
+    ],
+    Coğrafya: [
+      'Biyoçeşitlilik ve Ekosistemler',
+      'Nüfus Politikaları ve Yerleşmelerin Gelişimi',
+      'Türkiye Ekonomisi (Tarım, Hayvancılık, Madenler, Sanayi)',
+      'Türkiye’de Ulaşım, Ticaret ve Turizm',
+      'Bölgesel Kalkınma Projeleri',
+      'Küresel Ticaret ve Uluslararası Örgütler',
+      'Çevre Sorunları ve Doğal Afetler'
+    ],
+    'Felsefe & Din Kültürü': [
+      'Felsefe Tarihi (İlk Çağ - 20. Yüzyıl)',
+      'Psikoloji',
+      'Sosyoloji',
+      'Mantık (Klasik ve Sembolik)',
+      'Din Kültürü (İslam Düşüncesinde Yorumlar, Yaşayan Dinler)'
     ]
   }
 };
@@ -2141,13 +2348,28 @@ SADECE geçerli JSON döndür:
       }
 
       if (questions.length === 0) {
-        // AI yanıt vermezse veya anahtar henüz tanımlı değilse boş ekran yerine en yakın konu/branş sorularını özgünleştirerek sun
-        const fallbackPool =
-          vaultMatchedAll.length > 0
-            ? vaultMatchedAll
+        // AI yanıt vermezse ham PDF metin sayfalarını ASLA öğrenciye gösterme; yalnızca temiz ve çözümlü soruları kullan
+        const cleanCroppedVault = vaultMatchedAll.filter((vq) => Boolean(vq.croppedDiagramUrl));
+        const baseFallbackPool =
+          cleanCroppedVault.length > 0
+            ? cleanCroppedVault
             : (!effExamGroup.includes('8. Sınıf') ? YKS_QUESTION_POOL[effSubject] : LGS_GRADE8_QUESTION_POOL[effSubject]) ||
               SUBJECT_QUESTION_POOL[effSubject] ||
               SUBJECT_QUESTION_POOL.Matematik;
+
+        // Seçilen konuya göre akıllı filtreleme (ilgisiz Problemler gelmesini önler)
+        const topicWords = effInputText
+          .toLowerCase()
+          .split(/[^a-zçğıöşü0-9]+/i)
+          .filter((w) => w.length >= 4);
+        const topicFilteredPool =
+          topicWords.length > 0
+            ? baseFallbackPool.filter((q) => {
+                const hay = `${q.subject || ''} ${q.unitTag || ''} ${q.questionText || ''}`.toLowerCase();
+                return topicWords.some((kw) => hay.includes(kw));
+              })
+            : [];
+        const fallbackPool = topicFilteredPool.length > 0 ? topicFilteredPool : baseFallbackPool;
 
         questions = Array.from({ length: effQuestionCount }, (_, idx) => {
           const base = fallbackPool[idx % fallbackPool.length];
@@ -5161,11 +5383,40 @@ Koordinatlar 0-1000 arası tam sayı olmalı.`;
                   </button>
                 </div>
 
-                {isVaultImporting && (
-                  <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-stone-100 border border-stone-200">
-                    <div className="flex-1 h-2 bg-stone-200 rounded-full overflow-hidden">
-                      <div style={{ width: `${vaultProgressPct}%` }} className="h-full bg-emerald-600 transition-all" />
+                {/* HIZLI METİN İNDEKSLEME (SIFIR API KOTASI • 200 SAYFA / 5 SN) */}
+                <div className="p-4 rounded-2xl border border-stone-300 bg-stone-50 flex flex-col sm:flex-row items-center justify-between gap-3">
+                  <div className="text-xs space-y-0.5">
+                    <div className="font-bold text-stone-900 flex items-center gap-1.5">
+                      <Upload className="w-4 h-4 text-stone-700" />
+                      <span>Hızlı Kitap İndeksle (0 Kota • 192 Sayfa / 5 Sn)</span>
                     </div>
+                    <p className="text-[11px] text-stone-600">
+                      API kotası harcamadan PDF’in tüm sayfalarını saniyeler içinde havuza kaydeder. Yapay zekâ bu kalıplardan telifsiz ikiz soru üretir.
+                    </p>
+                  </div>
+                  <input
+                    ref={founderPdfInputRef}
+                    type="file"
+                    multiple
+                    accept=".pdf,application/pdf"
+                    className="hidden"
+                    onChange={handleFounderBulkPdfUpload}
+                  />
+                  <button
+                    type="button"
+                    disabled={isVaultImporting}
+                    onClick={() => founderPdfInputRef.current?.click()}
+                    className="px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 disabled:opacity-50 text-white text-xs font-bold shrink-0"
+                  >
+                    {isVaultImporting ? `İndeksleniyor... (%${vaultProgressPct})` : 'Tüm Kitabı Hızlı Yükle'}
+                  </button>
+                </div>
+
+                {isVaultImporting && (
+                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3">
+                    <span className="text-[11px] font-semibold text-amber-900">
+                      İşlem devam ediyor... (% {vaultProgressPct})
+                    </span>
                     <button
                       type="button"
                       onClick={() => {
