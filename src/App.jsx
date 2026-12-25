@@ -502,7 +502,23 @@ function cropDiagramFromPageBase64(pageBase64, bbox) {
       resolve('');
       return;
     }
-    const [ymin, xmin, ymax, xmax] = bbox.map(Number);
+    let [ymin, xmin, ymax, xmax] = bbox.map(Number);
+    if ([ymin, xmin, ymax, xmax].some((n) => !Number.isFinite(n))) {
+      resolve('');
+      return;
+    }
+    // Gemini koordinatları bazen 0-1 aralığında döndürürse otomatik 0-1000'e ölçekle
+    if (ymax <= 1.2 && xmax <= 1.2) {
+      ymin *= 1000;
+      xmin *= 1000;
+      ymax *= 1000;
+      xmax *= 1000;
+    }
+    // Küçük bir güvenlik payı (padding) ekle ki soru numarası veya şık kesilmesin
+    ymin = Math.max(0, ymin - 8);
+    xmin = Math.max(0, xmin - 8);
+    ymax = Math.min(1000, ymax + 8);
+    xmax = Math.min(1000, xmax + 8);
     if (ymax <= ymin || xmax <= xmin) {
       resolve('');
       return;
@@ -513,7 +529,7 @@ function cropDiagramFromPageBase64(pageBase64, bbox) {
       const sy = Math.max(0, Math.floor((ymin / 1000) * img.height));
       const sw = Math.min(img.width - sx, Math.ceil(((xmax - xmin) / 1000) * img.width));
       const sh = Math.min(img.height - sy, Math.ceil(((ymax - ymin) / 1000) * img.height));
-      if (sw < 20 || sh < 20) {
+      if (sw < 15 || sh < 15) {
         resolve('');
         return;
       }
@@ -526,7 +542,7 @@ function cropDiagramFromPageBase64(pageBase64, bbox) {
         return;
       }
       ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
-      resolve(canvas.toDataURL('image/jpeg', 0.9));
+      resolve(canvas.toDataURL('image/jpeg', 0.88));
     };
     img.onerror = () => resolve('');
     img.src = pageBase64.startsWith('data:') ? pageBase64 : `data:image/jpeg;base64,${pageBase64}`;
@@ -2140,24 +2156,41 @@ SADECE geçerli JSON döndür:
 
       const processSinglePage = async (p) => {
         if (vaultAbortRef.current) return;
-        const page = await pdf.getPage(p);
-        const viewport = page.getViewport({ scale: 1.15 });
-        const canvas = document.createElement('canvas');
-        canvas.width = viewport.width;
-        canvas.height = viewport.height;
-        const ctx = canvas.getContext('2d');
-        await page.render({ canvasContext: ctx, viewport }).promise;
-        const pageDataUrl = canvas.toDataURL('image/jpeg', 0.65);
-        const pageBase64 = pageDataUrl.split(',')[1] || '';
-        const cropPrompt = `Bu ${vaultGrade} ${vaultSubject} sayfasındaki TÜM soruların (uzun yeni nesil, şekilli, tablolu, grafikli veya klasik HİÇBİRİNİ ATLAMADAN) sadece kutu koordinatlarını bul.
-Yayınevi logosu, filigran ve sayfa numarasını dışarıda bırak.
-Uzun soru metni yazma (JSON kesilmesin!). SADECE şu hafif JSON formatını döndür:
+
+        // 1) PDF sayfasını canvas üzerine çiz ve base64 görselini üret
+        let pageDataUrl = '';
+        let pageBase64 = '';
+        try {
+          const page = await pdf.getPage(p);
+          const viewport = page.getViewport({ scale: 1.15 });
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(viewport.width);
+          canvas.height = Math.round(viewport.height);
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return;
+          await page.render({ canvasContext: ctx, viewport }).promise;
+          pageDataUrl = canvas.toDataURL('image/jpeg', 0.65);
+          pageBase64 = pageDataUrl.split(',')[1] || '';
+        } catch (_) {
+          return;
+        }
+        if (!pageBase64) return;
+
+        // 2) Şekilli/şekilsiz, küçük/büyük her soruyu KENDİ BOYUTUNA göre kırpacak dinamik prompt
+        const cropPrompt = `Bu ${vaultGrade} ${vaultSubject} test sayfasını eksiksiz tara.
+Sayfa tek sütunlu veya 2 sütunlu olabilir. Önce SOL SÜTUN (yukarıdan aşağıya), sonra SAĞ SÜTUN (yukarıdan aşağıya) olmak üzere sayfadaki TÜM soruları (şekilli, şekilsiz, tablolu, grafikli, yeni nesil veya klasik) HİÇBİRİNİ ATLAMADAN tek tek listele.
+KRİTİK KIRPMA KURALI:
+- Sabit bir kutu boyutu KULLANMA! Her sorunun kutusunu (bbox) o sorunun kendi gerçek boyutuna göre ayarla:
+  * Kısa/klasik bir soruysa küçük ve sıkı bir kutu ver.
+  * Uzun metinli, şekilli veya yeni nesil büyük bir soruysa tüm metni, şekli/tablosu ve şıkları (A-B-C-D/E) eksiksiz kapsayan büyük bir kutu ver.
+- Yayınevi logosu, filigran ve sayfa numarasını dışarıda bırak.
+- Uzun soru metni yazma. SADECE şu hafif JSON formatını döndür:
 {
   "questions": [
     { "bbox": [ymin, xmin, ymax, xmax], "correct": "B", "topic": "Kısa Konu" }
   ]
 }
-Koordinatlar 0-1000 arası tam sayı olmalı ve her soru için soru numarası + tüm metin + şekil + şıkların tamamını kapsamalıdır.`;
+Koordinatlar 0-1000 arası tam sayı olmalı.`;
 
         let rawJson = null;
         for (let attempt = 1; attempt <= 4; attempt++) {
@@ -2176,41 +2209,48 @@ Koordinatlar 0-1000 arası tam sayı olmalı ve her soru için soru numarası + 
         if (!rawJson) return;
 
         try {
-          const m = rawJson.match(/\{[\s\S]*\}/);
-          if (m) {
-            const parsed = JSON.parse(m[0]);
-            const qList = Array.isArray(parsed.questions) ? parsed.questions : [];
-            const batch = [];
-            for (let idx = 0; idx < qList.length; idx++) {
-              const q = qList[idx];
-              const box = q.bbox || q.diagramBbox;
-              let croppedUrl = '';
-              if (Array.isArray(box) && box.length === 4) {
-                croppedUrl = await cropDiagramFromPageBase64(pageDataUrl, box);
-              }
-              if (croppedUrl) {
-                const ansLetter = String(q.correct || 'A').trim().toUpperCase().slice(0, 1);
-                batch.push({
-                  id: `vault-crop-${Date.now()}-${p}-${idx}`,
-                  grade: vaultGrade,
-                  subjectName: vaultSubject,
-                  unitTag: q.topic || unitLabel,
-                  subject: q.topic || unitLabel,
-                  sourceLabel: `${file.name} (S.${p})`,
-                  croppedDiagramUrl: croppedUrl,
-                  pageImageBase64: '',
-                  questionText: `${q.topic || vaultSubject} • Görseldeki soruyu inceleyerek doğru seçeneği işaretleyiniz.`,
-                  options: vaultGrade.includes('8. Sınıf') ? ['A)', 'B)', 'C)', 'D)'] : ['A)', 'B)', 'C)', 'D)', 'E)'],
-                  correctOption: `${ansLetter})`,
-                  distractorTrap: '',
-                  solutionSteps: `Doğru cevap: ${ansLetter} seçeneğidir.`
-                });
-              }
+          const cleaned = String(rawJson).replace(/```json/gi, '').replace(/```/g, '').trim();
+          let qList = [];
+          try {
+            const direct = JSON.parse(cleaned);
+            qList = Array.isArray(direct) ? direct : Array.isArray(direct?.questions) ? direct.questions : [];
+          } catch (_) {
+            const m = cleaned.match(/\{[\s\S]*\}/);
+            if (m) {
+              const parsed = JSON.parse(m[0]);
+              qList = Array.isArray(parsed?.questions) ? parsed.questions : [];
             }
-            if (batch.length > 0) {
-              await saveQuestionsToVault(batch);
-              totalCropped += batch.length;
+          }
+          const batch = [];
+          for (let idx = 0; idx < qList.length; idx++) {
+            const q = qList[idx];
+            const box = q.bbox || q.diagramBbox || q.box_2d;
+            let croppedUrl = '';
+            if (Array.isArray(box) && box.length === 4) {
+              croppedUrl = await cropDiagramFromPageBase64(pageDataUrl, box);
             }
+            if (croppedUrl) {
+              const ansLetter = String(q.correct || 'A').trim().toUpperCase().slice(0, 1);
+              batch.push({
+                id: `vault-crop-${Date.now()}-${p}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+                grade: vaultGrade,
+                subjectName: vaultSubject,
+                unitTag: q.topic || unitLabel,
+                subject: q.topic || unitLabel,
+                sourceLabel: `${file.name} (S.${p})`,
+                croppedDiagramUrl: croppedUrl,
+                pageImageBase64: '',
+                questionText: `${q.topic || vaultSubject} • Görseldeki soruyu inceleyerek doğru seçeneği işaretleyiniz.`,
+                options: vaultGrade.includes('8. Sınıf') ? ['A)', 'B)', 'C)', 'D)'] : ['A)', 'B)', 'C)', 'D)', 'E)'],
+                correctOption: `${ansLetter})`,
+                distractorTrap: '',
+                solutionSteps: `Doğru cevap: ${ansLetter} seçeneğidir.`
+              });
+            }
+          }
+          if (batch.length > 0) {
+            await saveQuestionsToVault(batch);
+            totalCropped += batch.length;
           }
         } catch (_) {}
       };
