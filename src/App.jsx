@@ -2171,18 +2171,17 @@ SADECE geçerli JSON döndür:
           await page.render({ canvasContext: ctx, viewport }).promise;
           pageDataUrl = canvas.toDataURL('image/jpeg', 0.65);
           pageBase64 = pageDataUrl.split(',')[1] || '';
-        } catch (_) {
+        } catch (err) {
+          setVaultProcessingStatus(`Sayfa ${p} görsele çevrilemedi: ${err?.message || 'Canvas hatası'}`);
           return;
         }
         if (!pageBase64) return;
 
         // 2) Hızlı ve eksiksiz kırpma: tüm soruları al, logo/kenar şeridini kutunun dışında bırak
-        const cropPrompt = `Bu ${vaultGrade} ${vaultSubject} test sayfasındaki TÜM soruları numarasına göre (1, 2, 3...) HİÇBİRİNİ ATLAMADAN bul.
-KURALLAR:
-- Sayfa tek veya çift sütunlu olabilir. Sol sütundan başlayıp sağ sütunun en altına kadar TÜM soruları (şekilli, şekilsiz, kısa, uzun) listele.
-- Her soru için bbox [ymin, xmin, ymax, xmax] sınırlarını o sorunun metni, şekli/tablosu ve tüm şıklarını (A-B-C-D/E) içine alacak şekilde SIKI ayarla.
-- Yandaki yayınevi logosunu, kenar şeridini, filigranı, test başlığını, QR kodu ve sayfa numarasını kesinlikle kutunun dışında bırak.
-- Sadece aşağıdaki hafif JSON formatını döndür (başka metin veya çözüm yazma):
+        const cropPrompt = `Bu ${vaultGrade} ${vaultSubject} test sayfasındaki TÜM soruları numarasına göre (1, 2, 3...) bul.
+Her soru için bbox [ymin, xmin, ymax, xmax] sınırlarını o sorunun metni, şekli ve şıklarını içine alacak şekilde ver.
+Yandaki yayınevi logosu, kenar şeridi, QR kod ve sayfa numarasını kutunun dışında bırak.
+SADECE şu JSON formatını döndür:
 {
   "questions": [
     { "no": 1, "bbox": [ymin, xmin, ymax, xmax] }
@@ -2191,7 +2190,7 @@ KURALLAR:
 Koordinatlar 0-1000 arası tam sayı olmalı.`;
 
         let rawJson = null;
-        for (let attempt = 1; attempt <= 4; attempt++) {
+        for (let attempt = 1; attempt <= 3; attempt++) {
           if (vaultAbortRef.current) return;
           rawJson = await callGeminiSecure({
             parts: [
@@ -2201,10 +2200,13 @@ Koordinatlar 0-1000 arası tam sayı olmalı.`;
             responseMimeType: 'application/json'
           });
           if (rawJson) break;
-          await new Promise((r) => setTimeout(r, 1500 * attempt));
+          await new Promise((r) => setTimeout(r, 1200 * attempt));
         }
 
-        if (!rawJson) return;
+        if (!rawJson) {
+          setVaultProcessingStatus(`Sayfa ${p}: Gemini API yanıt vermedi (Sunucu kotası, API anahtarı veya 4.5MB limitini kontrol edin).`);
+          return;
+        }
 
         try {
           const cleaned = String(rawJson).replace(/```json/gi, '').replace(/```/g, '').trim();
@@ -2218,6 +2220,10 @@ Koordinatlar 0-1000 arası tam sayı olmalı.`;
               const parsed = JSON.parse(m[0]);
               qList = Array.isArray(parsed?.questions) ? parsed.questions : [];
             }
+          }
+          if (qList.length === 0) {
+            setVaultProcessingStatus(`Sayfa ${p}: Model soru koordinatı döndürmedi.`);
+            return;
           }
           const batch = [];
           for (let idx = 0; idx < qList.length; idx++) {
@@ -2249,8 +2255,12 @@ Koordinatlar 0-1000 arası tam sayı olmalı.`;
           if (batch.length > 0) {
             await saveQuestionsToVault(batch);
             totalCropped += batch.length;
+          } else {
+            setVaultProcessingStatus(`Sayfa ${p}: ${qList.length} kutu bulundu ama koordinatlar kırpılamadı.`);
           }
-        } catch (_) {}
+        } catch (err) {
+          setVaultProcessingStatus(`Sayfa ${p} JSON okuma hatası: ${err?.message || 'Geçersiz yanıt'}`);
+        }
       };
 
       for (let start = startPage; start <= maxPages; start += CONCURRENCY) {
