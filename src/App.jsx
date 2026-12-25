@@ -1637,7 +1637,11 @@ export default function App() {
     };
 
     try {
-      const proxyRes = await fetch('/api/analyze', {
+      const apiBase =
+        typeof window !== 'undefined' && window.location?.origin?.startsWith('http')
+          ? window.location.origin
+          : 'https://analizmatik.com.tr';
+      const proxyRes = await fetch(`${apiBase}/api/analyze`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -1646,8 +1650,17 @@ export default function App() {
         const proxyData = await proxyRes.json();
         const text = proxyData?.text || proxyData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
         if (text) return text;
+      } else {
+        let errDetail = `HTTP ${proxyRes.status}`;
+        try {
+          const errJson = await proxyRes.json();
+          if (errJson?.error) errDetail += ` - ${errJson.error}`;
+        } catch (_) {}
+        window.__lastGeminiError = errDetail;
       }
-    } catch (_) {}
+    } catch (e) {
+      window.__lastGeminiError = e?.message || 'Bağlantı hatası';
+    }
 
     const key = customApiKey.trim();
     if (!key) return null;
@@ -2153,6 +2166,7 @@ SADECE geçerli JSON döndür:
       const maxPages = Math.max(startPage, endPage);
       const unitLabel = vaultUnitTag.trim() || `${vaultSubject} • Eksiksiz Havuz`;
       const CONCURRENCY = 2; // Kayıp sayfa ve JSON kesilmesini önlemek için dengeli paralel tarama
+      let lastCropError = '';
 
       const processSinglePage = async (p) => {
         if (vaultAbortRef.current) return;
@@ -2172,7 +2186,8 @@ SADECE geçerli JSON döndür:
           pageDataUrl = canvas.toDataURL('image/jpeg', 0.65);
           pageBase64 = pageDataUrl.split(',')[1] || '';
         } catch (err) {
-          setVaultProcessingStatus(`Sayfa ${p} görsele çevrilemedi: ${err?.message || 'Canvas hatası'}`);
+          lastCropError = `Sayfa ${p} görsele çevrilemedi: ${err?.message || 'Canvas hatası'}`;
+          setVaultProcessingStatus(lastCropError);
           return;
         }
         if (!pageBase64) return;
@@ -2204,7 +2219,8 @@ Koordinatlar 0-1000 arası tam sayı olmalı.`;
         }
 
         if (!rawJson) {
-          setVaultProcessingStatus(`Sayfa ${p}: Gemini API yanıt vermedi (Sunucu kotası, API anahtarı veya 4.5MB limitini kontrol edin).`);
+          lastCropError = `Sayfa ${p}: Gemini API yanıt vermedi (${window.__lastGeminiError || 'Bilinmeyen hata'}).`;
+          setVaultProcessingStatus(lastCropError);
           return;
         }
 
@@ -2222,7 +2238,8 @@ Koordinatlar 0-1000 arası tam sayı olmalı.`;
             }
           }
           if (qList.length === 0) {
-            setVaultProcessingStatus(`Sayfa ${p}: Model soru koordinatı döndürmedi.`);
+            lastCropError = `Sayfa ${p}: Model soru koordinatı döndürmedi. Yanıt: ${cleaned.slice(0, 120)}`;
+            setVaultProcessingStatus(lastCropError);
             return;
           }
           const batch = [];
@@ -2256,10 +2273,12 @@ Koordinatlar 0-1000 arası tam sayı olmalı.`;
             await saveQuestionsToVault(batch);
             totalCropped += batch.length;
           } else {
-            setVaultProcessingStatus(`Sayfa ${p}: ${qList.length} kutu bulundu ama koordinatlar kırpılamadı.`);
+            lastCropError = `Sayfa ${p}: ${qList.length} kutu bulundu ama koordinatlar kırpılamadı.`;
+            setVaultProcessingStatus(lastCropError);
           }
         } catch (err) {
-          setVaultProcessingStatus(`Sayfa ${p} JSON okuma hatası: ${err?.message || 'Geçersiz yanıt'}`);
+          lastCropError = `Sayfa ${p} JSON okuma hatası: ${err?.message || 'Geçersiz yanıt'}`;
+          setVaultProcessingStatus(lastCropError);
         }
       };
 
@@ -2282,8 +2301,11 @@ Koordinatlar 0-1000 arası tam sayı olmalı.`;
         setVaultProcessingStatus(`Otomatik şekil kırpma tamamlandı! ${totalCropped} şekilli soru havuza eklendi.`);
         notify(`${totalCropped} şekilli soru otomatik kırpılıp havuza eklendi!`);
       } else {
-        setVaultProcessingStatus('Hiçbir soru kırpılamadı. PDF sayfasında net şekilli soru olduğundan ve API’nin aktif olduğundan emin olun.');
-        notify('Hiçbir soru kırpılamadı, lütfen API ve PDF içeriğini kontrol edin.');
+        setVaultProcessingStatus(
+          lastCropError ||
+            'Hiçbir soru kırpılamadı. PDF sayfasında net şekilli soru olduğundan ve API’nin aktif olduğundan emin olun.'
+        );
+        notify('Hiçbir soru kırpılamadı, ekrandaki hata mesajını kontrol edin.');
       }
     } finally {
       setIsVaultImporting(false);
