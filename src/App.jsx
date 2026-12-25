@@ -2162,26 +2162,26 @@ SADECE geçerli JSON döndür:
         let pageBase64 = '';
         try {
           const page = await pdf.getPage(p);
-          const viewport = page.getViewport({ scale: 1.45 });
+          const viewport = page.getViewport({ scale: 1.15 });
           const canvas = document.createElement('canvas');
           canvas.width = Math.round(viewport.width);
           canvas.height = Math.round(viewport.height);
           const ctx = canvas.getContext('2d');
           if (!ctx) return;
           await page.render({ canvasContext: ctx, viewport }).promise;
-          pageDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          pageDataUrl = canvas.toDataURL('image/jpeg', 0.65);
           pageBase64 = pageDataUrl.split(',')[1] || '';
         } catch (_) {
           return;
         }
         if (!pageBase64) return;
 
-        // 2) Sayfadaki 1'den son soruya kadar HİÇBİRİNİ ATLAMADAN sadece kutu koordinatı (bbox) isteyen hafif prompt
+        // 2) Hızlı ve eksiksiz kırpma: tüm soruları al, logo/kenar şeridini kutunun dışında bırak
         const cropPrompt = `Bu ${vaultGrade} ${vaultSubject} test sayfasındaki TÜM soruları numarasına göre (1, 2, 3...) HİÇBİRİNİ ATLAMADAN bul.
 KURALLAR:
 - Sayfa tek veya çift sütunlu olabilir. Sol sütundan başlayıp sağ sütunun en altına kadar TÜM soruları (şekilli, şekilsiz, kısa, uzun) listele.
 - Her soru için bbox [ymin, xmin, ymax, xmax] sınırlarını o sorunun metni, şekli/tablosu ve tüm şıklarını (A-B-C-D/E) içine alacak şekilde SIKI ayarla.
-- Sayfa kenarındaki yayınevi logosunu, kenar şeridini, QR kodu ve sayfa numarasını dışarıda bırak.
+- Yandaki yayınevi logosunu, kenar şeridini, filigranı, test başlığını, QR kodu ve sayfa numarasını kesinlikle kutunun dışında bırak.
 - Sadece aşağıdaki hafif JSON formatını döndür (başka metin veya çözüm yazma):
 {
   "questions": [
