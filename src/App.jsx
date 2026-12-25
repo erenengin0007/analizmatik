@@ -2162,32 +2162,30 @@ SADECE geçerli JSON döndür:
         let pageBase64 = '';
         try {
           const page = await pdf.getPage(p);
-          const viewport = page.getViewport({ scale: 1.15 });
+          const viewport = page.getViewport({ scale: 1.45 });
           const canvas = document.createElement('canvas');
           canvas.width = Math.round(viewport.width);
           canvas.height = Math.round(viewport.height);
           const ctx = canvas.getContext('2d');
           if (!ctx) return;
           await page.render({ canvasContext: ctx, viewport }).promise;
-          pageDataUrl = canvas.toDataURL('image/jpeg', 0.65);
+          pageDataUrl = canvas.toDataURL('image/jpeg', 0.78);
           pageBase64 = pageDataUrl.split(',')[1] || '';
         } catch (_) {
           return;
         }
         if (!pageBase64) return;
 
-        // 2) Şekilli/şekilsiz, küçük/büyük her soruyu KENDİ BOYUTUNA göre kırpacak dinamik prompt
-        const cropPrompt = `Bu ${vaultGrade} ${vaultSubject} test sayfasını eksiksiz tara.
-Sayfa tek sütunlu veya 2 sütunlu olabilir. Önce SOL SÜTUN (yukarıdan aşağıya), sonra SAĞ SÜTUN (yukarıdan aşağıya) olmak üzere sayfadaki TÜM soruları (şekilli, şekilsiz, tablolu, grafikli, yeni nesil veya klasik) HİÇBİRİNİ ATLAMADAN tek tek listele.
-KRİTİK KIRPMA VE TELİF KURALI:
-- Sabit bir kutu boyutu KULLANMA! Her sorunun kutusunu (bbox) o sorunun kendi gerçek boyutuna göre sıkıca ayarla:
-  * Kısa/klasik bir soruysa küçük ve sıkı bir kutu ver.
-  * Uzun metinli, şekilli veya yeni nesil büyük bir soruysa tüm metni, şekli/tablosu ve şıkları (A-B-C-D/E) eksiksiz kapsayan büyük bir kutu ver.
-- KESİNLİKLE yayınevi logosu, filigran, sağ/sol kenar şeridi, dikey yayınevi adı, QR/karekod, kitap adı, test başlığı ve sayfa numarasını kırpma kutusuna DAHİL ETME! Kutu yalnızca soru metni, şekli ve şıkların hemen dış sınırından başlasın.
-- Uzun soru metni yazma. SADECE şu hafif JSON formatını döndür:
+        // 2) Sayfadaki 1'den son soruya kadar HİÇBİRİNİ ATLAMADAN sadece kutu koordinatı (bbox) isteyen hafif prompt
+        const cropPrompt = `Bu ${vaultGrade} ${vaultSubject} test sayfasındaki TÜM soruları numarasına göre (1, 2, 3...) HİÇBİRİNİ ATLAMADAN bul.
+KURALLAR:
+- Sayfa tek veya çift sütunlu olabilir. Sol sütundan başlayıp sağ sütunun en altına kadar TÜM soruları (şekilli, şekilsiz, kısa, uzun) listele.
+- Her soru için bbox [ymin, xmin, ymax, xmax] sınırlarını o sorunun metni, şekli/tablosu ve tüm şıklarını (A-B-C-D/E) içine alacak şekilde SIKI ayarla.
+- Sayfa kenarındaki yayınevi logosunu, kenar şeridini, QR kodu ve sayfa numarasını dışarıda bırak.
+- Sadece aşağıdaki hafif JSON formatını döndür (başka metin veya çözüm yazma):
 {
   "questions": [
-    { "bbox": [ymin, xmin, ymax, xmax], "correct": "B", "topic": "Kısa Konu" }
+    { "no": 1, "bbox": [ymin, xmin, ymax, xmax] }
   ]
 }
 Koordinatlar 0-1000 arası tam sayı olmalı.`;
@@ -2230,21 +2228,21 @@ Koordinatlar 0-1000 arası tam sayı olmalı.`;
               croppedUrl = await cropDiagramFromPageBase64(pageDataUrl, box);
             }
             if (croppedUrl) {
-              const ansLetter = String(q.correct || 'A').trim().toUpperCase().slice(0, 1);
+              const qNo = q.no || idx + 1;
               batch.push({
                 id: `vault-crop-${Date.now()}-${p}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
                 grade: vaultGrade,
                 subjectName: vaultSubject,
-                unitTag: q.topic || unitLabel,
-                subject: q.topic || unitLabel,
-                sourceLabel: `${file.name} (S.${p})`,
+                unitTag: unitLabel,
+                subject: unitLabel,
+                sourceLabel: `${file.name} (S.${p} • Soru ${qNo})`,
                 croppedDiagramUrl: croppedUrl,
                 pageImageBase64: '',
-                questionText: `${q.topic || vaultSubject} • Görseldeki soruyu inceleyerek doğru seçeneği işaretleyiniz.`,
+                questionText: `${vaultSubject} • Görseldeki soruyu inceleyerek doğru seçeneği işaretleyiniz.`,
                 options: vaultGrade.includes('8. Sınıf') ? ['A)', 'B)', 'C)', 'D)'] : ['A)', 'B)', 'C)', 'D)', 'E)'],
-                correctOption: `${ansLetter})`,
+                correctOption: '',
                 distractorTrap: '',
-                solutionSteps: `Doğru cevap: ${ansLetter} seçeneğidir.`
+                solutionSteps: 'Görseldeki soruyu inceleyerek çözüm adımlarını takip ediniz.'
               });
             }
           }
