@@ -980,6 +980,151 @@ const YKS_QUESTION_POOL = {
       correctOption: 'B) 27',
       distractorTrap: 'Kaan’ın babasının yaşına gelmesi için geçen süreyi 4x olarak almak.',
       solutionSteps: 'Kaan x, baba 4x. Geçen süre 3x. Dede bugün 82 − 3x, baba 3x sonra 7x = (82 − 3x) + 8 = 90 − 3x ⇒ 10x = 90 ⇒ x = 9. Yaş farkı 3x = 27.'
+    },
+    // --- GÖMÜLÜ SAYILAR II HAVUZU (LOGOSUZ & ÇÖZÜMLÜ) ---
+    {
+      id: 'S2-DENK-1',
+      subject: 'TYT Matematik • Birinci Dereceden Denklemler',
+      questionText: '3x + 4(x − 1) = x + 2 denkleminin çözüm kümesi aşağıdakilerden hangisidir?',
+      options: ['A) {-1}', 'B) {0}', 'C) {1}', 'D) {2}', 'E) {3}'],
+      correctOption: 'C) {1}',
+      distractorTrap: 'Parantezi dağıtırken 4·(−1) = −4 işaretini unutmak.',
+      solutionSteps: '3x + 4x − 4 = x + 2 ⇒ 7x − 4 = x + 2 ⇒ 6x = 6 ⇒ x = 1 bulunur.'
+    },
+    {
+      id: 'S2-DENK-2',
+      subject: 'TYT Matematik • Rasyonel Denklemler',
+      questionText: '(2x + 4)/3 + (3x − 2)/2 = (5x − 14)/6 denkleminin çözüm kümesi aşağıdakilerden hangisidir?',
+      options: ['A) {-1}', 'B) {-2}', 'C) {-3}', 'D) {-4}', 'E) {-5}'],
+      correctOption: 'B) {-2}',
+      distractorTrap: 'Paydaları 6’da eşitlerken işaret hatası yapmak.',
+      solutionSteps: '2(2x+4) + 3(3x−2) = 5x−14 ⇒ 13x + 2 = 5x − 14 ⇒ 8x = −16 ⇒ x = −2.'
+    },
+    {
+      id: 'S2-DENK-3',
+      subject: 'TYT Matematik • Çözüm Kümesi R ve Ø',
+      questionText: 'a ve b birer gerçel sayıdır. (a + 5)x + b = 7x − 4 denkleminin çözüm kümesi tüm gerçel sayılar (R) olduğuna göre a·b çarpımı kaçtır?',
+      options: ['A) -8', 'B) -4', 'C) 0', 'D) 4', 'E) 8'],
+      correctOption: 'A) -8',
+      distractorTrap: 'Sabit terimleri eşitlemeyi unutmak.',
+      solutionSteps: 'a + 5 = 7 ⇒ a = 2 ve b = −4 olur. a·b = −8 bulunur.'
+    },
+    {
+      id: 'S2-DENK-4',
+      subject: 'TYT Matematik • İki Bilinmeyenli Denklemler',
+      questionText: '2x + 3y = 9 ve 4x − y = 11 denklem sisteminin çözümüne göre x·y çarpımı kaçtır?',
+      options: ['A) 1', 'B) 2', 'C) 3', 'D) 4', 'E) 5'],
+      correctOption: 'C) 3',
+      distractorTrap: 'Yok etme yönteminde 2. denklemi 3 ile çarparken sabiti çarpmamak.',
+      solutionSteps: '12x − 3y = 33 ile 2x + 3y = 9 toplanırsa 14x = 42 ⇒ x = 3, y = 1 ⇒ x·y = 3.'
+    },
+    {
+      id: 'S2-ESIT-1',
+      subject: 'TYT Matematik • Basit Eşitsizlikler',
+      questionText: 'A = {x | −1 < x < 6, x ∈ R} ve B = {x | −2 ≤ x ≤ 5, x ∈ R} kümeleri için A ∩ B kümesinin aralığı aşağıdakilerden hangisidir?',
+      options: ['A) (-2, 5)', 'B) (-1, 5]', 'C) (0, 5)', 'D) [-2, 5]', 'E) [-1, 5]'],
+      correctOption: 'B) (-1, 5]',
+      distractorTrap: 'Açık ve kapalı aralık sınırlarını karıştırmak.',
+      solutionSteps: 'Kesişimde alt sınırların büyüğü (−1, açık), üst sınırların küçüğü (5, kapalı) alınır: (−1, 5].'
+    },
+    {
+      id: 'S2-ESIT-2',
+      subject: 'TYT Matematik • Eşitsizliklerde Kuvvet',
+      questionText: 'x bir gerçel sayı olmak üzere −4 < x < 1 olduğuna göre x² ifadesinin alabileceği kaç farklı tam sayı değeri vardır?',
+      options: ['A) 1', 'B) 4', 'C) 15', 'D) 16', 'E) 20'],
+      correctOption: 'D) 16',
+      distractorTrap: 'Aralık 0’ı içerdiğinde alt sınırı 0 ≤ x² almak yerine 1 < x² almak.',
+      solutionSteps: '0 ∈ (−4, 1) olduğu için 0 ≤ x² < 16 olur. 0’dan 15’e kadar 16 tam sayı vardır.'
+    },
+    {
+      id: 'S2-ESIT-3',
+      subject: 'TYT Matematik • Eşitsizliklerde Dört İşlem',
+      questionText: 'x ve y gerçel sayıları için 3 < x ≤ 7 ve −4 ≤ y < 1 olduğuna göre y − 2x farkının en küçük tam sayı değeri kaçtır?',
+      options: ['A) -10', 'B) -14', 'C) -16', 'D) -17', 'E) -18'],
+      correctOption: 'E) -18',
+      distractorTrap: 'Eşitsizlikleri taraf tarafa çıkarmaya çalışmak.',
+      solutionSteps: '−14 ≤ −2x < −6 ve −4 ≤ y < 1 toplanırsa −18 ≤ y − 2x < −5 ⇒ en küçük −18.'
+    },
+    {
+      id: 'S2-MUTLAK-1',
+      subject: 'TYT Matematik • Mutlak Değer',
+      questionText: 'x > 3 olmak üzere |5x − |5x − 15|| + 2x ifadesinin eşiti aşağıdakilerden hangisidir?',
+      options: ['A) 2x + 15', 'B) 4x + 15', 'C) 4x + 30', 'D) 4x', 'E) 15 - 2x'],
+      correctOption: 'A) 2x + 15',
+      distractorTrap: 'İçteki mutlak değerin önündeki eksi işaretini dağıtmamak.',
+      solutionSteps: 'x > 3 ⇒ 5x − 15 > 0. |5x − (5x − 15)| + 2x = 15 + 2x.'
+    },
+    {
+      id: 'S2-MUTLAK-2',
+      subject: 'TYT Matematik • Mutlak Değerli Denklemler',
+      questionText: '|2x + 4| + |3x + 6| = 15 denkleminin çözüm kümesi aşağıdakilerden hangisidir?',
+      options: ['A) {-5}', 'B) {1, 5}', 'C) {-5, 1}', 'D) Ø', 'E) {5}'],
+      correctOption: 'C) {-5, 1}',
+      distractorTrap: 'Negatif kökü (−5) atlamak.',
+      solutionSteps: '5|x + 2| = 15 ⇒ |x + 2| = 3 ⇒ x = 1 veya x = −5.'
+    },
+    {
+      id: 'S2-MUTLAK-3',
+      subject: 'TYT Matematik • Mutlak Değerli Eşitsizlikler',
+      questionText: '9 < |2x − 7| < 13 eşitsizliğinin çözüm kümesindeki tam sayıların toplamı kaçtır?',
+      options: ['A) 2', 'B) 5', 'C) 7', 'D) 9', 'E) 11'],
+      correctOption: 'C) 7',
+      distractorTrap: 'Negatif aralığı çözmeyi unutmak.',
+      solutionSteps: '8 < x < 10 ⇒ x = 9 ve −3 < x < −1 ⇒ x = −2. Toplam: 9 + (−2) = 7.'
+    },
+    {
+      id: 'S2-USLU-1',
+      subject: 'TYT Matematik • Üslü Sayılar',
+      questionText: '3ˣ = 5 olduğuna göre 3ˣ + 9ˣ + 27ˣ ifadesinin değeri kaçtır?',
+      options: ['A) 25', 'B) 100', 'C) 125', 'D) 155', 'E) 275'],
+      correctOption: 'D) 155',
+      distractorTrap: '9ˣ ifadesini 2·3ˣ gibi hesaplamak.',
+      solutionSteps: '5 + 5² + 5³ = 5 + 25 + 125 = 155.'
+    },
+    {
+      id: 'S2-USLU-2',
+      subject: 'TYT Matematik • Üslü Denklemler',
+      questionText: '3ˣ⁺¹ + 3ˣ⁺² = 108 olduğuna göre x kaçtır?',
+      options: ['A) 2', 'B) 3', 'C) 4', 'D) 5', 'E) 6'],
+      correctOption: 'A) 2',
+      distractorTrap: '3ˣ ortak parantezine alırken katsayıları toplamamak.',
+      solutionSteps: '3ˣ(3 + 9) = 108 ⇒ 12·3ˣ = 108 ⇒ 3ˣ = 9 ⇒ x = 2.'
+    },
+    {
+      id: 'S2-USLU-3',
+      subject: 'TYT Matematik • Bilimsel Gösterim',
+      questionText: 'Güneş ile Proxima Centauri arasındaki uzaklık yaklaşık 40.200.000.000.000 km dir. Bu uzaklığın bilimsel gösterimi aşağıdakilerden hangisidir?',
+      options: ['A) 4,02·10¹³', 'B) 4,02·10¹²', 'C) 40,2·10¹²', 'D) 402·10¹⁰', 'E) 0,402·10¹⁴'],
+      correctOption: 'A) 4,02·10¹³',
+      distractorTrap: '1 ≤ a < 10 şartını unutmak.',
+      solutionSteps: '40.200.000.000.000 = 4,02 × 10¹³.'
+    },
+    {
+      id: 'S2-KOKLU-1',
+      subject: 'TYT Matematik • Köklü Sayılarda İşlemler',
+      questionText: '√50 − √48 − √72 + √75 işleminin sonucu kaçtır?',
+      options: ['A) 2√2 − √3', 'B) √3 − √2', 'C) √2 − √3', 'D) 2√3 − √2', 'E) 3√2 − √3'],
+      correctOption: 'B) √3 − √2',
+      distractorTrap: 'Kök içi farklı sayıları çıkarmaya çalışmak.',
+      solutionSteps: '5√2 − 4√3 − 6√2 + 5√3 = √3 − √2.'
+    },
+    {
+      id: 'S2-KOKLU-2',
+      subject: 'TYT Matematik • İç İçe Kökler',
+      questionText: '√(5 − 2√6) ifadesinin eşiti aşağıdakilerden hangisidir?',
+      options: ['A) 3 − √2', 'B) 2 − √3', 'C) √3 + √2', 'D) √2 − √3', 'E) √3 − √2'],
+      correctOption: 'E) √3 − √2',
+      distractorTrap: 'Sonucu negatif olan √2 − √3 biçiminde yazmak.',
+      solutionSteps: '3 + 2 = 5 ve 3·2 = 6 olduğundan büyük kök önce yazılır: √3 − √2.'
+    },
+    {
+      id: 'S2-KOKLU-3',
+      subject: 'TYT Matematik • Köklü Denklemler',
+      questionText: '√(2x − 3) = 5 olduğuna göre x kaçtır?',
+      options: ['A) 10', 'B) 12', 'C) 14', 'D) 16', 'E) 18'],
+      correctOption: 'C) 14',
+      distractorTrap: 'Sağ tarafın karesini almayı unutmak.',
+      solutionSteps: '2x − 3 = 25 ⇒ 2x = 28 ⇒ x = 14.'
     }
   ],
   Geometri: [
