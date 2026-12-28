@@ -2348,32 +2348,54 @@ SADECE geçerli JSON döndür:
         }
       }
 
-      if (questions.length === 0) {
-        // AI yanıt vermezse ham PDF metin sayfalarını ASLA öğrenciye gösterme; yalnızca temiz ve çözümlü soruları kullan
+     if (questions.length === 0) {
         const cleanCroppedVault = vaultMatchedAll.filter((vq) => Boolean(vq.croppedDiagramUrl));
-        const baseFallbackPool =
+        let baseFallbackPool =
           cleanCroppedVault.length > 0
             ? cleanCroppedVault
             : (!effExamGroup.includes('8. Sınıf') ? YKS_QUESTION_POOL[effSubject] : LGS_GRADE8_QUESTION_POOL[effSubject]) ||
               SUBJECT_QUESTION_POOL[effSubject] ||
               SUBJECT_QUESTION_POOL.Matematik;
 
-        // Seçilen konuya göre akıllı filtreleme (ilgisiz Problemler gelmesini önler)
-        const topicWords = effInputText
-          .toLowerCase()
-          .split(/[^a-zçğıöşü0-9]+/i)
-          .filter((w) => w.length >= 4);
-        const topicFilteredPool =
-          topicWords.length > 0
-            ? baseFallbackPool.filter((q) => {
-                const hay = `${q.subject || ''} ${q.unitTag || ''} ${q.questionText || ''}`.toLowerCase();
-                return topicWords.some((kw) => hay.includes(kw));
-              })
-            : [];
-        const fallbackPool = topicFilteredPool.length > 0 ? topicFilteredPool : baseFallbackPool;
+        // 1) TYT seçildiğinde AYT Türev (YKS-MAT-4) ve Logaritma (YKS-MAT-3) kesinlikle gelmez
+        if (effExamGroup === 'TYT') {
+          baseFallbackPool = baseFallbackPool.filter(
+            (q) => q.id !== 'YKS-MAT-3' && q.id !== 'YKS-MAT-4' && !String(q.subject || '').includes('AYT')
+          );
+        }
 
-        questions = Array.from({ length: effQuestionCount }, (_, idx) => {
-          const base = fallbackPool[idx % fallbackPool.length];
+        const selectedTopics = effInputText
+          .split('\n')
+          .map((t) => t.replace(/^[•\-\s]+/, '').trim())
+          .filter((t) => t.length >= 3);
+
+        // 2) Konu & Seçimli (manual) modda seçili her konudan en az 3, en fazla 5 soru
+        const fallbackList = [];
+        if (effWorkMode === 'manual' && selectedTopics.length > 0) {
+          const perTopic = Math.min(5, Math.max(3, Math.floor(effQuestionCount / selectedTopics.length)));
+          selectedTopics.forEach((topicName) => {
+            const kw = topicName.toLowerCase().slice(0, 8);
+            const topicMatches = baseFallbackPool.filter((q) =>
+              `${q.subject || ''} ${q.unitTag || ''} ${q.questionText || ''}`.toLowerCase().includes(kw)
+            );
+            const poolToUse = topicMatches.length > 0 ? topicMatches : baseFallbackPool;
+            for (let k = 0; k < perTopic; k++) {
+              fallbackList.push({ ...poolToUse[k % poolToUse.length], _forcedTopic: topicName });
+            }
+          });
+        }
+
+        const finalSource = fallbackList.length > 0 ? fallbackList : baseFallbackPool;
+        const targetLen = fallbackList.length > 0 ? fallbackList.length : effQuestionCount;
+        const defaultDiff =
+          effWorkMode === 'photo'
+            ? 'Yeni Nesil İkiz'
+            : effWorkMode === 'manual'
+            ? 'Konu Odaklı'
+            : 'Hata Benzeri';
+
+        questions = Array.from({ length: targetLen }, (_, idx) => {
+          const base = finalSource[idx % finalSource.length];
           const mutOpts = (base.options || ['A) 12', 'B) 18', 'C) 24', 'D) 36']).map((o) =>
             mutateNumbersInText(cleanMathText(o), idx + 2)
           );
@@ -2381,8 +2403,8 @@ SADECE geçerli JSON döndür:
           const shuffled = shuffleOptionsWithAnswer(mutOpts, mutAns);
           return {
             id: `SYS-FB-${Date.now()}-${idx + 1}`,
-            subject: base.subject || `${effSubject} • ${effInputText.slice(0, 28) || 'Kazanım'}`,
-            difficulty: effPace === 'kolay' ? 'Temel Seviye' : effPace === 'zor' ? 'İleri Seviye' : 'Yeni Nesil İkiz',
+            subject: base._forcedTopic ? `${effSubject} • ${base._forcedTopic}` : base.subject || `${effSubject}`,
+            difficulty: effPace === 'kolay' ? 'Temel Seviye' : effPace === 'zor' ? 'İleri Seviye' : defaultDiff,
             questionText: sanitizeQuestionForStudent(mutateNumbersInText(cleanMathText(base.questionText), idx + 2)),
             croppedDiagramUrl: '',
             svgVisual: base.svgVisual || '',
@@ -2392,7 +2414,7 @@ SADECE geçerli JSON döndür:
             solutionSteps: cleanMathText(base.solutionSteps || 'Sorudaki verilere göre adım adım işlem yapınız.')
           };
         });
-        gapAnalysis = `${effExamGroup} • ${effSubject} için ${questions.length} soruluk ikiz çalışma fasikülü hazırlandı.`;
+        gapAnalysis = `${effExamGroup} • ${effSubject} için ${questions.length} soruluk çalışma fasikülü hazırlandı.`;
       }
 
       const aiReport = {
@@ -4105,7 +4127,7 @@ Koordinatlar 0-1000 arası tam sayı olmalı.`;
                               <span className="font-bold text-stone-900">Soru {idx + 1}</span>
                               <div className="flex items-center gap-1.5">
                                 <span className="px-1.5 py-0.5 rounded bg-stone-200/70 text-stone-700 text-[10px] font-bold">
-                                  {q.difficulty || 'Yeni Nesil'}
+                                 {q.difficulty || (workMode === 'photo' ? 'Yeni Nesil İkiz' : workMode === 'manual' ? 'Konu Odaklı' : 'Hata Benzeri')}
                                 </span>
                                 <span className="text-stone-500 font-medium">{q.subject}</span>
                               </div>
