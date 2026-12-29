@@ -828,7 +828,13 @@ function sanitizeQuestionForStudent(text) {
   const neutralNames = ['Kuzey Serisi', 'Atlas Soru Seti', 'Prizma Test', 'Eksen Çalışma Seti'];
   const replacement = neutralNames[Math.abs(String(text || '').length) % neutralNames.length];
   return String(text || '')
-    // Boşluklu yayınevi ve kitap başlıklarını (hangi yayınevi olursa olsun) temizle
+    // Telegram, yayınevi, kullanıcı etiketi ve filigranları (@xxx) tamamen sil
+    .replace(/@[A-Za-z0-9_.-]+/g, '')
+    // PDF başlık, cevap anahtarı ve gereksiz blokları temizle
+    .replace(/\b\d+\s*[-–]\s*PEKİŞTİRME\s*[İI]?\s*[-–]?/gi, '')
+    .replace(/BUNLARI\s+ÖĞREN\s*!?/gi, '')
+    .replace(/Soru\s+Tipi\s+[A-ZÇĞİÖŞÜ\s]+/gi, '')
+    .replace(/(?:\b\d+\.\s*[A-E]\b\s*){2,}/g, '')
     .replace(/\b(?:[A-ZÇĞİÖŞÜ]\s+){4,}[A-ZÇĞİÖŞÜ]\b/g, '')
     .replace(/B\s*İ\s*L\s*G\s*İ\s*S\s*A\s*R\s*M\s*A\s*L/gi, '')
     .replace(/O\s*R\s*İ\s*J\s*İ\s*N\s*A\s*L/gi, '')
@@ -837,6 +843,8 @@ function sanitizeQuestionForStudent(text) {
     .replace(/(?:Tema\s+Testi|Ünite\s+Testi|Test)\s*[-–]?\s*\d*/gi, '')
     .replace(/Sayfa\s*\d+/gi, '')
     .replace(/\b(?:Bilgi\s*Sarmal|Orijinal|345|3D|Özdebir|Töder|Palme|Karekök|Acil|Tonguç|Hız|Nartest|Sinan\s*Kuzucu|Mozaik|Okyanus)\s*(?:Yayınları|Matematik|Geometri)?\b/gi, replacement)
+    // PDF font kaynaklı bozuk sembolleri onar
+    .replace(/Æ/g, '∅')
     .replace(/\s{2,}/g, ' ')
     .trim();
 }
@@ -2349,13 +2357,11 @@ SADECE geçerli JSON döndür:
       }
 
      if (questions.length === 0) {
-        const cleanCroppedVault = vaultMatchedAll.filter((vq) => Boolean(vq.croppedDiagramUrl));
+       // Boş "Görseldeki soruyu inceleyerek..." kartlarını ASLA öğrenciye gösterme
         let baseFallbackPool =
-          cleanCroppedVault.length > 0
-            ? cleanCroppedVault
-            : (!effExamGroup.includes('8. Sınıf') ? YKS_QUESTION_POOL[effSubject] : LGS_GRADE8_QUESTION_POOL[effSubject]) ||
-              SUBJECT_QUESTION_POOL[effSubject] ||
-              SUBJECT_QUESTION_POOL.Matematik;
+          (!effExamGroup.includes('8. Sınıf') ? YKS_QUESTION_POOL[effSubject] : LGS_GRADE8_QUESTION_POOL[effSubject]) ||
+          SUBJECT_QUESTION_POOL[effSubject] ||
+          SUBJECT_QUESTION_POOL.Matematik;
 
         // 1) TYT seçildiğinde AYT Türev (YKS-MAT-4) ve Logaritma (YKS-MAT-3) kesinlikle gelmez
         if (effExamGroup === 'TYT') {
