@@ -5618,6 +5618,17 @@ Koordinatlar 0-1000 arası tam sayı olmalı.`;
                         value={vaultSearchFilter}
                         onChange={(e) => setVaultSearchFilter(e.target.value)}
                         placeholder="Soru metni, ünite veya dosya adında ara..."
+                        <button
+     type="button"
+     onClick={() => setVaultSearchFilter((prev) => (prev === '__BROKEN__' ? '' : '__BROKEN__'))}
+     className={`px-3 py-2 rounded-lg border text-xs font-bold ${
+       vaultSearchFilter === '__BROKEN__'
+         ? 'bg-rose-600 text-white border-rose-600'
+         : 'bg-white text-rose-700 border-rose-300'
+     }`}
+   >
+     {vaultSearchFilter === '__BROKEN__' ? '✓ Bozuklar Gösteriliyor' : 'Bozuk / Eksikleri Ayıkla'}
+   </button>
                         className="flex-1 px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs"
                       />
                       <select
@@ -5639,7 +5650,15 @@ Koordinatlar 0-1000 arası tam sayı olmalı.`;
                         .filter((q) => {
                           const matchGrade = vaultGradeFilter === 'Tümü' || q.grade === vaultGradeFilter;
                           const hay = `${q.subject || ''} ${q.unitTag || ''} ${q.sourceLabel || ''} ${q.questionText || ''}`.toLowerCase();
-                          const matchSearch = !vaultSearchFilter.trim() || hay.includes(vaultSearchFilter.trim().toLowerCase());
+                         const isBroken =
+     !q.croppedDiagramUrl &&
+     (!q.questionText ||
+       q.questionText.length < 40 ||
+       /@|PEKİŞTİRME|BUNLARI ÖĞREN|Æ/i.test(q.questionText));
+   const matchSearch =
+     vaultSearchFilter === '__BROKEN__'
+       ? isBroken
+       : !vaultSearchFilter.trim() || hay.includes(vaultSearchFilter.trim().toLowerCase());
                           return matchGrade && matchSearch;
                         })
                         .map((q, idx) => (
