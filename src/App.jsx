@@ -878,6 +878,69 @@ function renderHighlightedText(text, highlightMode) {
 }
 
 function isCleanCompleteQuestion(q) {
+  function parseQuestionsFromIndexedPageText(rawPageText, grade, subject, unitLabel, sourceLabel, pageNum) {
+  const cleaned = sanitizeQuestionForStudent(cleanMathText(rawPageText || ''));
+  if (cleaned.length < 40) return [];
+
+  const splitRegex = /(?:^|\s)(?=\d{1,3}\s*[.)]\s+(?=[A-ZÇĞİÖŞÜa-zçğıöşü∠△√|(]))/g;
+  const parts = cleaned.split(splitRegex).map((p) => p.trim()).filter((p) => p.length > 35);
+
+  const defaultOpts = grade?.includes('8. Sınıf')
+    ? ['A) 1. Seçenek', 'B) 2. Seçenek', 'C) 3. Seçenek', 'D) 4. Seçenek']
+    : ['A) 1. Seçenek', 'B) 2. Seçenek', 'C) 3. Seçenek', 'D) 4. Seçenek', 'E) 5. Seçenek'];
+
+  const parsedItems = parts.map((chunk, idx) => {
+    const optMatches = chunk.match(/(?:^|\s)[A-E]\)\s*[^A-E)]+/g) || [];
+    const normalizedOpts = optMatches
+      .map((o) => o.trim())
+      .filter((o, i, arr) => arr.findIndex((x) => x[0] === o[0]) === i)
+      .slice(0, grade?.includes('8. Sınıf') ? 4 : 5);
+
+    const questionOnly = chunk
+      .replace(/(?:^|\s)[A-E]\)\s*[^A-E)]+/g, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+
+    const finalOpts = normalizedOpts.length >= 4 ? normalizedOpts : defaultOpts;
+    return {
+      id: `vault-idx-${Date.now()}-${pageNum}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+      grade,
+      subjectName: subject,
+      unitTag: unitLabel,
+      subject: unitLabel,
+      sourceLabel: `${sourceLabel} (S.${pageNum} • S${idx + 1})`,
+      isVaultRefText: true,
+      croppedDiagramUrl: '',
+      pageImageBase64: '',
+      questionText: questionOnly || chunk,
+      options: finalOpts,
+      correctOption: finalOpts[0] || 'A) 1. Seçenek',
+      distractorTrap: 'Şık eleyerek ve birim/işaret kontrolü yaparak ilerleyin.',
+      solutionSteps: 'Hızlı indeksten ayrıştırılan soru; adım adım çözüm için Çözüm Koçu’nu kullanın.'
+    };
+  });
+
+  return parsedItems.length > 0
+    ? parsedItems
+    : [
+        {
+          id: `vault-idx-${Date.now()}-${pageNum}-0`,
+          grade,
+          subjectName: subject,
+          unitTag: unitLabel,
+          subject: unitLabel,
+          sourceLabel: `${sourceLabel} (S.${pageNum})`,
+          isVaultRefText: true,
+          croppedDiagramUrl: '',
+          pageImageBase64: '',
+          questionText: cleaned.slice(0, 900),
+          options: defaultOpts,
+          correctOption: defaultOpts[0],
+          distractorTrap: '',
+          solutionSteps: ''
+        }
+      ];
+}
   if (!q) return false;
   // Kurucu havuzuna yüklenmiş hiçbir soruyu veya PDF sayfasını sessizce eleme
   return Boolean(q.pageImageBase64 || q.croppedDiagramUrl || (q.questionText && String(q.questionText).trim().length > 10));
@@ -2358,7 +2421,16 @@ SADECE geçerli JSON döndür:
 
      if (questions.length === 0) {
        // Boş "Görseldeki soruyu inceleyerek..." kartlarını ASLA öğrenciye gösterme
-        let baseFallbackPool =
+       const parsedVaultPool = vaultMatchedAll
+          .filter(
+            (vq) =>
+              vq.isVaultRefText ||
+              (vq.questionText &&
+                vq.questionText.length >= 45 &&
+                !/görseldeki soruyu inceleyerek/i.test(vq.questionText))
+          )
+          .map(extractCleanQuestionFromVaultPage);
+       let baseFallbackPool =
           (!effExamGroup.includes('8. Sınıf') ? YKS_QUESTION_POOL[effSubject] : LGS_GRADE8_QUESTION_POOL[effSubject]) ||
           SUBJECT_QUESTION_POOL[effSubject] ||
           SUBJECT_QUESTION_POOL.Matematik;
@@ -2491,7 +2563,9 @@ SADECE geçerli JSON döndür:
         );
 
         const unitLabel = vaultUnitTag.trim() || `${vaultSubject} • Kazanım & Yeni Nesil`;
-        const batchItems = pdfChunks
+        const batchItems = pdfChunks.flatMap((unit) =>
+          parseQuestionsFromIndexedPageText(unit.text || '', vaultGrade, vaultSubject, unitLabel, file.name, unit.pageNum)
+        );
           .map((unit) => ({
             id: `vault-ref-${Date.now()}-${unit.pageNum}-${Math.random().toString(36).slice(2, 6)}`,
             grade: vaultGrade,
