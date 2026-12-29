@@ -2234,7 +2234,7 @@ SADECE geçerli JSON döndür:
                       ...q,
                       id: `AI-TWIN-${Date.now()}-${idx + 1}`,
                       questionText: sanitizeQuestionForStudent(cleanMathText(q.questionText)),
-                      croppedDiagramUrl: base.croppedDiagramUrl || '',
+                     croppedDiagramUrl: '',
                       options: shuffled.options,
                       correctOption: shuffled.correctOption,
                       solutionSteps: cleanMathText(q.solutionSteps || '')
@@ -2412,7 +2412,7 @@ SADECE geçerli JSON döndür:
             subject: base._forcedTopic ? `${effSubject} • ${base._forcedTopic}` : base.subject || `${effSubject}`,
             difficulty: effPace === 'kolay' ? 'Temel Seviye' : effPace === 'zor' ? 'İleri Seviye' : defaultDiff,
             questionText: sanitizeQuestionForStudent(mutateNumbersInText(cleanMathText(base.questionText), idx + 2)),
-            croppedDiagramUrl: '',
+           croppedDiagramUrl: base.croppedDiagramUrl || '',
             svgVisual: base.svgVisual || '',
             options: shuffled.options,
             correctOption: shuffled.correctOption,
