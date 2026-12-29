@@ -2234,7 +2234,7 @@ SADECE geçerli JSON döndür:
                       ...q,
                       id: `AI-TWIN-${Date.now()}-${idx + 1}`,
                       questionText: sanitizeQuestionForStudent(cleanMathText(q.questionText)),
-                      croppedDiagramUrl: '',
+                      croppedDiagramUrl: base.croppedDiagramUrl || '',
                       options: shuffled.options,
                       correctOption: shuffled.correctOption,
                       solutionSteps: cleanMathText(q.solutionSteps || '')
